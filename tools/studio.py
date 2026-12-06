@@ -4,7 +4,9 @@
   python tools/studio.py new <epNN-slug>
   python tools/studio.py intake <episode> [--allow-missing-audio]
   python tools/studio.py align  <episode> [--allow-missing-audio] [--model small.en] [--scenes S04,S08]
-  python tools/studio.py build  <episode> [--draft] [--scenes S02,S04,S08]     (TASK-008: specs + alignment -> build/scenes.json)
+  python tools/studio.py build  <episode> [--draft] [--scenes S02,S04,S08] [--bgm NAME]   (TASK-008: specs + alignment -> build/scenes.json)
+  python tools/studio.py render <episode> [--scenes S03,S07] [--draft] [--force]            (TASK-009: chunked cached render + audio master + QA)
+  python tools/studio.py export <episode>                                                    (TASK-009: renders/final/ YouTube deliverables)
 
 <episode> is an episode id inside the episodes folder (env EXPLAINER_EPISODES_DIR, default ../explainer-episodes)
 or a path to an episode folder. Contract: docs/HANDOVER.md. Deterministic and re-runnable; the only network use is the
@@ -650,14 +652,39 @@ def load_specs(ed, errors):
     return out
 
 
+def probe_duration(path):
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path], capture_output=True, text=True)
+    return round(float(r.stdout.strip()), 3)
+
+
+def read_approved(ed):
+    """storyboard/APPROVED -> set of approved scene ids (or {'all'}); None when the file is missing. `#` starts a comment."""
+    path = os.path.join(ed, "storyboard", "APPROVED")
+    if not os.path.isfile(path):
+        return None
+    toks = set()
+    for line in open(path, encoding="utf-8").read().splitlines():
+        for t in re.split(r"[\s,]+", line.split("#")[0]):
+            if t.strip():
+                toks.add("all" if t.strip().lower() == "all" else t.strip().upper())
+    return {"all"} if "all" in toks else toks
+
+
 def cmd_build(a):
     ed = episode_dir(a.episode)
     ep, scenes, errors, warns = load_episode(ed)
     if errors:
         raise SystemExit("episode/script errors (run `intake`):\n  " + "\n  ".join(errors))
-    if not a.draft and not os.path.isfile(os.path.join(ed, "storyboard", "APPROVED")):
-        raise SystemExit("storyboard/APPROVED is missing: the user approves the storyboard (creates that file) before a build.\n"
-                         "For a working build of unapproved specs pass --draft.")
+    want = [x.strip() for x in a.scenes.split(",")] if a.scenes else None
+    if not a.draft:
+        approved = read_approved(ed)
+        if approved is None:
+            raise SystemExit("storyboard/APPROVED is missing: the user approves scenes (lists their ids there, or `all`) before a build.\n"
+                             "For a working build of unapproved specs pass --draft.")
+        missing = [i for i in (want or [s["id"] for s in scenes]) if "all" not in approved and i not in approved]
+        if missing:
+            raise SystemExit(f"not approved in storyboard/APPROVED: {', '.join(missing)} (approved: {', '.join(sorted(approved)) or 'none'}).\n"
+                             "The user lists approved scene ids there (or `all`). For a working build pass --draft.")
     specs = load_specs(ed, errors)
     if errors:
         raise SystemExit("\n".join(errors))
@@ -668,9 +695,17 @@ def cmd_build(a):
         chapters.append({"no": c["no"] if "no" in c else c[False], "title": c.get("title", "")})
     ep_in = {"id": ep.get("id"), "title": ep.get("title"), "series": ep.get("series"), "fps": ep.get("fps", 30),
              "size": ep.get("size") or {"width": 1920, "height": 1080}, "chapters": chapters}
-    if ep.get("bgm"):
-        ep_in["bgm"] = ep["bgm"]
-    want = [x.strip() for x in a.scenes.split(",")] if a.scenes else None
+    bgm = dict(ep.get("bgm") or {})
+    if getattr(a, "bgm", None):                       # one-off ear-check: --bgm calm-ambient-piano
+        bgm["track"] = a.bgm if "/" in a.bgm else f"audio/bgm/{a.bgm}{'' if '.' in a.bgm else '.mp3'}"
+    if bgm:
+        track = os.path.join(_REPO, "packages", "kit", "public", bgm.get("track") or "audio/bgm/g-eazy-nba-type.mp3")
+        if not os.path.isfile(track):
+            raise SystemExit(f"bgm track not found: {track} (episode.yaml `bgm: {{ track: audio/bgm/<file>.mp3 }}`)")
+        bgm["durationS"] = probe_duration(track)
+        ep_in["bgm"] = bgm
+    else:
+        ep_in["bgm"] = {"durationS": probe_duration(os.path.join(_REPO, "packages", "kit", "public", "audio", "bgm", "g-eazy-nba-type.mp3"))}
     payload = {"episode": ep_in,
                "script": [{"id": s["id"], "title": s["title"], "chapter": int(s["chapter"]) if s["chapter"] is not None else None,
                            "audioNone": s["audio_none"], "words": s["words"]} for s in scenes],
@@ -690,8 +725,29 @@ def cmd_build(a):
         for e in res["errors"]:
             print(f"  - {e}")
         sys.exit(1)
+    write_json(os.path.join(ed, "build", "build-meta.json"), {"draft": bool(a.draft), "scenes": want, "bgm": (ep_in.get("bgm") or {}).get("track")})
     print(f"built {'slice ' + ','.join(want) if want else 'episode'}: {res['totalFrames']} frames{' (draft)' if a.draft else ''}")
     print("wrote build/scenes.json, build/timeline.md")
+
+
+def _node(script, args):
+    r = subprocess.run(["node", os.path.join(HERE, "studio", script), *args], cwd=os.path.join(HERE, ".."))
+    sys.exit(r.returncode)
+
+
+def cmd_render(a):
+    ed = episode_dir(a.episode)
+    args = [os.path.basename(ed)]
+    if a.scenes: args += ["--scenes", a.scenes]
+    if a.draft: args.append("--draft")
+    if a.force: args.append("--force")
+    if a.no_qa: args.append("--no-qa")
+    _node("render.mjs", args)
+
+
+def cmd_export(a):
+    ed = episode_dir(a.episode)
+    _node("export.mjs", [os.path.basename(ed), *(["--allow-draft"] if a.allow_draft else [])])
 
 
 # ---------------------------------------------------------------- main
@@ -714,11 +770,23 @@ def main():
     p.add_argument("--model-dir", default=os.environ.get("STUDIO_MODEL_DIR") or os.path.join(HERE, "..", ".cache", "whisper"),
                    help="where Whisper models are cached (default <repo>/.cache/whisper, git-ignored)")
     p.set_defaults(fn=cmd_align)
-    p = sub.add_parser("build", help="scene specs + alignment -> build/scenes.json + timeline.md (needs storyboard/APPROVED unless --draft)")
+    p = sub.add_parser("build", help="scene specs + alignment -> build/scenes.json + timeline.md (every built scene must be listed in storyboard/APPROVED unless --draft)")
     p.add_argument("episode")
     p.add_argument("--draft", action="store_true", help="build without storyboard/APPROVED")
     p.add_argument("--scenes", help="build only these scenes, in this order (a slice), e.g. S02,S04,S08")
+    p.add_argument("--bgm", help="override episode.yaml's bed for this build (file in packages/kit/public/audio/bgm, e.g. calm-ambient-piano)")
     p.set_defaults(fn=cmd_build)
+    p = sub.add_parser("render", help="chunked, cached render (tools/studio/render.mjs): renders/scenes/SNN.mp4 + audio master + QA")
+    p.add_argument("episode")
+    p.add_argument("--scenes", help="render/concat only these scenes, e.g. S03,S07")
+    p.add_argument("--draft", action="store_true", help="half resolution, fast preview")
+    p.add_argument("--force", action="store_true", help="ignore the cache")
+    p.add_argument("--no-qa", action="store_true")
+    p.set_defaults(fn=cmd_render)
+    p = sub.add_parser("export", help="YouTube deliverables -> renders/final/ (mp4 vN, srt, chapters.txt, thumbnails, manifest)")
+    p.add_argument("episode")
+    p.add_argument("--allow-draft", action="store_true", help="export from a --draft build (test only; recorded in the manifest)")
+    p.set_defaults(fn=cmd_export)
     a = ap.parse_args()
     a.fn(a)
 

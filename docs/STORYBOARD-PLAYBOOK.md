@@ -1,7 +1,7 @@
 # STORYBOARD PLAYBOOK — how Claude proposes a storyboard from the user's script
 
 This is what every "storyboard this episode" task follows. The user is the creative director: **Claude proposes, the user approves**
-(CLAUDE.md rule 7). No Remotion code, no `studio build` without `storyboard/APPROVED` (draft builds with `--draft` are for review only).
+(CLAUDE.md rule 7). No Remotion code, no `studio build` of a scene that is not listed in `storyboard/APPROVED` (draft builds with `--draft` are for review only).
 
 ## 1. Inputs (read all of them first)
 
@@ -75,5 +75,5 @@ Write one `expect` per scene that has a claim ("new requests go to two and three
 
 - Deliver: the storyboard folder, `build/timeline.md`, the slice render and stills, and a **Gaps** list (kit items needed), plus open questions.
 - **Ask the user** (only what you cannot decide from the feedback reports): which scenes get the single big move; any scene whose idea you could not state in one sentence (script problem?); chapter order/hues if the episode adds a chapter; BGM choice if a new bed is wanted.
-- The user approves by creating `storyboard/APPROVED` (or tells you to). Only then: `studio build <ep>` (no `--draft`), kit gap tasks, full render. Edits to an approved storyboard remove the approval: re-ask.
+- The user approves **per scene**: `storyboard/APPROVED` lists approved scene ids (one per line, or `all`). Only listed scenes build without `--draft`; then kit gap tasks, `studio render`, `studio export`. After you edit an approved scene's spec, ask for re-approval (it stays listed until the user removes it; say so). Claude does not write this file unless the user tells it to.
 - Do not start the next task on your own (CLAUDE.md rule 4).

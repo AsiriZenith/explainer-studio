@@ -26,7 +26,7 @@ export type BuildInput = {
   episode: {
     id: string; title: string; series?: string; fps?: number; size?: { width: number; height: number };
     chapters: Array<{ no: number | string; title: string }>;
-    bgm?: { track?: string };
+    bgm?: { track?: string; durationS?: number };
   };
   /** every scene of the script, in play order (also the ones not being built: chapter-intro and runtime estimates) */
   script: Array<{ id: string; title: string; chapter: number | null; audioNone: boolean; words: number }>;
@@ -75,7 +75,8 @@ export type ScenesJson = {
   episode: { id: string; title: string; series: string; fps: number; width: number; height: number };
   slice: boolean;
   totalFrames: number;
-  bgm: { src: string };
+  /** bed file (relative to the public dir) + its length in frames (0 = unknown → played once); looped with a crossfade when shorter than the episode */
+  bgm: { src: string; durationFrames: number };
   /** narration spans in absolute frames, already merged across gaps < 2 s (BgmBed duck envelope input) */
   voSpans: NarrationSpan[];
   scenes: BuiltScene[];
@@ -258,7 +259,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
   const scenes: ScenesJson = {
     episode: { id: ep.id, title: ep.title, series: ep.series ?? '', fps, width: size.width, height: size.height },
     slice, totalFrames: at,
-    bgm: { src: ep.bgm?.track ?? 'audio/bgm/g-eazy-nba-type.mp3' },
+    bgm: { src: ep.bgm?.track ?? 'audio/bgm/g-eazy-nba-type.mp3', durationFrames: Math.round((ep.bgm?.durationS ?? 0) * fps) },
     voSpans: mergeVoSpans(spans), scenes: built,
   };
   return { ok: true, errors, warnings, scenes, timeline: timelineMd(scenes, log, input, estFrames, runtimeText) };

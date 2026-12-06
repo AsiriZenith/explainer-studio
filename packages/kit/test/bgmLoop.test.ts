@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { BGM_CROSSFADE_FRAMES, planBgmLoop, segmentGain } from '../src/audio/bgmLoop';
+
+describe('planBgmLoop', () => {
+  it('plays once when the track is long enough or its length is unknown', () => {
+    expect(planBgmLoop(5000, 4000)).toEqual([{ from: 0, frames: 4000, fadeIn: 0, fadeOut: 0 }]);
+    expect(planBgmLoop(0, 4000)).toHaveLength(1);
+  });
+  it('overlaps copies by the crossfade and covers the whole episode', () => {
+    const dur = 2600; // ~87 s
+    const total = 12 * 60 * 30; // 12 min
+    const plan = planBgmLoop(dur, total);
+    const x = BGM_CROSSFADE_FRAMES;
+    plan.forEach((s, i) => {
+      expect(s.from).toBe(i * (dur - x));
+      expect(s.fadeIn).toBe(i === 0 ? 0 : x);
+    });
+    const last = plan[plan.length - 1];
+    expect(last.from + last.frames).toBeGreaterThanOrEqual(total);
+    expect(plan[plan.length - 2].from + plan[plan.length - 2].frames).toBeLessThan(total);
+    expect(last.fadeOut).toBe(0);
+  });
+  it('equal-power crossfade: in² + out² = 1 across the overlap', () => {
+    const [a, b] = planBgmLoop(2600, 6000);
+    for (const t of [0, 10, 45, 80, 89]) {
+      const abs = b.from + t;
+      const ga = segmentGain(a, abs - a.from);
+      const gb = segmentGain(b, abs - b.from);
+      expect(ga * ga + gb * gb).toBeCloseTo(1, 1);
+    }
+  });
+});

@@ -68,7 +68,15 @@ python tools/studio.py new ep02-caching             # scaffold folder + template
 python tools/studio.py intake ep02-caching          # validate script + audio, convert to build/audio/*.wav, measure
 python tools/studio.py align  ep02-caching          # forced alignment: every script word gets start/end seconds
 python tools/studio.py build  ep02-caching          # (Claude runs this) storyboard specs + alignment -> build/scenes.json + timeline.md
+python tools/studio.py render ep02-caching          # (TASK-009) per-scene chunks + cache, audio master -14 LUFS, QA -> renders/
+python tools/studio.py export ep02-caching          # (TASK-009) renders/final/: <id>-vN.mp4 + .srt + chapters.txt + thumbnails + manifest.json
 ```
+
+**Approving scenes.** `storyboard/APPROVED` is yours: list the approved scene ids, one per line (or `all`; `#` starts a comment).
+`build` without `--draft` only accepts scenes listed there; edit a scene's spec and you re-approve it. `export` needs a real (non-draft) build.
+**Render options.** `render --scenes S03,S07` renders/concats only those scenes; `--draft` = half size, fast; `--force` ignores the cache.
+**Background bed.** `episode.yaml`: `bgm: { track: audio/bgm/calm-ambient-piano.mp3 }` (beds in `packages/kit/public/audio/bgm/`, see its CREDITS.md);
+`build --bgm <name>` overrides it for one build (ear-check). Short beds loop with a 3 s crossfade.
 
 Add `--allow-missing-audio` while only some scenes have audio. Outputs (all in `build/`): `intake.md` (read this),
 `intake.json`, `alignment.md` (mismatches: read this), `alignment.json` (word times used by the renderer).

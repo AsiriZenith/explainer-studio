@@ -36,5 +36,5 @@ def episode_dir(episode_id=None):
 
 
 def legacy_dir(episode_id=None):
-    """EP01's legacy data folder: narration.txt, frags.md, vo.json, timing*.json, sim*.json, scenarios.json."""
+    """EP01's legacy data folder: script.md, narration.txt, frags.md (history only)."""
     return os.path.join(episode_dir(episode_id), "legacy")

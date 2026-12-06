@@ -13,6 +13,7 @@ export { beatsOf, simInputOf } from '../../kit/src/scenario/scenarios-json';
 export { EASE, ramp } from '../../kit/src/fixtures/Polish';
 export { SfxLayer } from '../../kit/src/audio/SfxLayer';
 export { BgmBed } from '../../kit/src/audio/BgmBed';
+export { planBgmLoop, segmentGain, BGM_CROSSFADE_FRAMES } from '../../kit/src/audio/bgmLoop';
 export { resolveSfx, type NarrationSpan } from '../../kit/src/audio/sfx';
 export { GraphCamera, cameraStateAt, MAX_ZOOM, type CameraKey, type GraphCameraProps } from '../../kit/src/camera/GraphCamera';
 export { chapterHue, CHAPTER_HUES, SERIES_HUE } from '../../kit/src/theme/tokens';

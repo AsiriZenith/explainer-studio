@@ -85,6 +85,6 @@ export const EpisodeView: React.FC<{ data: ScenesJson } & EpisodeViewProps> = ({
         </Series.Sequence>
       ))}
     </Series>
-    {(stem === 'all' || stem === 'bgm') && <BgmBed src={data.bgm.src} total={data.totalFrames} spans={data.voSpans} />}
+    {(stem === 'all' || stem === 'bgm') && <BgmBed src={data.bgm.src} total={data.totalFrames} spans={data.voSpans} durationFrames={data.bgm.durationFrames} />}
   </>
 );

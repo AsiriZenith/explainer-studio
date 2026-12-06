@@ -21,8 +21,8 @@ explainer-studio/                       (git: engine only)
 │   └── reports/                        # REPORT-XXX.md — Claude Code's output per task (+ -feedback.md decisions)
 ├── packages/
 │   ├── kit/                            # shared components: theme, fonts, timing, NetworkGraph …; tests + test/fixtures
-│   └── studio/                         # ONE Remotion project; EPISODE=<id>; SceneRenderer reads build/scenes.json; src/legacy/ep01 = v2 slice (delete after v3 approval)
-├── tools/                              # studio.py (new / intake / align / build) · templates/ · lib/ (episodes-dir resolver) · studio/ (stage, run, render-slice) · legacy-ep01/ (EP01 pipeline code)
+│   └── studio/                         # ONE Remotion project; EPISODE=<id>; SceneRenderer reads build/scenes.json
+├── tools/                              # studio.py (new / intake / align / build / render / export) · templates/ · lib/ (episodes-dir resolver) · studio/ (stage, run, build, render, qa, export)
 └── trials/                             # one-off experiments (e.g. glow-orb-ambient)
 
 D:\my-works\video-lab\explainer-episodes\   (NOT git; env EXPLAINER_EPISODES_DIR; default ../explainer-episodes)
@@ -32,9 +32,9 @@ D:\my-works\video-lab\explainer-episodes\   (NOT git; env EXPLAINER_EPISODES_DIR
     ├── script/                         # per-scene script files (TASK-007)
     ├── audio/                          # S04.wav, S08.wav (+ source/ originals)
     ├── storyboard/                     # README index + one file per scene (notes + ```scene spec) + decisions.md; APPROVED = the gate
-    ├── legacy/                         # script.md, narration.txt, frags.md, vo.json, timing/sim/scenarios json + .out
+    ├── legacy/                         # script.md, narration.txt, frags.md (history only)
     ├── build/                          # generated: public/ (staged fonts, audio), scenarios.json, bundle
-    └── renders/                        # scenes/, qa/, final/, slice renders
+    └── renders/                        # scenes/ (cached chunks), audio/, qa/, final/ (YouTube export), <id>.mp4
 ```
 
 ## How to run a task in Claude Code
@@ -64,8 +64,9 @@ next task. One task per session is fine — everything needed is in the files, n
 | TASK-006 | Restructure: engine in git, episodes in `../explainer-episodes` (not git), single studio project | REPORT-006 | You approve | **done** (committed `7f35480`) |
 | TASK-007 | Handover contract (`docs/HANDOVER.md`), `studio new/intake/align` (forced alignment) | REPORT-007 | You approve | **done** (approved; committed `41c8cc8`) |
 | TASK-008 | Scene spec + SceneRenderer + storyboard playbook; EP01 slice as specs (v3) | REPORT-008 | You compare v3 vs v2 (visuals + BGM by ear) | **done** (awaiting your comparison) |
-| TASK-009 | Chunked render + cache, audio master −14 LUFS, calm BGM, YouTube exports | REPORT-009 | You approve | todo |
-| EP01 complete | Remaining 12 scenes via specs + NetworkGraph extensions + needed kit items (task written after 009) | — | — | planned |
+| TASK-009 | Chunked render + cache, audio master −14 LUFS, calm BGM, YouTube exports | REPORT-009 | You approve; pick the bed; create `storyboard/APPROVED` | **partial** (awaiting your answers) |
+| TASK-010 | EP01: intake/align all scenes + specs for remaining 12 + `storyboard/REVIEW.md` | REPORT-010 | You approve scenes (APPROVED) | todo — **run next** |
+| TASK-011 | EP01 complete: kit components, full build, first full cut + review + export | REPORT-011 | You watch the full cut | todo |
 | EP02 | First 10–12 min episode via the handover workflow | — | — | planned |
 
 Decisions that override older docs: `reports/REPORT-001-feedback.md`, `reports/REPORT-002-feedback.md`, `reports/REPORT-002A-feedback.md`, `reports/REPORT-002B-feedback.md`, `reports/REPORT-003-feedback.md`, `reports/REPORT-004-feedback.md`, `reports/REPORT-004B-feedback.md`, `reports/REPORT-007-feedback.md`.
