@@ -2,7 +2,12 @@
 
 **Type:** engine feature. **Prerequisite:** TASK-007 approved. Run in `explainer-studio`.
 **Output:** scene spec schema, `studio build`, generic `SceneRenderer` in `packages/studio`, `docs/STORYBOARD-PLAYBOOK.md`,
-EP01 slice re-expressed as specs, `docs/reports/REPORT-008.md` · **Gate:** stop; user compares slice v3 vs v2.
+EP01 slice re-expressed as specs, `docs/reports/REPORT-008.md` · **Gate:** stop; user compares slice v3 vs v2 (visuals **and** BGM level by ear).
+
+## 0. Inputs decided in REPORT-007-feedback
+- Word timing comes **only** from `<ep>/build/alignment.json` (TASK-007). Do not use `vo_timing.py` / pause mode.
+- Tools and renders set `TEMP`/`TMP` (+ Remotion temp/cache) to `<repo>/.cache/tmp` on D: and clean it after each
+  run — C: is nearly full on this machine.
 
 ## 1. Scene spec (one per scene in `<ep>/storyboard/SNN.md`)
 Human-readable notes + one fenced ```` ```scene ```` YAML block that the build reads. Validate with a schema (zod in
@@ -32,6 +37,14 @@ Write specs for S02, S04, S08 from the current legacy storyboard + `frags.md` cu
 S04 camera releases at "and clients only ever see one address"). Build + render slice **v3**.
 Compare with v2: list every difference (beats now on exact words is expected). Then delete
 `packages/studio/src/legacy/ep01/` and `tools/legacy-ep01/` **only after** the user approves v3 (leave them in place in this task).
+
+## 4b. BGM level + ducking (REPORT-004B-feedback "BGM ducking" + "BGM level — second ear-check")
+- In the kit's `BgmBed`: bed without VO ≈ −31 LUFS (−5 dB vs v2), under VO ≈ −45 LUFS, BGM ≥ 22 dB below VO while
+  speaking; attack completes before the first word (alignment start − pre-roll); hold the duck through VO gaps < 2 s,
+  release only on gaps ≥ 2 s. **Do not change SFX levels.** Unit test the hold/release rule.
+- Measure and report (ffmpeg, stems rendered separately): BGM-only level outside VO, BGM level under VO, VO level,
+  margin per scene, for v2 vs v3.
+- Put both renders side by side for the user's ear review in the report's "For you to verify".
 
 ## 5. `docs/STORYBOARD-PLAYBOOK.md` — how Claude proposes a storyboard from the user's script
 Inputs (script, BRIEF, alignment), kit catalog with scene types + when to use each, energy budget, camera rules,

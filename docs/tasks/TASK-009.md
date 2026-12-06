@@ -21,11 +21,9 @@
 - QA after render: stills at each scene's key beats + contact sheet per chapter → `renders/qa/`; measure VO offset (must be 0±1f).
 
 ## 2. Audio master
-**BGM ducking (REPORT-004B-feedback "BGM ducking"):** bed unchanged when no VO (≈ −26 LUFS); under VO duck
-~16 dB (≈ −42 LUFS) so BGM stays ≥ 20 dB below VO; attack completes before the first word (use alignment word
-start minus a pre-roll); hold the duck through VO gaps < 2 s, release only on gaps ≥ 2 s. Implement in the kit's
-`BgmBed` (driven by VO spans from `scenes.json`), add a unit test for the hold/release rule, and report measured
-VO-vs-BGM margins per scene.
+**BGM level/ducking** was implemented in TASK-008 (REPORT-004B-feedback). Here: keep the relative levels when
+normalising; re-measure VO-vs-BGM margins per scene on the final mix (must stay ≥ 22 dB under VO) and apply the
+same levels to the new calm beds.
 
 Loudness normalise the final mix to **−14 LUFS integrated, ≤ −1 dBTP** (ffmpeg loudnorm, two-pass). VO stays clearly
 above BGM/SFX (report the measured margins).

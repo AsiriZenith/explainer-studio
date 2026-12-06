@@ -15,3 +15,7 @@ episodes/
 *.mp3
 *.mp4
 !packages/kit/public/audio/**
+
+# Local tooling (TASK-007): python venv + model/pip caches
+.venv/
+.cache/

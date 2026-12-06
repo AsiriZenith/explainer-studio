@@ -15,12 +15,13 @@ explainer-studio/                       (git: engine only)
 ├── docs/                               # process, tasks, reports
 │   ├── README.md                       # this file
 │   ├── WORKFLOW.md                     # our explainer pipeline (overrides SKILL.md process)
+│   ├── HANDOVER.md                     # YOUR guide: what you write/provide per episode, commands
 │   ├── tasks/                          # TASK-XXX.md — one executable spec per step
 │   └── reports/                        # REPORT-XXX.md — Claude Code's output per task (+ -feedback.md decisions)
 ├── packages/
 │   ├── kit/                            # shared components: theme, fonts, timing, NetworkGraph …; tests + test/fixtures
 │   └── studio/                         # ONE Remotion project; EPISODE=<id>; src/legacy/ep01 = hand-coded EP01 slice
-├── tools/                              # lib/ (episodes-dir resolver) · studio/ (stage, run, render-slice) · legacy-ep01/ (EP01 pipeline code)
+├── tools/                              # studio.py (new / intake / align) · templates/ · lib/ (episodes-dir resolver) · studio/ (stage, run, render-slice) · legacy-ep01/ (EP01 pipeline code)
 └── trials/                             # one-off experiments (e.g. glow-orb-ambient)
 
 D:\my-works\video-lab\explainer-episodes\   (NOT git; env EXPLAINER_EPISODES_DIR; default ../explainer-episodes)
@@ -58,9 +59,9 @@ next task. One task per session is fine — everything needed is in the files, n
 | TASK-004 | EP01 vertical slice (intro + 2 core scenes, scratch VO) | productions/ep01-load-balancer, slice MP4, REPORT-004 | GO + adjust (see feedback) | **done** |
 | TASK-004C | Move work into own repo `explainer-studio` (submodule vendor/video-shotcraft) | new repo, REPORT-004C | — | **done** |
 | TASK-004B | Slice polish: graph camera focus, chapter tint, 40px label, BGM + SFX | slice v2, REPORT-004B | You compare v1 vs v2 | **done** (awaiting your comparison) |
-| TASK-004A | NetworkGraph extensions (a) direct/queue/503, (b) IP-hash pool change, (c) LB failover | — | — | **moved into "EP01 complete"** |
-| TASK-006 | Restructure: engine in git, episodes in `../explainer-episodes` (not git), single studio project | REPORT-006 | You approve | **done** (awaiting your approval; changes staged, not committed) |
-| TASK-007 | Handover contract (`docs/HANDOVER.md`), `studio new/intake/align` (forced alignment) | REPORT-007 | You approve | todo — **run next** |
+| TASK-004A | NetworkGraph extensions (a) direct/queue/503, (b) IP-hash pool change, (c) LB failover | — | — | **moved into "EP01 complete"** (task file archived to `docs/tasks/archive/`) |
+| TASK-006 | Restructure: engine in git, episodes in `../explainer-episodes` (not git), single studio project | REPORT-006 | You approve | **done** (committed `7f35480`) |
+| TASK-007 | Handover contract (`docs/HANDOVER.md`), `studio new/intake/align` (forced alignment) | REPORT-007 | You approve | **done** (awaiting your approval) |
 | TASK-008 | Scene spec + SceneRenderer + storyboard playbook; EP01 slice as specs (v3) | REPORT-008 | You compare v3 vs v2 | todo |
 | TASK-009 | Chunked render + cache, audio master −14 LUFS, calm BGM, YouTube exports | REPORT-009 | You approve | todo |
 | EP01 complete | Remaining 12 scenes via specs + NetworkGraph extensions + needed kit items (task written after 009) | — | — | planned |

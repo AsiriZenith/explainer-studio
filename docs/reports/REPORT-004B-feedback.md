@@ -24,3 +24,11 @@ Date: 2026-12-06 · Status: **approved for engine work**; ear-check of v2 pendin
 - Faster attack so the bed is down **before** the first word (pre-roll from the alignment start time).
 - **Hold the duck through short pauses inside a scene** (Higgsfield pauses 0.5–1.5 s): only release when the
   gap without VO is **≥ 2 s** (intro, transitions, S13 think-holds). No pumping between sentences.
+
+## BGM level — second ear-check (user, 2026-12-06, after watching v2 + studio render)
+- The bed is still **too loud overall** and could be tiring/painful for viewers. **Lower the BGM bed itself**
+  (both with and without VO) — **SFX (clicks, pops, ticks, whoosh) are fine, do not change them.**
+- New targets (replace the earlier "keep −26 LUFS without VO"): bed without VO ≈ **−31 LUFS** (−5 dB),
+  under VO ≈ **−45 LUFS**, BGM always **≥ 22 dB below VO** while speaking; duck hold rule (option a) unchanged.
+- Implemented in TASK-008 (so the user reviews it in slice v3), kept by TASK-009's loudness master (relative
+  levels preserved when normalising the mix to −14 LUFS).

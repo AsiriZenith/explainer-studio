@@ -1,0 +1,17 @@
+# Episode manifest. You own this file. See docs/HANDOVER.md.
+id: {{id}}
+title: {{title}}
+series: System Design · Interview Prep
+language: English
+target_minutes: 7
+fps: 30
+size: { width: 1920, height: 1080 }
+# Chapter numbers are referenced by `chapter:` in each scene's front matter. Scenes without a chapter are fine (hook, intro, recap).
+chapters:
+  - { "no": "01", title: "First chapter" }
+  - { "no": "02", title: "Second chapter" }
+# Same voice + settings for every scene of the episode.
+voice:
+  tool: TBD            # e.g. ElevenLabs / Kokoro / own microphone
+  voice: TBD           # voice name / id
+  settings: TBD        # model, speed, stability ... whatever is needed to regenerate a scene identically
