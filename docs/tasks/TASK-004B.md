@@ -7,6 +7,12 @@ before/after stills, independent review, `docs/reports/REPORT-004B.md`
 
 Decisions: `docs/reports/REPORT-004-feedback.md`.
 
+## 0. Render environment (REPORT-004C-feedback)
+- Make rendering in `explainer-studio` independent of `D:\video-shotcraft`: get Remotion's
+  chrome-headless-shell into this repo's projects (retry the download, or `npx remotion browser ensure`).
+  If it still stalls, stop and ask the user. Document the working command in `productions/ep01-load-balancer/README.md`.
+- Commit `docs/reports/REPORT-004C-feedback.md` with the first commit of this task.
+
 ## 1. Graph camera focus system (main item — fixes visual monotony / review F12)
 - New `_kit` component `GraphCamera` wrapping NetworkGraph: keyframes `{at, focus: nodeId[] | 'all', zoom, dimOthers}`
   → smooth 2.5D push-in/pull-back on the focused node(s), non-focused nodes/edges dim (e.g. 35%).
