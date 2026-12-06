@@ -5,8 +5,8 @@
 import React from 'react';
 import { Freeze, useCurrentFrame } from 'remotion';
 import {
-  CHAPTER_CONTENT_DELAY, ChapterTitle, EASE, MarkerKeyText, MaskWipe, NetworkGraph, SeriesStage, TraceCallout,
-  beatsOf, chapterDemoteAt, nodeMap, nodeRectAt, ramp, simInputOf, simulate, type GraphEdge, type GraphNode,
+  CHAPTER_CONTENT_DELAY, ChapterTitle, EASE, GraphCamera, MarkerKeyText, MaskWipe, NetworkGraph, SeriesStage, SfxLayer, TraceCallout,
+  beatsOf, chapterDemoteAt, chapterHue, nodeMap, nodeRectAt, ramp, resolveSfx, simInputOf, simulate, type GraphEdge, type GraphNode,
 } from '../kit';
 import { EP01, scene } from '../data';
 import { SceneCaptions, SceneVo } from './common';
@@ -27,6 +27,8 @@ export type S04Props = {
   karaoke: string[];
   /** the world the LB card opens into (mask-wipe); rendered frozen at its first frame */
   next: React.ReactNode;
+  /** false: picture only (no SFX) */
+  withSound: boolean;
 };
 
 export const S04_DEFAULTS: S04Props = {
@@ -37,6 +39,7 @@ export const S04_DEFAULTS: S04Props = {
   addressChip: 'one address',
   karaoke: ["That's horizontal scaling: scale out, not up."],
   next: <S08LeastConnections withSound={false} withCaptions={false} />,
+  withSound: true,
 };
 
 export const s04Duration = () => SC.frames;
@@ -85,11 +88,12 @@ export const S04LoadBalancer: React.FC<Partial<S04Props>> = (props) => {
   const demote = chapterDemoteAt(p.chapter, 0);
   const wipeAt = B('B8', 20); // trace (B7) closes, holds ≥ 20f, then the LB card lifts (storyboard S04 transition out)
   const lbRect = nodeRectAt(lbNode, wipeAt);
+  const hue = chapterHue(p.chapterNo); // chapter tint: background glow + orbs only
   return (
-    <SeriesStage>
+    <SeriesStage hue={hue}>
       <Grow at={demote + CHAPTER_CONTENT_DELAY}>
-        <NetworkGraph nodes={nodes} edges={edges} schedule={schedule} show={{ counters: false, orbs: true, loadBars: false }}
-          settleAt={SC.frames - 45}
+        <GraphCamera camera={SC.camera ?? []} nodes={nodes} edges={edges} schedule={schedule} show={{ counters: false, orbs: true, loadBars: false }}
+          settleAt={SC.frames - 45} hue={hue}
           badges={[{ id: 'addr', nodeId: 'lb', text: p.addressChip, at: B('B5'), placement: 'top', tone: 'blue', gap: 46 }]} />
       </Grow>
       <TraceCallout target={lbRect} start={B('B7')} pad={22} fadeAt={wipeAt} />
@@ -100,6 +104,7 @@ export const S04LoadBalancer: React.FC<Partial<S04Props>> = (props) => {
         face={<NetworkGraph nodes={[lbNode]} edges={[]} show={{ counters: false }} settleAt={SC.frames - 45} />}
         inner={<Freeze frame={0}>{p.next}</Freeze>} />
       <SceneVo sc={SC} />
+      {p.withSound && <SfxLayer cues={resolveSfx(SC, { demoteAt: demote, schedule })} />}
     </SeriesStage>
   );
 };

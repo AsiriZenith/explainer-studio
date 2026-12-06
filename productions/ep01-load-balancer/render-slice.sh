@@ -6,6 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 COMP=${1:-Ep01Slice}
 OUT=${2:-out/ep01-slice.mp4}
+mkdir -p public && rm -rf public/audio && cp -r ../_kit/public/audio public/audio   # kit audio -> this project's public/
 npx remotion bundle src/index.ts --out-dir=out/bundle
 npx remotion render out/bundle "$COMP" out/_video.mp4 --concurrency=4 --timeout=90000
 npx remotion render out/bundle "$COMP" out/_audio.wav --codec=wav --timeout=90000

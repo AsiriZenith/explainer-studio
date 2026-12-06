@@ -1,8 +1,8 @@
 // S02 — Episode intro card (storyboard S02-intro.md). INTRO · glow-flyline-moves · glow-orb-ambient (GlowOrbIntro, kit #1).
 // No narration, no captions. Fixed 170f (true still from f145). Runtime = generated episode length.
 import React from 'react';
-import { GlowOrbIntro, GLOW_ORB_INTRO_DURATION, type GlowOrbIntroProps } from '../kit';
-import { EP01 } from '../data';
+import { GlowOrbIntro, GLOW_ORB_INTRO_DURATION, SfxLayer, resolveSfx, type GlowOrbIntroProps } from '../kit';
+import { EP01, scene } from '../data';
 
 const runtime = (frames: number) => {
   const s = Math.round(frames / EP01.fps);
@@ -20,4 +20,9 @@ export const S02_DEFAULTS: GlowOrbIntroProps = {
 
 export const s02Duration = () => GLOW_ORB_INTRO_DURATION;
 
-export const S02Intro: React.FC<Partial<GlowOrbIntroProps>> = (props) => <GlowOrbIntro {...S02_DEFAULTS} {...props} />;
+export const S02Intro: React.FC<Partial<GlowOrbIntroProps>> = (props) => (
+  <>
+    <GlowOrbIntro {...S02_DEFAULTS} {...props} />
+    <SfxLayer cues={resolveSfx(scene('S02'), {})} />
+  </>
+);

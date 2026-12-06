@@ -3,8 +3,12 @@
 // episode — nothing frame-keyed is hand-typed in TypeScript (REPORT-003-feedback, TASK-004 step 0).
 import type { SimInput, SimNode, SimRequest, StateEvent, HealthCheckConfig, Algorithm } from '../network/types';
 import type { Pt } from '../theme/tokens';
+import type { CameraKey } from '../camera/GraphCamera';
 
 export type ScenarioWord = { w: string; f: number };
+
+export type SfxId = 'pop' | 'tick' | 'whoosh' | 'pen' | 'swell';
+export type SfxCue = { sound: SfxId; at: number | 'demote' | 'landings'; vol: number; first?: number };
 
 export type SceneVo = {
   /** file under public/, e.g. "vo/ep01-S04.wav" */
@@ -27,6 +31,10 @@ export type SceneScenario = {
   beats: Record<string, number>;
   words: ScenarioWord[];
   vo: SceneVo | null;
+  /** GraphCamera keyframes (frags.md `cam:` lines), frames scene-relative and already resolved from beats / words / sim facts. */
+  camera?: CameraKey[];
+  /** Sound cues (frags.md `sfx:` lines). `at` is a frame, or a symbol the scene resolves: 'demote' (chapter demote start) | 'landings' (first N requests landing on a server). */
+  sfx?: SfxCue[];
   sim?: {
     nodes: SimNode[];
     algorithm: Algorithm;

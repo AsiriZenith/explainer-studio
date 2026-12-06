@@ -47,8 +47,22 @@ Algorithm: roundRobin (not named on screen). Hops 18f + 18f.
 
 No counters in this scene (they arrive with the algorithms).
 
+## Camera (TASK-004B, GraphCamera · tension-camera-moves/pull-back-isolation + PageCam; ≤1 move per sentence, zoom ≤ 1.35)
+Machine cues (read by `scenarios.py` → `scenarios.json` `camera`; `focus` = node ids or `all`; `dim` = opacity of everything else; `dur` frames; anchors `Bn`, `Bn+f`, `Bn~word` = first narration word `word` at/after beat Bn):
+- cam: at=B4~load focus=lb zoom=1.2 dim=0.55 dur=30 — "That's the load balancer's job." push in on the LB
+- cam: at=B6 focus=all dur=26 — "Every request arrives there first…" pull back so all six requests read
+
 ## SFX
 B2: two soft "materialize" pops (same sample, second −2 dB). B4: slightly fuller pop + edge "zip" for the LB (the scene's big move). B6: ticks on the first 3 landings only. B8: airy whoosh across the mask-wipe window growth (40f).
+
+Machine cues (TASK-004B; ids: pop · tick · whoosh · pen · swell; anchors `Bn`, `Bn+f`, `Bn~word`, `sim:<fact>`, `start`, `demote`, `landings`):
+- sfx: whoosh @demote vol=0.45 — chapter demote (the same sound every chapter)
+- sfx: pop @B2 vol=0.8 — Server 2
+- sfx: pop @B2+12 vol=0.65 — Server 3
+- sfx: pop @B4 vol=1.0 — the load balancer
+- sfx: tick @landings first=3 vol=0.7 — request lands on a server
+- sfx: pen @B7 vol=0.8 — trace ring draws
+- sfx: whoosh @B8+20 vol=0.9 — mask-wipe
 
 ## Transition out
 **mask-wipe** (`shot-transitions · mask-wipe`, the only designed transition in the episode). From B8 + 20 (f1054, so the B7 trace holds after it closes): the `lb` card lifts (12f, neighbours dim 18%), the window grows to full frame (40f), and the card face fades out in the first 28% of travel. The inner world is S05's first frame (in the TASK-004 slice: S08's). The window fills at f1106; cut at the scene end, the next scene starts inside it.

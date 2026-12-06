@@ -14,9 +14,12 @@ src/emphasis/   MarkerKeyText.tsx (kit #4 marker-underline-title on a key line)
 src/captions/   cues.ts (pure sentence-cue builder) · SentenceCaptions.tsx (56px, current word brighter, karaoke lines)
 src/transitions/MaskWipe.tsx (kit #18 shot-transitions mask-wipe / portal-wipe)
 src/intro/      GlowOrbIntro.tsx (kit #1, moved from trials/glow-orb-ambient; ≥32px aux text)
+src/camera/     GraphCamera.tsx (kit #19: focus push-in / pull-back + dim, layout-level `zoom` so text stays sharp; pure `cameraStateAt`)
+src/audio/      sfx.ts (SFX cue resolution, BGM ducking) · SfxLayer.tsx · BgmBed.tsx
 src/scenario/   scenarios-json.ts (types + beatsOf / simInputOf for docs/tools/<ep>/scenarios.json)
 src/dev/        scenarios.ts (EP01 inputs = scenarios.json; generic dev inputs) · compositions.tsx · DevStage.tsx
-test/           simulate.test.ts (unit) · oracle.test.ts (vs docs/tools/ep01/sim.json + story checks) · cues.test.ts
+test/           simulate.test.ts (unit) · oracle.test.ts (vs docs/tools/ep01/sim.json + story checks) · cues.test.ts · camera.test.ts · sfx.test.ts
+public/audio/   sfx/ (5 CC0 Freesound samples, gain-normalised wavs + FREESOUND-CREDITS.md + audio-manifest.json) · bgm/ (+ ATTRIBUTION.md)
 public/fonts/   Inter v4.1 + JetBrains Mono v2.304 woff2 (OFL, licences alongside)
 ```
 
@@ -52,3 +55,22 @@ Episode projects import `_kit/src/...` by relative path; their `remotion.config.
 
 Rule: never hand-place a request, counter or health state. Change the simulation input, re-run the
 tests, and the picture follows.
+
+## GraphCamera (TASK-004B)
+
+```tsx
+<GraphCamera camera={SC.camera ?? []} nodes={nodes} edges={edges} schedule={schedule} show={...} hue={chapterHue('03')} />
+```
+
+`camera` keys (`{ at, focus: ['s1'] | 'all', zoom ≤ 1.35, dimOthers, dur ≥ 12 }`) come from `scenarios.json` (`frags.md` → `cam:` lines
+with anchors `Bn`, `Bn+f`, `Bn~word`, `sim:<fact>±f`), never from TSX. Everything outside the component (captions, chapter label,
+TraceCallout, MaskWipe) is NOT zoomed; the camera is the identity (no `zoom`/`transform` at all) before the first key and after a return to `all`.
+
+## Chapter tint
+
+`CHAPTER_HUES` / `chapterHue(no)` in `theme/tokens.ts`; `<SeriesStage hue>` and `<NetworkGraph hue>` recolour only the background glow and ambient orbs.
+
+## Sound
+
+`frags.md` `sfx:` lines → `scenarios.json` `sfx` → `resolveSfx(scene, { demoteAt, schedule })` → `<SfxLayer>`; `<BgmBed>` ducks under the VO spans.
+Sample files are copied into each episode's `public/audio/` (Remotion serves only its own `public/`).

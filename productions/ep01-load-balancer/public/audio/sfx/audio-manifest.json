@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "id": "fs:683587",
+      "title": "Bubble Pop",
+      "author": "YehawSnail",
+      "duration_seconds": 0.471156,
+      "preview_url": "https://cdn.freesound.org/previews/683/683587_12375565-hq.mp3",
+      "downloads": 1865,
+      "page_url": "https://freesound.org/people/YehawSnail/sounds/683587/",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "license": "CC0-1.0",
+      "description": "A popping sound, like a bubble bursting.",
+      "rating": 4.9,
+      "rating_count": 46,
+      "provider": "freesound",
+      "file": "fs-683587.mp3",
+      "sha256": "58c8e130acdd02d4e23b7fb8ea220813be04b635797ac118bcbeb0987f711873",
+      "download_url": "https://cdn.freesound.org/previews/683/683587_12375565-hq.mp3",
+      "download_kind": "mp3-preview-hq",
+      "is_preview": true,
+      "downloaded_at": "2026-12-06T09:04:28.997324+00:00",
+      "license_checked_at": "2026-12-06T09:04:28.997324+00:00",
+      "changes": [
+        {
+          "kind": "gain-normalise",
+          "detail": "volume -5.48 dB so sample peak = -12.0 dBFS; MP3 preview decoded to pop.wav (pcm_s16le 44.1k stereo)",
+          "output": "pop.wav"
+        }
+      ],
+      "analysis": {
+        "codec": "mp3",
+        "sample_rate": 44100,
+        "channels": 2,
+        "duration_seconds": 0.471167,
+        "sample_peak_dbfs": -6.52,
+        "rms_dbfs": -30.213,
+        "energy_window_seconds": 0.01,
+        "energy_peak_seconds": 0.005,
+        "active_start_seconds": 0.0,
+        "active_end_seconds": 0.31,
+        "activity_threshold_db_below_peak_rms": -40
+      }
+    },
+    {
+      "id": "fs:652615",
+      "title": "WOOD.wav",
+      "author": "Krokulator",
+      "duration_seconds": 0.0405669,
+      "preview_url": "https://cdn.freesound.org/previews/652/652615_13579627-hq.mp3",
+      "downloads": 638,
+      "page_url": "https://freesound.org/people/Krokulator/sounds/652615/",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "license": "CC0-1.0",
+      "description": "A very short sound, which sounds like a wood hit.",
+      "rating": 4.9,
+      "rating_count": 16,
+      "provider": "freesound",
+      "file": "fs-652615.mp3",
+      "sha256": "f8191ba2e23438f8b2c944cbcfe0d074eebc2315b443a80bea3cf5fef67ac506",
+      "download_url": "https://cdn.freesound.org/previews/652/652615_13579627-hq.mp3",
+      "download_kind": "mp3-preview-hq",
+      "is_preview": true,
+      "downloaded_at": "2026-12-06T09:04:30.244213+00:00",
+      "license_checked_at": "2026-12-06T09:04:30.244213+00:00",
+      "changes": [
+        {
+          "kind": "gain-normalise",
+          "detail": "volume -7.34 dB so sample peak = -12.0 dBFS; MP3 preview decoded to tick.wav (pcm_s16le 44.1k stereo)",
+          "output": "tick.wav"
+        }
+      ],
+      "analysis": {
+        "codec": "mp3",
+        "sample_rate": 44100,
+        "channels": 1,
+        "duration_seconds": 0.040583,
+        "sample_peak_dbfs": -4.659,
+        "rms_dbfs": -11.396,
+        "energy_window_seconds": 0.01,
+        "energy_peak_seconds": 0.005,
+        "active_start_seconds": 0.0,
+        "active_end_seconds": 0.04,
+        "activity_threshold_db_below_peak_rms": -40
+      }
+    },
+    {
+      "id": "fs:511593",
+      "title": "whoosh.wav",
+      "author": "lartti",
+      "duration_seconds": 0.620204,
+      "preview_url": "https://cdn.freesound.org/previews/511/511593_1654547-hq.mp3",
+      "downloads": 461,
+      "page_url": "https://freesound.org/people/lartti/sounds/511593/",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "license": "CC0-1.0",
+      "description": "This is whoosh. Recorded with Zoom-recorder.",
+      "rating": 5.0,
+      "rating_count": 3,
+      "provider": "freesound",
+      "file": "fs-511593.mp3",
+      "sha256": "635fe8e3d110cc48199189695ced84138376943c703e00bfdd608e41859ab909",
+      "download_url": "https://cdn.freesound.org/previews/511/511593_1654547-hq.mp3",
+      "download_kind": "mp3-preview-hq",
+      "is_preview": true,
+      "downloaded_at": "2026-12-06T09:04:29.829721+00:00",
+      "license_checked_at": "2026-12-06T09:04:29.829721+00:00",
+      "changes": [
+        {
+          "kind": "gain-normalise",
+          "detail": "volume +5.16 dB so sample peak = -12.0 dBFS; MP3 preview decoded to whoosh.wav (pcm_s16le 44.1k stereo)",
+          "output": "whoosh.wav"
+        }
+      ],
+      "analysis": {
+        "codec": "mp3",
+        "sample_rate": 44100,
+        "channels": 2,
+        "duration_seconds": 0.620208,
+        "sample_peak_dbfs": -17.162,
+        "rms_dbfs": -37.44,
+        "energy_window_seconds": 0.01,
+        "energy_peak_seconds": 0.585,
+        "active_start_seconds": 0.0,
+        "active_end_seconds": 0.620208,
+        "activity_threshold_db_below_peak_rms": -40
+      }
+    },
+    {
+      "id": "fs:321137",
+      "title": "Sharpie marker drawing circle 01.wav",
+      "author": "elliott.klein",
+      "duration_seconds": 0.805333,
+      "preview_url": "https://cdn.freesound.org/previews/321/321137_2816253-hq.mp3",
+      "downloads": 5383,
+      "page_url": "https://freesound.org/people/elliott.klein/sounds/321137/",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "license": "CC0-1.0",
+      "description": "Drawing a circle with a Super Sharpie Permanent Marker. Recorded using an AKG Blue Line se300b/ck93 mic.",
+      "rating": 4.8,
+      "rating_count": 44,
+      "provider": "freesound",
+      "file": "fs-321137.mp3",
+      "sha256": "a200882f7f22661a7331e6569bcd57c5a128fd497d92c43fa9f321f46d3b6ee9",
+      "download_url": "https://cdn.freesound.org/previews/321/321137_2816253-hq.mp3",
+      "download_kind": "mp3-preview-hq",
+      "is_preview": true,
+      "downloaded_at": "2026-12-06T09:04:41.149965+00:00",
+      "license_checked_at": "2026-12-06T09:04:41.149965+00:00",
+      "changes": [
+        {
+          "kind": "gain-normalise",
+          "detail": "volume +13.40 dB so sample peak = -12.0 dBFS; MP3 preview decoded to pen.wav (pcm_s16le 44.1k stereo)",
+          "output": "pen.wav"
+        }
+      ],
+      "analysis": {
+        "codec": "mp3",
+        "sample_rate": 48000,
+        "channels": 2,
+        "duration_seconds": 0.805333,
+        "sample_peak_dbfs": -25.398,
+        "rms_dbfs": -42.909,
+        "energy_window_seconds": 0.01,
+        "energy_peak_seconds": 0.215,
+        "active_start_seconds": 0.0,
+        "active_end_seconds": 0.66,
+        "activity_threshold_db_below_peak_rms": -40
+      }
+    },
+    {
+      "id": "fs:685256",
+      "title": "Riser sound effect short.wav",
+      "author": "syntheffects",
+      "duration_seconds": 3.04689,
+      "preview_url": "https://cdn.freesound.org/previews/685/685256_12265588-hq.mp3",
+      "downloads": 8586,
+      "page_url": "https://freesound.org/people/syntheffects/sounds/685256/",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "license": "CC0-1.0",
+      "description": "Riser sound effect for music or video to add excitement and suspense. Works for music, Tiktok, instagram and other videos. Made from organic noise.",
+      "rating": 4.7,
+      "rating_count": 124,
+      "provider": "freesound",
+      "file": "fs-685256.mp3",
+      "sha256": "1a48f213348b8b362844c6ba1f87cf30dc69873e16c8cfb58d9211dc2348f726",
+      "download_url": "https://cdn.freesound.org/previews/685/685256_12265588-hq.mp3",
+      "download_kind": "mp3-preview-hq",
+      "is_preview": true,
+      "downloaded_at": "2026-12-06T09:04:45.874500+00:00",
+      "license_checked_at": "2026-12-06T09:04:45.874500+00:00",
+      "changes": [
+        {
+          "kind": "gain-normalise",
+          "detail": "volume -2.30 dB so sample peak = -12.0 dBFS; MP3 preview decoded to swell.wav (pcm_s16le 44.1k stereo)",
+          "output": "swell.wav"
+        }
+      ],
+      "analysis": {
+        "codec": "mp3",
+        "sample_rate": 44100,
+        "channels": 2,
+        "duration_seconds": 3.046896,
+        "sample_peak_dbfs": -9.695,
+        "rms_dbfs": -27.121,
+        "energy_window_seconds": 0.01,
+        "energy_peak_seconds": 2.745,
+        "active_start_seconds": 0.37,
+        "active_end_seconds": 2.98,
+        "activity_threshold_db_below_peak_rms": -40
+      }
+    }
+  ]
+}

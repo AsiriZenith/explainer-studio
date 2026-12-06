@@ -16,6 +16,7 @@ TIMING = a[0] or os.path.join(HERE, "timing.json")
 SIMS = [a[1] or os.path.join(HERE, "sim.json"), a[2] or os.path.join(HERE, "sim2.json")]
 OUT = a[3] or os.path.join(HERE, "scenarios.json")
 
+FRAGS = os.path.join(HERE, "frags.md")
 scenes = json.load(open(TIMING, encoding="utf-8"))
 sim = {}
 for f in SIMS:
@@ -28,6 +29,51 @@ IPS = {"c1": "203.0.113.10", "c2": "203.0.113.21", "c3": "203.0.113.35"}
 BASE_NODES = ([{"id": c, "kind": "client", "label": "Client", "ip": IPS[c]} for c in ("c1", "c2", "c3")]
               + [{"id": "lb", "kind": "loadBalancer", "label": "Load balancer"}]
               + [{"id": f"s{i}", "kind": "server", "label": f"Server {i}"} for i in (1, 2, 3)])
+
+
+def frag_lines(sid, prefix):
+    """Machine cue lines `- <prefix>: ...` (up to ' — ' commentary) of FRAG <sid> in frags.md."""
+    txt = open(FRAGS, encoding="utf-8").read()
+    m = re.search(rf"^### FRAG {sid}\r?\n(.*?)(?=^### FRAG |\Z)", txt, flags=re.M | re.S)
+    if not m:
+        return []
+    out = []
+    for ln in m.group(1).splitlines():
+        mm = re.match(rf"^- {prefix}: (.*)$", ln)
+        if mm:
+            out.append(mm.group(1).split(" — ")[0].strip())
+    return out
+
+
+def norm_word(w):
+    return re.sub(r"[^a-z0-9']", "", w.lower())
+
+
+def resolve(sid, anchor, beats, words, facts):
+    """Anchor -> scene-relative frame, or a symbolic anchor ('demote' | 'landings') resolved by the TS scene code."""
+    if anchor in ("demote", "landings"):
+        return anchor
+    if anchor == "start":
+        return 0
+    m = re.fullmatch(r"sim:(\w+)([+-]\d+)?", anchor)
+    if m:
+        return int(facts[m.group(1)]) + int(m.group(2) or 0)
+    m = re.fullmatch(r"(B\d+)(?:([+-]\d+)|~([A-Za-z0-9']+))?", anchor)
+    assert m, f"{sid}: bad anchor {anchor!r}"
+    f = beats[m.group(1)]
+    if m.group(2):
+        return f + int(m.group(2))
+    if m.group(3):
+        want = norm_word(m.group(3))
+        for w in words:
+            if w["f"] >= f and norm_word(w["w"]) == want:
+                return w["f"]
+        raise AssertionError(f"{sid}: word {m.group(3)!r} not found at/after {m.group(1)} (frame {f})")
+    return f
+
+
+def kv(parts):
+    return dict(p.split("=", 1) for p in parts if "=" in p)
 
 
 def words_of(text):
@@ -45,6 +91,32 @@ for s in scenes:
          "beats": {b["id"]: b["frame"] for b in s["beats"]},
          "words": [{"w": w, "f": f} for w, f in zip(words, wf)],
          "vo": s.get("vo")}
+    facts = sim.get(s["id"], {}).get("facts", {})
+    cams = []
+    for ln in frag_lines(s["id"], "cam"):
+        a = dict(p.split("=", 1) for p in ln.split())
+        k = {"at": resolve(s["id"], a["at"], d["beats"], d["words"], facts),
+             "focus": "all" if a["focus"] == "all" else a["focus"].split(",")}
+        if "zoom" in a:
+            k["zoom"] = float(a["zoom"])
+        if "dim" in a:
+            k["dimOthers"] = float(a["dim"])
+        if "dur" in a:
+            k["dur"] = int(a["dur"])
+        cams.append(k)
+    if cams:
+        d["camera"] = cams
+    sfx = []
+    for ln in frag_lines(s["id"], "sfx"):
+        toks = ln.split()
+        a = kv(toks[1:])
+        at = next(t[1:] for t in toks[1:] if t.startswith("@"))
+        c = {"sound": toks[0], "at": resolve(s["id"], at, d["beats"], d["words"], facts), "vol": float(a.get("vol", 1))}
+        if "first" in a:
+            c["first"] = int(a["first"])
+        sfx.append(c)
+    if sfx:
+        d["sfx"] = sfx
     si = sim.get(s["id"], {}).get("input")
     if si:
         nodes = []

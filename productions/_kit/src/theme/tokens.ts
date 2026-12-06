@@ -24,7 +24,7 @@ export const FONTS = FONT; // Inter / JetBrains Mono (see theme/fonts.ts)
 
 // Type roles at 1080p (px). Readable text ≥32px; captions 56px (storyboard README).
 export const TYPE_ROLES = {
-  sectionLabel: { size: 36, weight: 600, caps: true, tracking: '0.08em' },
+  sectionLabel: { size: 40, weight: 600, caps: true, tracking: '0.08em' },
   subLabel: { size: 40, weight: 600 },
   nodeLabel: { size: 40, weight: 600 },
   nodeLabelSmall: { size: 34, weight: 600 },
@@ -57,3 +57,18 @@ export const BASE_LAYOUT: Record<string, Pt> = {
 };
 
 export const STROKE = { min: 3, edge: 3, node: 3 } as const;
+
+// Chapter tint (WORKFLOW "Chapter tint", option A): the dark base never changes; only the BACKGROUND glow / orb hue does.
+// Cool / neutral range only — no coral / red / orange (reserved for failure). Node, edge, request, text and status
+// colours ignore the chapter. The hue is looked up from the chapter number carried in props / scenarios.
+export const SERIES_HUE = '#1fd1b2'; // series default (intro, recap/outro) = the abyss teal
+export const CHAPTER_HUES: Record<string, string> = {
+  '01': '#6272e0', // The problem — indigo
+  '02': '#2fb8e6', // The fix — sky cyan
+  '03': '#8f7cf2', // Algorithms — violet
+  '04': '#2fd08a', // Health checks — emerald
+  '05': '#cfae4a', // L4 vs L7 — muted gold
+  '06': '#25c2cf', // Redundancy — cyan
+  '07': '#5a8cff', // Interview — blue
+};
+export const chapterHue = (no?: string): string => (no !== undefined ? CHAPTER_HUES[no] : undefined) ?? SERIES_HUE;

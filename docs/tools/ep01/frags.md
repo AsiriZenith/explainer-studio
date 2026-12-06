@@ -48,6 +48,9 @@ Already in the abyss look (trial). Props for EP01:
 ## SFX
 Soft airy swell as the orbs bloom (0–30f), then silence; no hit on the title. Optional: BGM bed starts here, low, ducked under VO from S03.
 
+Machine cues (TASK-004B; read by `scenarios.py` → `scenarios.json` `sfx`; sound ids: pop · tick · whoosh · pen · swell; anchors `Bn`, `Bn+f`, `Bn~word`, `sim:<fact>`, `start`, `demote`, `landings`):
+- sfx: swell @start vol=0.9
+
 ## Transition out
 ≤10f crossfade into S03.
 
@@ -104,8 +107,22 @@ Algorithm: roundRobin (not named on screen). Hops 18f + 18f.
 
 No counters in this scene (they arrive with the algorithms).
 
+## Camera (TASK-004B, GraphCamera · tension-camera-moves/pull-back-isolation + PageCam; ≤1 move per sentence, zoom ≤ 1.35)
+Machine cues (read by `scenarios.py` → `scenarios.json` `camera`; `focus` = node ids or `all`; `dim` = opacity of everything else; `dur` frames; anchors `Bn`, `Bn+f`, `Bn~word` = first narration word `word` at/after beat Bn):
+- cam: at=B4~load focus=lb zoom=1.2 dim=0.55 dur=30 — "That's the load balancer's job." push in on the LB
+- cam: at=B6 focus=all dur=26 — "Every request arrives there first…" pull back so all six requests read
+
 ## SFX
 B2: two soft "materialize" pops (same sample, second −2 dB). B4: slightly fuller pop + edge "zip" for the LB (the scene's big move). B6: ticks on the first 3 landings only. B8: airy whoosh across the mask-wipe window growth (40f).
+
+Machine cues (TASK-004B; ids: pop · tick · whoosh · pen · swell; anchors `Bn`, `Bn+f`, `Bn~word`, `sim:<fact>`, `start`, `demote`, `landings`):
+- sfx: whoosh @demote vol=0.45 — chapter demote (the same sound every chapter)
+- sfx: pop @B2 vol=0.8 — Server 2
+- sfx: pop @B2+12 vol=0.65 — Server 3
+- sfx: pop @B4 vol=1.0 — the load balancer
+- sfx: tick @landings first=3 vol=0.7 — request lands on a server
+- sfx: pen @B7 vol=0.8 — trace ring draws
+- sfx: whoosh @B8+20 vol=0.9 — mask-wipe
 
 ## Transition out
 **mask-wipe** (`shot-transitions · mask-wipe`, the only designed transition in the episode). From B8 + 20 (f{{S04.B8+20}}, so the B7 trace holds after it closes): the `lb` card lifts (12f, neighbours dim 18%), the window grows to full frame (40f), and the card face fades out in the first 28% of travel. The inner world is S05's first frame (in the TASK-004 slice: S08's). The window fills at f{{S04.B8+72}}; cut at the scene end, the next scene starts inside it.
@@ -207,8 +224,19 @@ Nodes: BASE. Algorithm: **leastConnections** (fewest active at decision time; ti
 
 Test note: plain round robin on the same input sends {{sim:S08.rr_busy}} to the busy `s1`. Use this as a unit-test contrast (not shown on screen).
 
+## Camera (TASK-004B, GraphCamera; ≤1 move per sentence, zoom ≤ 1.35)
+Machine cues (see S04):
+- cam: at=B2 focus=s1 zoom=1.3 dim=0.35 dur=26 — "exporting a big report is slow": push in on Server 1 (the slow report)
+- cam: at=B3 focus=all dur=26 — "Least connections tracks how many each server is handling…": all three counters must be readable (deviation from the TASK list: an extra pull-back, so the counters stay legible)
+- cam: at=B4~so focus=s2,s3 zoom=1.25 dim=0.35 dur=26 — "…so new requests go to two and three": Server 1 dims
+- cam: at=sim:report_done-14 focus=all dur=26 — "When it frees up…": back to the whole graph, timed so Server 1 is lit again as its ring completes (report_done is 12f before "When", REPORT-004 Q2)
+
 ## SFX
 Ticks on r1–r3 landings. r1 landing gets a slightly lower "heavy" variant. B5: soft "release" tone when s1's ring completes (f{{sim:S08.report_done}}).
+
+Machine cues (TASK-004B; ids: pop · tick · whoosh · pen · swell; anchors `Bn`, `Bn+f`, `Bn~word`, `sim:<fact>`, `start`, `demote`, `landings`):
+- sfx: tick @landings first=3 vol=0.7 — request lands on a server (r1 lands heavier: same sample, −3 dB steps)
+- sfx: pop @sim:report_done vol=0.6 — release tone when s1's ring completes
 
 ## Transition out
 Hard cut to S09.

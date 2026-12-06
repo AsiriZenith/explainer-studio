@@ -229,7 +229,14 @@
     "B1": 0
    },
    "words": [],
-   "vo": null
+   "vo": null,
+   "sfx": [
+    {
+     "sound": "swell",
+     "at": 0,
+     "vol": 0.9
+    }
+   ]
   },
   "S03": {
    "id": "S03",
@@ -916,6 +923,60 @@
      ]
     ]
    },
+   "camera": [
+    {
+     "at": 519,
+     "focus": [
+      "lb"
+     ],
+     "zoom": 1.2,
+     "dimOthers": 0.55,
+     "dur": 30
+    },
+    {
+     "at": 805,
+     "focus": "all",
+     "dur": 26
+    }
+   ],
+   "sfx": [
+    {
+     "sound": "whoosh",
+     "at": "demote",
+     "vol": 0.45
+    },
+    {
+     "sound": "pop",
+     "at": 140,
+     "vol": 0.8
+    },
+    {
+     "sound": "pop",
+     "at": 152,
+     "vol": 0.65
+    },
+    {
+     "sound": "pop",
+     "at": 502,
+     "vol": 1.0
+    },
+    {
+     "sound": "tick",
+     "at": "landings",
+     "vol": 0.7,
+     "first": 3
+    },
+    {
+     "sound": "pen",
+     "at": 993,
+     "vol": 0.8
+    },
+    {
+     "sound": "whoosh",
+     "at": 1054,
+     "vol": 0.9
+    }
+   ],
    "sim": {
     "nodes": [
      {
@@ -2002,6 +2063,50 @@
      ]
     ]
    },
+   "camera": [
+    {
+     "at": 290,
+     "focus": [
+      "s1"
+     ],
+     "zoom": 1.3,
+     "dimOthers": 0.35,
+     "dur": 26
+    },
+    {
+     "at": 365,
+     "focus": "all",
+     "dur": 26
+    },
+    {
+     "at": 634,
+     "focus": [
+      "s2",
+      "s3"
+     ],
+     "zoom": 1.25,
+     "dimOthers": 0.35,
+     "dur": 26
+    },
+    {
+     "at": 693,
+     "focus": "all",
+     "dur": 26
+    }
+   ],
+   "sfx": [
+    {
+     "sound": "tick",
+     "at": "landings",
+     "vol": 0.7,
+     "first": 3
+    },
+    {
+     "sound": "pop",
+     "at": 707,
+     "vol": 0.6
+    }
+   ],
    "sim": {
     "nodes": [
      {

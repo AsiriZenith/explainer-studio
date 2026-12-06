@@ -51,7 +51,7 @@ next task. One task per session is fine — everything needed is in the files, n
 | TASK-003 | NetworkGraph spike + shared kit foundation (`productions/_kit/`: theme, fonts, timing) | _kit project, dev MP4s, REPORT-003 | Approved (see feedback) | **done** |
 | TASK-004 | EP01 vertical slice (intro + 2 core scenes, scratch VO) | productions/ep01-load-balancer, slice MP4, REPORT-004 | GO + adjust (see feedback) | **done** |
 | TASK-004C | Move work into own repo `explainer-studio` (submodule vendor/video-shotcraft) | new repo, REPORT-004C | — | **done** |
-| TASK-004B | Slice polish: graph camera focus, chapter tint, 40px label, BGM + SFX | slice v2, REPORT-004B | You compare v1 vs v2 | todo |
+| TASK-004B | Slice polish: graph camera focus, chapter tint, 40px label, BGM + SFX | slice v2, REPORT-004B | You compare v1 vs v2 | **done** (awaiting your comparison) |
 | TASK-004A | NetworkGraph extensions (a) direct/queue/503, (b) IP-hash pool change, (c) LB failover | _kit + dev MP4s, REPORT-004A | You approve | todo (after 004B) |
 | TASK-005 | EP01 full build (written after TASK-004) | — | — | not written |
 

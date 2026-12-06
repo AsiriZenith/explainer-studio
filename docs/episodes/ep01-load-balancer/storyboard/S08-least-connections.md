@@ -42,8 +42,19 @@ Nodes: BASE. Algorithm: **leastConnections** (fewest active at decision time; ti
 
 Test note: plain round robin on the same input sends r4 and r7 to the busy `s1`. Use this as a unit-test contrast (not shown on screen).
 
+## Camera (TASK-004B, GraphCamera; ≤1 move per sentence, zoom ≤ 1.35)
+Machine cues (see S04):
+- cam: at=B2 focus=s1 zoom=1.3 dim=0.35 dur=26 — "exporting a big report is slow": push in on Server 1 (the slow report)
+- cam: at=B3 focus=all dur=26 — "Least connections tracks how many each server is handling…": all three counters must be readable (deviation from the TASK list: an extra pull-back, so the counters stay legible)
+- cam: at=B4~so focus=s2,s3 zoom=1.25 dim=0.35 dur=26 — "…so new requests go to two and three": Server 1 dims
+- cam: at=sim:report_done-14 focus=all dur=26 — "When it frees up…": back to the whole graph, timed so Server 1 is lit again as its ring completes (report_done is 12f before "When", REPORT-004 Q2)
+
 ## SFX
 Ticks on r1–r3 landings. r1 landing gets a slightly lower "heavy" variant. B5: soft "release" tone when s1's ring completes (f707).
+
+Machine cues (TASK-004B; ids: pop · tick · whoosh · pen · swell; anchors `Bn`, `Bn+f`, `Bn~word`, `sim:<fact>`, `start`, `demote`, `landings`):
+- sfx: tick @landings first=3 vol=0.7 — request lands on a server (r1 lands heavier: same sample, −3 dB steps)
+- sfx: pop @sim:report_done vol=0.6 — release tone when s1's ring completes
 
 ## Transition out
 Hard cut to S09.

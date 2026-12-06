@@ -63,6 +63,10 @@ export type NetworkGraphProps = {
   failMarkHold?: number;
   /** Ambient orbs converge and freeze here (default: duration − 45). */
   settleAt?: number;
+  /** Chapter hue for the ambient orbs (background layer only; WORKFLOW "Chapter tint"). Default: the node-kind colours. */
+  hue?: string;
+  /** Camera focus: opacity multiplier 0..1 per node id (GraphCamera). Edges/requests take max of their two ends. Default 1. */
+  dim?: (nodeId: string) => number;
 };
 
 // ───────────────────────── constants ─────────────────────────
@@ -165,7 +169,7 @@ export const FAIL_MARK_RADIUS = MARK_R;
 // ───────────────────────── component ─────────────────────────
 
 export const NetworkGraph: React.FC<NetworkGraphProps> = ({
-  nodes, edges, schedule, show = {}, badges = [], capacity = 4, failMarkHold = 300, settleAt,
+  nodes, edges, schedule, show = {}, badges = [], capacity = 4, failMarkHold = 300, settleAt, hue, dim,
 }) => {
   const f = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
@@ -173,6 +177,8 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
   const sched = schedule;
   const settle = settleAt ?? durationInFrames - 45;
   const isServer = (id: string) => map.get(id)?.kind === 'server';
+  const dimOf = (id: string) => (dim ? dim(id) : 1);
+  const dimEdge = (a: string, b: string) => Math.max(dimOf(a), dimOf(b));
 
   // per-node derived state -------------------------------------------------
   const landings = new Map<string, number[]>();
@@ -210,8 +216,8 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
         const oy = 34 * Math.sin((2 * Math.PI * t) / (146 - seed * 9) + seed * 2.3);
         const at = lastAtOrBefore(landings.get(n.id) ?? [], f);
         const s = !Number.isFinite(at) ? 0 : f <= at + 5 ? ramp(f, at, 5, EASE.out) : 1 - ramp(f, at + 5, 15, EASE.swift);
-        const col = n.kind === 'loadBalancer' ? COLORS.blue : COLORS.teal;
-        const k = (n.kind === 'loadBalancer' ? 0.2 : 0.14) * (1 + 1.6 * s) * e.op * (1 - 0.7 * downLevel(n.id));
+        const col = hue ?? (n.kind === 'loadBalancer' ? COLORS.blue : COLORS.teal);
+        const k = (n.kind === 'loadBalancer' ? 0.2 : 0.14) * (1 + 1.6 * s) * e.op * (1 - 0.7 * downLevel(n.id)) * dimOf(n.id);
         const size = 640 * (1 + 0.12 * s);
         return (
           <div key={`orb-${n.id}`} style={{
@@ -229,11 +235,11 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     const grow = e.draw ? ramp(f, e.draw.at, e.draw.dur ?? EDGE_DRAW_FRAMES, EASE.out) : 1;
     if (grow <= 0) continue;
     let vis = grow;
-    let op = 1;
+    let op = dimEdge(e.from, e.to);
     if (e.remove && f >= e.remove.at) {
       const r = ramp(f, e.remove.at, e.remove.dur ?? 12, EASE.swift);
       if ((e.remove.mode ?? 'retract') === 'retract') vis = grow * (1 - r);
-      else op = 1 - r;
+      else op = op * (1 - r);
       if (vis <= 0.001 || op <= 0.001) continue;
     }
     const c = curveBetween(map, e.from, e.to, f, e.axis);
@@ -298,10 +304,10 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     const comet = pts.slice(Math.max(0, pts.length - 9)).map(pt).join(' ');
     // request tag rides above the head while in flight
     if (show.requestTags && r.tag && growing) {
-      tagEls.push(<Tag key={`tag-fly-${r.id}-${h.kind}`} x={head.x} y={head.y - 34} text={r.tag} op={1} anchor="bottom" />);
+      tagEls.push(<Tag key={`tag-fly-${r.id}-${h.kind}`} x={head.x} y={head.y - 34} text={r.tag} op={dimEdge(h.from, h.to)} anchor="bottom" />);
     }
     return (
-      <g key={`h-${h.ref}-${h.kind}`}>
+      <g key={`h-${h.ref}-${h.kind}`} opacity={dimEdge(h.from, h.to)}>
         <polyline points={pts.map(pt).join(' ')} fill="none" stroke={COLORS.teal} strokeWidth={18} strokeLinecap="round" strokeLinejoin="round" strokeOpacity={0.1 * fade} />
         <polyline points={pts.map(pt).join(' ')} fill="none" stroke={COLORS.teal} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" strokeOpacity={0.3 * fade} />
         {segs}
@@ -353,7 +359,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       const ring = ramp(f, r.failedAt!, RING_FRAMES, outCubic);
       const s = MARK_R * 0.42;
       markEls.push(
-        <g key={`x-${r.id}`} opacity={op}>
+        <g key={`x-${r.id}`} opacity={op * dimOf(r.server ?? schedule!.lbId)}>
           {age < RING_FRAMES && <circle cx={p.x} cy={p.y} r={MARK_R + 40 * ring} fill="none" stroke={COLORS.coral} strokeWidth={3 * (1 - ring) + 0.5} strokeOpacity={0.8 * (1 - ring)} />}
           <g transform={`translate(${p.x} ${p.y}) scale(${mix(0.6, 1, pop).toFixed(3)})`}>
             <circle r={MARK_R} fill={alpha(COLORS.coral, 0.16)} stroke={COLORS.coral} strokeWidth={3} />
@@ -421,7 +427,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
         const off = 9 + slot * 11;
         const p = Math.min(1, (f - r.arrival) / Math.max(1, r.serviceFrames));
         const doneFlash = f >= r.end ? 1 - ramp(f, r.end, 8, EASE.out) : 0;
-        const op = f >= r.end ? 1 - ramp(f, r.end + 2, 12, EASE.out) : ramp(f, r.arrival, 4, EASE.linear);
+        const op = (f >= r.end ? 1 - ramp(f, r.end + 2, 12, EASE.out) : ramp(f, r.arrival, 4, EASE.linear)) * dimOf(sid);
         ringEls.push(
           <rect key={`track-${r.id}`} x={rect.x - off} y={rect.y - off} width={rect.w + 2 * off} height={rect.h + 2 * off} rx={rect.r + off}
             fill="none" stroke={COLORS.teal} strokeOpacity={0.16} strokeWidth={4} opacity={op} />,
@@ -492,7 +498,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     const status: 'none' | 'crashed' | 'down' = lbDown ? 'down' : crashed > 0 ? 'crashed' : 'none';
 
     return (
-      <div key={`n-${n.id}`} style={{ position: 'absolute', left: c.x, top: c.y, width: 0, height: 0 }}>
+      <div key={`n-${n.id}`} style={{ position: 'absolute', left: c.x, top: c.y, width: 0, height: 0, opacity: dimOf(n.id) }}>
         {/* impact rings (landing / materialise) */}
         {[ring, matRing].map((k, i) => k >= 0 && k < 1 ? (
           <div key={i} style={{
@@ -545,7 +551,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       const yy = wraps && k >= 0.5 ? ptr : y; // on wrap: slide off the bottom, re-enter at the top
       const ROW = 46;
       rrEl = (
-        <div style={{ position: 'absolute', left: rect.cx - 110, top: rect.y + rect.h + 30, width: 220, opacity: e.op }}>
+        <div style={{ position: 'absolute', left: rect.cx - 110, top: rect.y + rect.h + 30, width: 220, opacity: e.op * dimOf(sched.lbId) }}>
           {sched.servers.map((sid, i) => (
             <div key={sid} style={{
               height: ROW, display: 'flex', alignItems: 'center', paddingLeft: 44,
@@ -569,7 +575,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     if (!n) return null;
     const rect = nodeRectAt(n, f);
     const pop = ramp(f, b.at, 10, EASE.overshoot);
-    const op = ramp(f, b.at, 6, EASE.linear) * (b.until !== undefined ? 1 - ramp(f, b.until, 10, EASE.out) : 1);
+    const op = ramp(f, b.at, 6, EASE.linear) * (b.until !== undefined ? 1 - ramp(f, b.until, 10, EASE.out) : 1) * dimOf(b.nodeId);
     if (op <= 0) return null;
     const place = b.placement ?? 'top';
     const H = 50;

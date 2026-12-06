@@ -27,6 +27,9 @@ Already in the abyss look (trial). Props for EP01:
 ## SFX
 Soft airy swell as the orbs bloom (0–30f), then silence; no hit on the title. Optional: BGM bed starts here, low, ducked under VO from S03.
 
+Machine cues (TASK-004B; read by `scenarios.py` → `scenarios.json` `sfx`; sound ids: pop · tick · whoosh · pen · swell; anchors `Bn`, `Bn+f`, `Bn~word`, `sim:<fact>`, `start`, `demote`, `landings`):
+- sfx: swell @start vol=0.9
+
 ## Transition out
 ≤10f crossfade into S03.
 

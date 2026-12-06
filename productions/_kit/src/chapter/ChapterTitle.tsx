@@ -12,7 +12,7 @@
 //   - content may start growing 12f into the demotion (`CHAPTER_CONTENT_DELAY`), nothing else moves on the path
 //   - labels are replaced, never stacked (one ChapterTitle per chapter; S05→S08 reuse it with `sub`)
 // ADAPTED: dark look (ink → ink2 while demoting, teal mono prefix instead of the paper look's vermilion
-//   full stop); the label end state is the series convention "NN / TITLE" 36px caps tracking 0.08em at
+//   full stop); the label end state is the series convention "NN / TITLE" 40px caps (REPORT-004-feedback Q4, was 36) tracking 0.08em at
 //   (96, 64) (storyboard README), so the hero is 180px caps and demotes to scale 0.2 (card typical 0.22).
 //   Optional sub-label "· 3 · Least connections" (40px teal) wipes in after the label (decision D19).
 import React from 'react';
@@ -28,7 +28,7 @@ const HERO = 180;
 const LABEL = TYPE_ROLES.sectionLabel.size; // 36
 const LABEL_SCALE = LABEL / HERO;
 const TRACK = '0.08em';
-const PREFIX_W = 118; // "02 /" in JetBrains Mono 36px + gap
+const PREFIX_W = Math.round(118 * (LABEL / 36)); // "02 /" in JetBrains Mono at the label size + gap (118 at 36px)
 const SLOT = { x: LAYOUT.sectionLabel.x + PREFIX_W, y: LAYOUT.sectionLabel.y + 22 }; // left-centre anchor of the label
 const CENTRE = { x: 960, y: 520 };
 

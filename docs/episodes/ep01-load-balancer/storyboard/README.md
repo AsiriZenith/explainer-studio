@@ -60,7 +60,7 @@ Full-frame impacts in the episode: **1** (the mask-wipe S04 → S05). Budget: �
 ## Shared conventions (all scenes)
 
 - **Canvas** 1920×1080 @30fps. Side safe margin 96px.
-- **Section label** (title-demote-to-label end state): top-left (96, 64), "NN / Title" 36px Inter 600 caps tracking 0.08em `ink2`; sub-label (algorithms) 40px `teal` after a " · ". It persists through the chapter and is replaced (not stacked) at the next chapter.
+- **Section label** (title-demote-to-label end state): top-left (96, 64), "NN / Title" 40px Inter 600 caps tracking 0.08em `ink2`; sub-label (algorithms) 40px `teal` after a " · ". It persists through the chapter and is replaced (not stacked) at the next chapter.
 - **Graph area** y 150–840. **Caption band** y 880–1040: sentence captions 56px Inter 500, `ink` at 85%, current word `ink` 100%, ≤2 lines, max width 1500px, centred. Q11 asks ≥56px (stricter than WORKFLOW's 54px), so 56px is used.
 - **Base look tokens** (names proposed for `_kit/src/theme/tokens.ts`): `bg` (teal-black gradient + grain + vignette), `ink` (off-white), `ink2` (secondary), `teal` = active / request in flight / healthy, `blue` = structure (edges, outlines), `coral` = failure / overload only. Strokes ≥3px.
 - **Fonts**: Inter (all text), JetBrains Mono (counters, IPs, code, badges).
