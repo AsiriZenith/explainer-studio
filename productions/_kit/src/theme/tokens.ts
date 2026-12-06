@@ -1,0 +1,59 @@
+// Series design tokens — dark "abyss" look (REPORT-001-feedback Q2, WORKFLOW "Look, fonts, captions").
+// Colour semantics are strict: teal = active / request in flight / healthy, blue = structure,
+// coral = failure / overload ONLY. Shape, icon and text must carry meaning too (never colour alone).
+import { FONT } from '../fixtures/Polish';
+
+export const COLORS = {
+  bg: ['#071a1e', '#041114', '#02090b'] as [string, string, string],
+  ink: '#eefaf7', // off-white, never pure white for text
+  ink2: '#a3c2bd',
+  ink3: '#5f807b',
+  teal: '#1fd1b2',
+  tealHi: '#8ff5e2',
+  blue: '#2f6bff',
+  blueSoft: '#5f8cff', // structure strokes on the dark bg (edges, outlines) — 3px+ stays visible
+  coral: '#ff7059',
+  surface: '#0b2126',
+  surface2: '#10292f',
+  shadow: '#010506',
+} as const;
+
+export type ColorToken = keyof typeof COLORS;
+
+export const FONTS = FONT; // Inter / JetBrains Mono (see theme/fonts.ts)
+
+// Type roles at 1080p (px). Readable text ≥32px; captions 56px (storyboard README).
+export const TYPE_ROLES = {
+  sectionLabel: { size: 36, weight: 600, caps: true, tracking: '0.08em' },
+  subLabel: { size: 40, weight: 600 },
+  nodeLabel: { size: 40, weight: 600 },
+  nodeLabelSmall: { size: 34, weight: 600 },
+  counter: { size: 34, weight: 500, mono: true },
+  badge: { size: 32, weight: 600, mono: true },
+  keyText: { size: 56, weight: 650 },
+  caption: { size: 56, weight: 500 },
+} as const;
+
+export const CANVAS = { width: 1920, height: 1080, fps: 30 } as const;
+
+export const LAYOUT = {
+  sideMargin: 96,
+  sectionLabel: { x: 96, y: 64 },
+  graphArea: { top: 150, bottom: 840 },
+  captionBand: { top: 880, bottom: 1040, maxWidth: 1500 },
+} as const;
+
+export type Pt = { x: number; y: number };
+
+// Node centres shared by all EP01 graph scenes (storyboard README "BASE_LAYOUT").
+export const BASE_LAYOUT: Record<string, Pt> = {
+  c1: { x: 300, y: 300 },
+  c2: { x: 300, y: 500 },
+  c3: { x: 300, y: 700 },
+  lb: { x: 960, y: 500 },
+  s1: { x: 1620, y: 300 },
+  s2: { x: 1620, y: 500 },
+  s3: { x: 1620, y: 700 },
+};
+
+export const STROKE = { min: 3, edge: 3, node: 3 } as const;

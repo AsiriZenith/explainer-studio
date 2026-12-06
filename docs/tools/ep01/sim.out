@@ -1,0 +1,122 @@
+== S03 direct, s1 down at 656
+   S03 r0 c1 start=20 arrive=56 served
+   S03 r1 c2 start=60 arrive=96 served
+   S03 r2 c3 start=100 arrive=136 served
+   S03 r3 c1 start=140 arrive=176 served
+   S03 r4 c2 start=180 arrive=216 served
+   S03 r5 c3 start=220 arrive=256 served
+   S03 r6 c1 start=260 arrive=296 served
+   S03 r7 c2 start=300 arrive=336 served
+   S03 r8 c3 start=340 arrive=376 served
+   S03 r9 c1 start=380 arrive=416 served
+   S03 r10 c2 start=420 arrive=456 served
+   S03 r11 c3 start=460 arrive=496 served
+   S03 r12 c1 start=500 arrive=536 served
+   S03 r13 c2 start=540 arrive=576 served
+   S03 r14 c3 start=580 arrive=616 served
+   S03 r15 c1 start=620 arrive=656 FAIL
+   S03 r16 c2 start=660 arrive=696 FAIL
+   S03 r17 c3 start=700 arrive=736 FAIL
+   S03 r18 c1 start=740 arrive=776 FAIL
+   S03 r19 c2 start=780 arrive=816 FAIL
+   S03 r20 c3 start=820 arrive=856 FAIL
+   S03 r21 c1 start=860 arrive=896 FAIL
+== S04 B6
+   ('r1', 'c1', 805, 823, 's1')
+   ('r2', 'c3', 825, 843, 's2')
+   ('r3', 'c2', 845, 863, 's3')
+   ('r4', 'c2', 865, 883, 's1')
+   ('r5', 'c1', 885, 903, 's2')
+   ('r6', 'c3', 905, 923, 's3')
+== S06 RR
+   ('r1', 'c1', 195, 213, 's1')
+   ('r2', 'c2', 267, 285, 's2')
+   ('r3', 'c3', 327, 345, 's3')
+   ('r4', 'c1', 375, 393, 's1')
+   ('r5', 'c2', 399, 417, 's2')
+   ('r6', 'c3', 423, 441, 's3')
+== S07 SWRR w=1,1,2
+   ('r1', 'c1', 279, 297, 's3')
+   ('r2', 'c2', 293, 311, 's1')
+   ('r3', 'c3', 307, 325, 's2')
+   ('r4', 'c1', 321, 339, 's3')
+   ('r5', 'c2', 335, 353, 's3')
+   ('r6', 'c3', 349, 367, 's1')
+   ('r7', 'c1', 363, 381, 's2')
+   ('r8', 'c2', 377, 395, 's3')
+== S08 LC (id,client,start,decision,server,counts@decision,end)
+   ('r1', 'c1', 290, 308, 's1', [0, 0, 0], 707)
+   ('r2', 'c2', 413, 431, 's2', [1, 0, 0], 509)
+   ('r3', 'c3', 461, 479, 's3', [1, 1, 0], 557)
+   ('r4', 'c1', 561, 579, 's2', [1, 0, 0], 657)
+   ('r5', 'c2', 597, 615, 's3', [1, 1, 0], 693)
+   ('r6', 'c3', 645, 663, 's2', [1, 0, 1], 741)
+   ('r7', 'c1', 681, 699, 's3', [1, 1, 0], 777)
+   ('r8', 'c2', 719, 737, 's1', [0, 1, 1], 815)
+== S08 what RR would do
+   ('r1', 'c1', 290, 308, 's1')
+   ('r2', 'c2', 413, 431, 's2')
+   ('r3', 'c3', 461, 479, 's3')
+   ('r4', 'c1', 561, 579, 's1')
+   ('r5', 'c2', 597, 615, 's2')
+   ('r6', 'c3', 645, 663, 's3')
+   ('r7', 'c1', 681, 699, 's1')
+   ('r8', 'c2', 719, 737, 's2')
+== S09 c1 203.0.113.10 sum 326 -> s3 | with 4 servers -> s3 | with 2 servers -> s1
+== S09 c2 203.0.113.21 sum 337 -> s2 | with 4 servers -> s2 | with 2 servers -> s2
+== S09 c3 203.0.113.35 sum 351 -> s1 | with 4 servers -> s4 | with 2 servers -> s2
+== S09 requests (pool event: s3 leaves at f591)
+   S09 rA1 c1 start=243 dec=261 N=3 -> s3 | cart A created on s3
+   S09 rB1 c2 start=471 dec=489 N=3 -> s2 | cart B created on s2
+   S09 rC1 c3 start=489 dec=507 N=3 -> s1 | cart C created on s1
+   S09 rA2 c1 start=507 dec=525 N=3 -> s3 | cart found ✓
+   S09 rB2 c2 start=525 dec=543 N=3 -> s2 | cart found ✓
+   S09 rC2 c3 start=543 dec=561 N=3 -> s1 | cart found ✓
+   S09 f591 s3 leaves the pool; carts lost: ['A']
+   S09 rA3 c1 start=651 dec=669 N=2 -> s1 | ✗ no cart
+   S09 rC3 c3 start=687 dec=705 N=2 -> s2 | ✗ no cart (C moved although s1 is fine)
+   S09 rB3 c2 start=723 dec=741 N=2 -> s2 | cart found ✓
+   S10 check@140 s2 ok result@164 lb_state=up
+   S10 check@200 s2 ok result@224 lb_state=up
+   S10 check@260 s2 ok result@284 lb_state=up
+   S10 check@320 s2 ok result@344 lb_state=up
+   S10 check@380 s2 ok result@404 lb_state=up
+   S10 check@440 s2 TIMEOUT result@464 lb_state=up
+   S10 check@500 s2 TIMEOUT result@524 lb_state=down
+   S10 check@560 s2 TIMEOUT result@584 lb_state=down
+   S10 check@620 s2 TIMEOUT result@644 lb_state=down
+   S10 check@680 s2 TIMEOUT result@704 lb_state=down
+   S10 check@740 s2 TIMEOUT result@764 lb_state=down
+   S10 check@800 s2 TIMEOUT result@824 lb_state=down
+   S10 check@860 s2 TIMEOUT result@884 lb_state=down
+   S10 check@920 s2 TIMEOUT result@944 lb_state=down
+   S10 check@980 s2 ok result@1004 lb_state=down
+   S10 check@1040 s2 ok result@1064 lb_state=up
+   S10 check@1100 s2 ok result@1124 lb_state=up
+   S10 s2 status changes: [(524, 'down'), (1064, 'up')]
+   S10 r1 c1 start=60 dec=78 -> s1 arrive=96 
+   S10 r2 c2 start=100 dec=118 -> s2 arrive=136 
+   S10 r3 c3 start=140 dec=158 -> s3 arrive=176 
+   S10 r4 c1 start=180 dec=198 -> s1 arrive=216 
+   S10 r5 c2 start=220 dec=238 -> s2 arrive=256 
+   S10 r6 c3 start=260 dec=278 -> s3 arrive=296 
+   S10 r7 c1 start=300 dec=318 -> s1 arrive=336 
+   S10 r8 c2 start=340 dec=358 -> s2 arrive=376 
+   S10 r9 c3 start=380 dec=398 -> s3 arrive=416 
+   S10 r10 c1 start=420 dec=438 -> s1 arrive=456 
+   S10 r11 c2 start=460 dec=478 -> s2 arrive=496 FAIL
+   S10 r12 c3 start=500 dec=518 -> s3 arrive=536 
+   S10 r13 c1 start=540 dec=558 -> s1 arrive=576 
+   S10 r14 c2 start=580 dec=598 -> s3 arrive=616 
+   S10 r15 c3 start=620 dec=638 -> s1 arrive=656 
+   S10 r16 c1 start=660 dec=678 -> s3 arrive=696 
+   S10 r17 c2 start=700 dec=718 -> s1 arrive=736 
+   S10 r18 c3 start=740 dec=758 -> s3 arrive=776 
+   S10 r19 c1 start=780 dec=798 -> s1 arrive=816 
+   S10 r20 c2 start=820 dec=838 -> s3 arrive=856 
+   S10 r21 c3 start=860 dec=878 -> s1 arrive=896 
+   S10 r22 c1 start=900 dec=918 -> s3 arrive=936 
+   S10 r23 c2 start=940 dec=958 -> s1 arrive=976 
+   S10 r24 c3 start=980 dec=998 -> s3 arrive=1016 
+   S10 r25 c1 start=1020 dec=1038 -> s1 arrive=1056 
+   S10 r26 c2 start=1060 dec=1078 -> s2 arrive=1096 

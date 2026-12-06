@@ -1,0 +1,56 @@
+best S01 params (score, MIN_I, BASE, DECAY, n, firstQueue, firstFail, nFail): (30, 10, 30, 0.9, 31, 247, 367, 4)
+   r1 c1 start=15 arrive=51 served done@111
+   r2 c2 start=45 arrive=81 served done@141
+   r3 c3 start=72 arrive=108 served done@168
+   r4 c1 start=96 arrive=132 served done@192
+   r5 c2 start=118 arrive=154 served done@214
+   r6 c3 start=138 arrive=174 served done@234
+   r7 c1 start=156 arrive=192 served done@252
+   r8 c2 start=172 arrive=208 served done@268
+   r9 c3 start=186 arrive=222 served done@282
+   r10 c1 start=199 arrive=235 served done@295
+   r11 c2 start=211 arrive=247 QUEUED(q=1) -> svc@252 done@312 (waited)
+   r12 c3 start=221 arrive=257 QUEUED(q=1) -> svc@268 done@328 (waited)
+   r13 c1 start=231 arrive=267 QUEUED(q=2) -> svc@282 done@342 (waited)
+   r14 c2 start=241 arrive=277 QUEUED(q=2) -> svc@295 done@355 (waited)
+   r15 c3 start=251 arrive=287 QUEUED(q=2) -> svc@312 done@372 (waited)
+   r16 c1 start=261 arrive=297 QUEUED(q=2) -> svc@328 done@388 (waited)
+   r17 c2 start=271 arrive=307 QUEUED(q=3) -> svc@342 done@402 (waited)
+   r18 c3 start=281 arrive=317 QUEUED(q=3) -> svc@355 done@415 (waited)
+   r19 c1 start=291 arrive=327 QUEUED(q=4) -> svc@372 done@432 (waited)
+   r20 c2 start=301 arrive=337 QUEUED(q=4) -> svc@388 done@448 (waited)
+   r21 c3 start=311 arrive=347 QUEUED(q=4) -> svc@402 done@462 (waited)
+   r22 c1 start=321 arrive=357 QUEUED(q=4) -> svc@415 done@475 (waited)
+   r23 c2 start=331 arrive=367 FAIL 503
+   r24 c3 start=341 arrive=377 QUEUED(q=4) -> svc@432 done@492 (waited)
+   r25 c1 start=351 arrive=387 FAIL 503
+   r26 c2 start=361 arrive=397 QUEUED(q=4) -> svc@448 done@508 (waited)
+   r27 c3 start=371 arrive=407 QUEUED(q=4) -> svc@462 done@522 (waited)
+   r28 c1 start=381 arrive=417 QUEUED(q=4) -> svc@475 done@535 (waited)
+   r29 c2 start=391 arrive=427 FAIL 503
+   r30 c3 start=401 arrive=437 QUEUED(q=4) -> svc@492 done@552 (waited)
+   r31 c1 start=411 arrive=447 FAIL 503
+== S12
+  heartbeats [284, 314, 344, 374, 404, 434, 464, 494] ... missed [464, 494] takeover 500
+  r1 c1 start=40 VIP@58 lb1 -> s1
+  r2 c2 start=76 VIP@94 lb1 -> s2
+  r3 c1 start=112 VIP@130 lb1 -> s3
+  r4 c2 start=148 VIP@166 lb1 -> s1
+  r5 c1 start=184 VIP@202 lb1 -> s2
+  r6 c2 start=220 VIP@238 lb1 -> s3
+  r7 c1 start=256 VIP@274 lb1 -> s1
+  r8 c2 start=292 VIP@310 lb1 -> s2
+  r9 c1 start=328 VIP@346 lb1 -> s3
+  r10 c2 start=364 VIP@382 lb1 -> s1
+  r11 c1 start=400 VIP@418 lb1 -> s2
+  r12 c2 start=436 VIP@454 -> FAIL (no LB owns VIP)
+  r13 c1 start=472 VIP@490 -> FAIL (no LB owns VIP)
+  r14 c2 start=508 VIP@526 lb2 -> s1
+  r15 c1 start=544 VIP@562 lb2 -> s2
+  r16 c2 start=580 VIP@598 lb2 -> s3
+  r17 c1 start=616 VIP@634 lb2 -> s1
+  r18 c2 start=652 VIP@670 lb2 -> s2
+  r19 c1 start=688 VIP@706 lb2 -> s3
+  r20 c2 start=724 VIP@742 lb2 -> s1
+  r21 c1 start=760 VIP@778 lb2 -> s2
+  r22 c2 start=796 VIP@814 lb2 -> s3

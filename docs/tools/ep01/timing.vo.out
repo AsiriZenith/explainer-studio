@@ -1,0 +1,42 @@
+== S04: VO 34.06s = 1022f -> scene 1122f (scratch 952f); 13 speech segments; mode=pauses
+   seg  1   0.54-  3.06s  The fix is to stop relying on one machine.
+   seg  2   4.01-  6.43s  Run several identical servers instead.
+   seg  3   7.64-  9.16s  That's horizontal scaling:
+   seg  4  10.04- 10.95s  scale out,
+   seg  5  11.26- 11.78s  not up.
+   seg  6  13.09- 14.99s  But which server should a client talk to?
+   seg  7  16.07- 17.66s  That's the load balancer's job.
+   seg  8  18.74- 20.23s  It sits in front of your servers,
+   seg  9  20.69- 23.05s  and clients only ever see one address:
+   seg 10  24.01- 25.11s  the load balancer's.
+   seg 11  26.18- 28.28s  Every request arrives there first,
+   seg 12  28.76- 31.23s  and gets forwarded to one of the servers behind it.
+   seg 13  32.44- 33.80s  So how does it choose?
+   beat  scratch  uniform  pauses  (uniform - pauses)
+   B1        20       20      36    -16f (-0.53s)  'The'
+   B2       128      150     140    +10f (+0.33s)  'Run'
+   B3       224      265     321    -56f (-1.87s)  'scale'
+   B4       368      437     502    -65f (-2.17s)  'That's'
+   B5       572      682     689     -7f (-0.23s)  'one'
+   B6       632      754     805    -51f (-1.70s)  'Every'
+   B7       812      970     993    -23f (-0.77s)  'So'
+   B8       872     1042    1034     +8f (+0.27s)  '(end)'
+== S08: VO 25.75s = 773f -> scene 848f (scratch 879f); 11 speech segments; mode=pauses
+   seg  1   0.30-  3.29s  Round robin assumes every request costs about the same.
+   seg  2   4.89-  5.63s  In real apps,
+   seg  3   5.91-  6.34s  they don't.
+   seg  4   7.77-  8.81s  A search is quick;
+   seg  5   9.18- 11.03s  exporting a big report is slow.
+   seg  6  11.66- 15.48s  Least connections tracks how many requests each server is handling right now,
+   seg  7  15.87- 17.28s  and picks the one with the fewest.
+   seg  8  18.22- 20.33s  Server one is stuck on that slow report,
+   seg  9  20.63- 22.60s  so new requests go to two and three.
+   seg 10  23.46- 24.15s  When it frees up,
+   seg 11  24.68- 25.75s  it gets traffic again.
+   beat  scratch  uniform  pauses  (uniform - pauses)
+   B1        15       15      24     -9f (-0.30s)  'Round'
+   B2       231      223     290    -67f (-2.23s)  'exporting'
+   B3       303      292     365    -73f (-2.43s)  'Least'
+   B4       531      511     561    -50f (-1.67s)  'Server'
+   B5       723      696     719    -23f (-0.77s)  'When'
+wrote D:\video-shotcraft\docs\tools\ep01\timing.json: total 11943f

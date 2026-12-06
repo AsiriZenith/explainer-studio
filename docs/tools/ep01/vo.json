@@ -1,0 +1,9 @@
+{
+ "_doc": "Scratch-VO re-fit config read by regen.py (TASK-004 4b). Paths are relative to 'public' (the Remotion public/ folder). Remove a scene to fall back to the scratch word rule; run regen.py --scratch to ignore this file.",
+ "public": "../../../productions/ep01-load-balancer/public",
+ "mode": "pauses",
+ "scenes": {
+  "S04": "vo/ep01-S04.wav",
+  "S08": "vo/ep01-S08.wav"
+ }
+}

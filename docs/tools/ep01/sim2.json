@@ -1,0 +1,560 @@
+{
+ "S01": {
+  "rows": [
+   {
+    "id": "r1",
+    "client": "c1",
+    "start": 15,
+    "arrive": 51,
+    "svc_start": 51,
+    "done": 111,
+    "q": null,
+    "made_full": false,
+    "outcome": "served"
+   },
+   {
+    "id": "r2",
+    "client": "c2",
+    "start": 45,
+    "arrive": 81,
+    "svc_start": 81,
+    "done": 141,
+    "q": null,
+    "made_full": false,
+    "outcome": "served"
+   },
+   {
+    "id": "r3",
+    "client": "c3",
+    "start": 72,
+    "arrive": 108,
+    "svc_start": 108,
+    "done": 168,
+    "q": null,
+    "made_full": false,
+    "outcome": "served"
+   },
+   {
+    "id": "r4",
+    "client": "c1",
+    "start": 96,
+    "arrive": 132,
+    "svc_start": 132,
+    "done": 192,
+    "q": null,
+    "made_full": false,
+    "outcome": "served"
+   },
+   {
+    "id": "r5",
+    "client": "c2",
+    "start": 118,
+    "arrive": 154,
+    "svc_start": 154,
+    "done": 214,
+    "q": null,
+    "made_full": false,
+    "outcome": "served"
+   },
+   {
+    "id": "r6",
+    "client": "c3",
+    "start": 138,
+    "arrive": 174,
+    "svc_start": 174,
+    "done": 234,
+    "q": null,
+    "made_full": false,
+    "outcome": "served"
+   },
+   {
+    "id": "r7",
+    "client": "c1",
+    "start": 156,
+    "arrive": 192,
+    "svc_start": 192,
+    "done": 252,
+    "q": null,
+    "made_full": false,
+    "outcome": "served"
+   },
+   {
+    "id": "r8",
+    "client": "c2",
+    "start": 172,
+    "arrive": 208,
+    "svc_start": 208,
+    "done": 268,
+    "q": null,
+    "made_full": false,
+    "outcome": "served"
+   },
+   {
+    "id": "r9",
+    "client": "c3",
+    "start": 186,
+    "arrive": 222,
+    "svc_start": 222,
+    "done": 282,
+    "q": null,
+    "made_full": false,
+    "outcome": "served"
+   },
+   {
+    "id": "r10",
+    "client": "c1",
+    "start": 199,
+    "arrive": 235,
+    "svc_start": 235,
+    "done": 295,
+    "q": null,
+    "made_full": true,
+    "outcome": "served"
+   },
+   {
+    "id": "r11",
+    "client": "c2",
+    "start": 211,
+    "arrive": 247,
+    "svc_start": 252,
+    "done": 312,
+    "q": 1,
+    "made_full": false,
+    "outcome": "queued"
+   },
+   {
+    "id": "r12",
+    "client": "c3",
+    "start": 221,
+    "arrive": 257,
+    "svc_start": 268,
+    "done": 328,
+    "q": 1,
+    "made_full": false,
+    "outcome": "queued"
+   },
+   {
+    "id": "r13",
+    "client": "c1",
+    "start": 231,
+    "arrive": 267,
+    "svc_start": 282,
+    "done": 342,
+    "q": 2,
+    "made_full": false,
+    "outcome": "queued"
+   },
+   {
+    "id": "r14",
+    "client": "c2",
+    "start": 241,
+    "arrive": 277,
+    "svc_start": 295,
+    "done": 355,
+    "q": 2,
+    "made_full": false,
+    "outcome": "queued"
+   },
+   {
+    "id": "r15",
+    "client": "c3",
+    "start": 251,
+    "arrive": 287,
+    "svc_start": 312,
+    "done": 372,
+    "q": 2,
+    "made_full": false,
+    "outcome": "queued"
+   },
+   {
+    "id": "r16",
+    "client": "c1",
+    "start": 261,
+    "arrive": 297,
+    "svc_start": 328,
+    "done": 388,
+    "q": 2,
+    "made_full": false,
+    "outcome": "queued"
+   },
+   {
+    "id": "r17",
+    "client": "c2",
+    "start": 271,
+    "arrive": 307,
+    "svc_start": 342,
+    "done": 402,
+    "q": 3,
+    "made_full": false,
+    "outcome": "queued"
+   },
+   {
+    "id": "r18",
+    "client": "c3",
+    "start": 281,
+    "arrive": 317,
+    "svc_start": 355,
+    "done": 415,
+    "q": 3,
+    "made_full": false,
+    "outcome": "queued"
+   },
+   {
+    "id": "r19",
+    "client": "c1",
+    "start": 291,
+    "arrive": 327,
+    "svc_start": 372,
+    "done": 432,
+    "q": 4,
+    "made_full": false,
+    "outcome": "queued"
+   },
+   {
+    "id": "r20",
+    "client": "c2",
+    "start": 301,
+    "arrive": 337,
+    "svc_start": 388,
+    "done": 448,
+    "q": 4,
+    "made_full": false,
+    "outcome": "queued"
+   },
+   {
+    "id": "r21",
+    "client": "c3",
+    "start": 311,
+    "arrive": 347,
+    "svc_start": 402,
+    "done": 462,
+    "q": 4,
+    "made_full": false,
+    "outcome": "queued"
+   },
+   {
+    "id": "r22",
+    "client": "c1",
+    "start": 321,
+    "arrive": 357,
+    "svc_start": 415,
+    "done": 475,
+    "q": 4,
+    "made_full": false,
+    "outcome": "queued"
+   },
+   {
+    "id": "r23",
+    "client": "c2",
+    "start": 331,
+    "arrive": 367,
+    "svc_start": null,
+    "done": null,
+    "q": null,
+    "made_full": false,
+    "outcome": "fail"
+   },
+   {
+    "id": "r24",
+    "client": "c3",
+    "start": 341,
+    "arrive": 377,
+    "svc_start": 432,
+    "done": 492,
+    "q": 4,
+    "made_full": false,
+    "outcome": "queued"
+   },
+   {
+    "id": "r25",
+    "client": "c1",
+    "start": 351,
+    "arrive": 387,
+    "svc_start": null,
+    "done": null,
+    "q": null,
+    "made_full": false,
+    "outcome": "fail"
+   },
+   {
+    "id": "r26",
+    "client": "c2",
+    "start": 361,
+    "arrive": 397,
+    "svc_start": 448,
+    "done": 508,
+    "q": 4,
+    "made_full": false,
+    "outcome": "queued"
+   },
+   {
+    "id": "r27",
+    "client": "c3",
+    "start": 371,
+    "arrive": 407,
+    "svc_start": 462,
+    "done": 522,
+    "q": 4,
+    "made_full": false,
+    "outcome": "queued"
+   },
+   {
+    "id": "r28",
+    "client": "c1",
+    "start": 381,
+    "arrive": 417,
+    "svc_start": 475,
+    "done": 535,
+    "q": 4,
+    "made_full": false,
+    "outcome": "queued"
+   },
+   {
+    "id": "r29",
+    "client": "c2",
+    "start": 391,
+    "arrive": 427,
+    "svc_start": null,
+    "done": null,
+    "q": null,
+    "made_full": false,
+    "outcome": "fail"
+   },
+   {
+    "id": "r30",
+    "client": "c3",
+    "start": 401,
+    "arrive": 437,
+    "svc_start": 492,
+    "done": 552,
+    "q": 4,
+    "made_full": false,
+    "outcome": "queued"
+   },
+   {
+    "id": "r31",
+    "client": "c1",
+    "start": 411,
+    "arrive": 447,
+    "svc_start": null,
+    "done": null,
+    "q": null,
+    "made_full": false,
+    "outcome": "fail"
+   }
+  ],
+  "facts": {
+   "start": 15,
+   "end": 420,
+   "min_i": 10,
+   "base": 30,
+   "decay": 0.9,
+   "n": 31,
+   "cap": 4,
+   "qmax": 4,
+   "svc": 60,
+   "full_at": 235,
+   "first_queue": 247,
+   "first_fail": 367,
+   "n_fail": 4,
+   "n_fail_word": "four",
+   "more_fails": 3,
+   "fail_ids": "r23, r25, r29, r31"
+  }
+ },
+ "S12": {
+  "rows": [
+   {
+    "id": "r1",
+    "client": "c1",
+    "start": 40,
+    "vip": 58,
+    "lb": "lb1",
+    "server": "s1"
+   },
+   {
+    "id": "r2",
+    "client": "c2",
+    "start": 76,
+    "vip": 94,
+    "lb": "lb1",
+    "server": "s2"
+   },
+   {
+    "id": "r3",
+    "client": "c1",
+    "start": 112,
+    "vip": 130,
+    "lb": "lb1",
+    "server": "s3"
+   },
+   {
+    "id": "r4",
+    "client": "c2",
+    "start": 148,
+    "vip": 166,
+    "lb": "lb1",
+    "server": "s1"
+   },
+   {
+    "id": "r5",
+    "client": "c1",
+    "start": 184,
+    "vip": 202,
+    "lb": "lb1",
+    "server": "s2"
+   },
+   {
+    "id": "r6",
+    "client": "c2",
+    "start": 220,
+    "vip": 238,
+    "lb": "lb1",
+    "server": "s3"
+   },
+   {
+    "id": "r7",
+    "client": "c1",
+    "start": 256,
+    "vip": 274,
+    "lb": "lb1",
+    "server": "s1"
+   },
+   {
+    "id": "r8",
+    "client": "c2",
+    "start": 292,
+    "vip": 310,
+    "lb": "lb1",
+    "server": "s2"
+   },
+   {
+    "id": "r9",
+    "client": "c1",
+    "start": 328,
+    "vip": 346,
+    "lb": "lb1",
+    "server": "s3"
+   },
+   {
+    "id": "r10",
+    "client": "c2",
+    "start": 364,
+    "vip": 382,
+    "lb": "lb1",
+    "server": "s1"
+   },
+   {
+    "id": "r11",
+    "client": "c1",
+    "start": 400,
+    "vip": 418,
+    "lb": "lb1",
+    "server": "s2"
+   },
+   {
+    "id": "r12",
+    "client": "c2",
+    "start": 436,
+    "vip": 454,
+    "lb": null,
+    "server": null
+   },
+   {
+    "id": "r13",
+    "client": "c1",
+    "start": 472,
+    "vip": 490,
+    "lb": null,
+    "server": null
+   },
+   {
+    "id": "r14",
+    "client": "c2",
+    "start": 508,
+    "vip": 526,
+    "lb": "lb2",
+    "server": "s1"
+   },
+   {
+    "id": "r15",
+    "client": "c1",
+    "start": 544,
+    "vip": 562,
+    "lb": "lb2",
+    "server": "s2"
+   },
+   {
+    "id": "r16",
+    "client": "c2",
+    "start": 580,
+    "vip": 598,
+    "lb": "lb2",
+    "server": "s3"
+   },
+   {
+    "id": "r17",
+    "client": "c1",
+    "start": 616,
+    "vip": 634,
+    "lb": "lb2",
+    "server": "s1"
+   },
+   {
+    "id": "r18",
+    "client": "c2",
+    "start": 652,
+    "vip": 670,
+    "lb": "lb2",
+    "server": "s2"
+   },
+   {
+    "id": "r19",
+    "client": "c1",
+    "start": 688,
+    "vip": 706,
+    "lb": "lb2",
+    "server": "s3"
+   },
+   {
+    "id": "r20",
+    "client": "c2",
+    "start": 724,
+    "vip": 742,
+    "lb": "lb2",
+    "server": "s1"
+   },
+   {
+    "id": "r21",
+    "client": "c1",
+    "start": 760,
+    "vip": 778,
+    "lb": "lb2",
+    "server": "s2"
+   },
+   {
+    "id": "r22",
+    "client": "c2",
+    "start": 796,
+    "vip": 814,
+    "lb": "lb2",
+    "server": "s3"
+   }
+  ],
+  "facts": {
+   "hb0": 284,
+   "hb_every": 30,
+   "lb_fail": 440,
+   "missed1": 464,
+   "missed2": 494,
+   "takeover": 500,
+   "claim": 6,
+   "req0": 40,
+   "req_step": 36,
+   "i_last": 21,
+   "last_start": 796,
+   "fail_ids": "r12, r13",
+   "n_fail": 2
+  }
+ }
+}

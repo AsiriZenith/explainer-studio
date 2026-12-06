@@ -1,0 +1,4549 @@
+{
+ "_generated": "by docs/tools/ep01/scenarios.py from timing.json + sim*.json -- do not edit",
+ "fps": 30,
+ "layout": {
+  "c1": {
+   "x": 300,
+   "y": 300
+  },
+  "c2": {
+   "x": 300,
+   "y": 500
+  },
+  "c3": {
+   "x": 300,
+   "y": 700
+  },
+  "lb": {
+   "x": 960,
+   "y": 500
+  },
+  "s1": {
+   "x": 1620,
+   "y": 300
+  },
+  "s2": {
+   "x": 1620,
+   "y": 500
+  },
+  "s3": {
+   "x": 1620,
+   "y": 700
+  }
+ },
+ "scenes": {
+  "S01": {
+   "id": "S01",
+   "title": "Hook (cold open)",
+   "start": 0,
+   "frames": 549,
+   "lead": 15,
+   "tail": 30,
+   "beats": {
+    "B1": 15,
+    "B2": 75,
+    "B3": 255,
+    "B4": 339,
+    "B5": 387
+   },
+   "words": [
+    {
+     "w": "Your",
+     "f": 15
+    },
+    {
+     "w": "app",
+     "f": 27
+    },
+    {
+     "w": "just",
+     "f": 39
+    },
+    {
+     "w": "went",
+     "f": 51
+    },
+    {
+     "w": "viral.",
+     "f": 63
+    },
+    {
+     "w": "Suddenly",
+     "f": 75
+    },
+    {
+     "w": "everyone",
+     "f": 87
+    },
+    {
+     "w": "is",
+     "f": 99
+    },
+    {
+     "w": "using",
+     "f": 111
+    },
+    {
+     "w": "it",
+     "f": 123
+    },
+    {
+     "w": "at",
+     "f": 135
+    },
+    {
+     "w": "once,",
+     "f": 147
+    },
+    {
+     "w": "and",
+     "f": 159
+    },
+    {
+     "w": "every",
+     "f": 171
+    },
+    {
+     "w": "single",
+     "f": 183
+    },
+    {
+     "w": "request",
+     "f": 195
+    },
+    {
+     "w": "lands",
+     "f": 207
+    },
+    {
+     "w": "on",
+     "f": 219
+    },
+    {
+     "w": "one",
+     "f": 231
+    },
+    {
+     "w": "server.",
+     "f": 243
+    },
+    {
+     "w": "The",
+     "f": 255
+    },
+    {
+     "w": "CPU",
+     "f": 267
+    },
+    {
+     "w": "maxes",
+     "f": 279
+    },
+    {
+     "w": "out.",
+     "f": 291
+    },
+    {
+     "w": "Pages",
+     "f": 303
+    },
+    {
+     "w": "slow",
+     "f": 315
+    },
+    {
+     "w": "down.",
+     "f": 327
+    },
+    {
+     "w": "Then",
+     "f": 339
+    },
+    {
+     "w": "requests",
+     "f": 351
+    },
+    {
+     "w": "start",
+     "f": 363
+    },
+    {
+     "w": "failing.",
+     "f": 375
+    },
+    {
+     "w": "So",
+     "f": 387
+    },
+    {
+     "w": "what",
+     "f": 399
+    },
+    {
+     "w": "breaks",
+     "f": 411
+    },
+    {
+     "w": "first,",
+     "f": 423
+    },
+    {
+     "w": "and",
+     "f": 435
+    },
+    {
+     "w": "how",
+     "f": 447
+    },
+    {
+     "w": "do",
+     "f": 459
+    },
+    {
+     "w": "real",
+     "f": 471
+    },
+    {
+     "w": "systems",
+     "f": 483
+    },
+    {
+     "w": "avoid",
+     "f": 495
+    },
+    {
+     "w": "it?",
+     "f": 507
+    }
+   ],
+   "vo": null
+  },
+  "S02": {
+   "id": "S02",
+   "title": "Episode intro card",
+   "start": 549,
+   "frames": 170,
+   "lead": 0,
+   "tail": 0,
+   "beats": {
+    "B1": 0
+   },
+   "words": [],
+   "vo": null
+  },
+  "S03": {
+   "id": "S03",
+   "title": "The problem: one server",
+   "start": 719,
+   "frames": 962,
+   "lead": 20,
+   "tail": 30,
+   "beats": {
+    "B1": 20,
+    "B2": 212,
+    "B3": 428,
+    "B4": 656,
+    "B5": 860
+   },
+   "words": [
+    {
+     "w": "Let's",
+     "f": 20
+    },
+    {
+     "w": "start",
+     "f": 32
+    },
+    {
+     "w": "with",
+     "f": 44
+    },
+    {
+     "w": "the",
+     "f": 56
+    },
+    {
+     "w": "problem.",
+     "f": 68
+    },
+    {
+     "w": "One",
+     "f": 80
+    },
+    {
+     "w": "server",
+     "f": 92
+    },
+    {
+     "w": "has",
+     "f": 104
+    },
+    {
+     "w": "a",
+     "f": 116
+    },
+    {
+     "w": "fixed",
+     "f": 128
+    },
+    {
+     "w": "amount",
+     "f": 140
+    },
+    {
+     "w": "of",
+     "f": 152
+    },
+    {
+     "w": "CPU,",
+     "f": 164
+    },
+    {
+     "w": "memory",
+     "f": 176
+    },
+    {
+     "w": "and",
+     "f": 188
+    },
+    {
+     "w": "network.",
+     "f": 200
+    },
+    {
+     "w": "Go",
+     "f": 212
+    },
+    {
+     "w": "past",
+     "f": 224
+    },
+    {
+     "w": "that",
+     "f": 236
+    },
+    {
+     "w": "limit",
+     "f": 248
+    },
+    {
+     "w": "and",
+     "f": 260
+    },
+    {
+     "w": "every",
+     "f": 272
+    },
+    {
+     "w": "user",
+     "f": 284
+    },
+    {
+     "w": "feels",
+     "f": 296
+    },
+    {
+     "w": "it.",
+     "f": 308
+    },
+    {
+     "w": "You",
+     "f": 320
+    },
+    {
+     "w": "could",
+     "f": 332
+    },
+    {
+     "w": "buy",
+     "f": 344
+    },
+    {
+     "w": "a",
+     "f": 356
+    },
+    {
+     "w": "bigger",
+     "f": 368
+    },
+    {
+     "w": "machine.",
+     "f": 380
+    },
+    {
+     "w": "That's",
+     "f": 392
+    },
+    {
+     "w": "vertical",
+     "f": 404
+    },
+    {
+     "w": "scaling,",
+     "f": 416
+    },
+    {
+     "w": "and",
+     "f": 428
+    },
+    {
+     "w": "it",
+     "f": 440
+    },
+    {
+     "w": "helps",
+     "f": 452
+    },
+    {
+     "w": "for",
+     "f": 464
+    },
+    {
+     "w": "a",
+     "f": 476
+    },
+    {
+     "w": "while,",
+     "f": 488
+    },
+    {
+     "w": "but",
+     "f": 500
+    },
+    {
+     "w": "machines",
+     "f": 512
+    },
+    {
+     "w": "only",
+     "f": 524
+    },
+    {
+     "w": "get",
+     "f": 536
+    },
+    {
+     "w": "so",
+     "f": 548
+    },
+    {
+     "w": "big,",
+     "f": 560
+    },
+    {
+     "w": "and",
+     "f": 572
+    },
+    {
+     "w": "the",
+     "f": 584
+    },
+    {
+     "w": "biggest",
+     "f": 596
+    },
+    {
+     "w": "ones",
+     "f": 608
+    },
+    {
+     "w": "get",
+     "f": 620
+    },
+    {
+     "w": "expensive.",
+     "f": 632
+    },
+    {
+     "w": "Worse,",
+     "f": 644
+    },
+    {
+     "w": "if",
+     "f": 656
+    },
+    {
+     "w": "that",
+     "f": 668
+    },
+    {
+     "w": "one",
+     "f": 680
+    },
+    {
+     "w": "server",
+     "f": 692
+    },
+    {
+     "w": "crashes,",
+     "f": 704
+    },
+    {
+     "w": "or",
+     "f": 716
+    },
+    {
+     "w": "you",
+     "f": 728
+    },
+    {
+     "w": "restart",
+     "f": 740
+    },
+    {
+     "w": "it",
+     "f": 752
+    },
+    {
+     "w": "for",
+     "f": 764
+    },
+    {
+     "w": "an",
+     "f": 776
+    },
+    {
+     "w": "update,",
+     "f": 788
+    },
+    {
+     "w": "your",
+     "f": 800
+    },
+    {
+     "w": "whole",
+     "f": 812
+    },
+    {
+     "w": "app",
+     "f": 824
+    },
+    {
+     "w": "is",
+     "f": 836
+    },
+    {
+     "w": "down.",
+     "f": 848
+    },
+    {
+     "w": "That's",
+     "f": 860
+    },
+    {
+     "w": "a",
+     "f": 872
+    },
+    {
+     "w": "single",
+     "f": 884
+    },
+    {
+     "w": "point",
+     "f": 896
+    },
+    {
+     "w": "of",
+     "f": 908
+    },
+    {
+     "w": "failure.",
+     "f": 920
+    }
+   ],
+   "vo": null
+  },
+  "S04": {
+   "id": "S04",
+   "title": "The fix: load balancer, scale out",
+   "start": 1681,
+   "frames": 1122,
+   "lead": 20,
+   "tail": 80,
+   "beats": {
+    "B1": 36,
+    "B2": 140,
+    "B3": 321,
+    "B4": 502,
+    "B5": 689,
+    "B6": 805,
+    "B7": 993,
+    "B8": 1034
+   },
+   "words": [
+    {
+     "w": "The",
+     "f": 36
+    },
+    {
+     "w": "fix",
+     "f": 43
+    },
+    {
+     "w": "is",
+     "f": 51
+    },
+    {
+     "w": "to",
+     "f": 56
+    },
+    {
+     "w": "stop",
+     "f": 62
+    },
+    {
+     "w": "relying",
+     "f": 71
+    },
+    {
+     "w": "on",
+     "f": 85
+    },
+    {
+     "w": "one",
+     "f": 91
+    },
+    {
+     "w": "machine.",
+     "f": 98
+    },
+    {
+     "w": "Run",
+     "f": 140
+    },
+    {
+     "w": "several",
+     "f": 148
+    },
+    {
+     "w": "identical",
+     "f": 164
+    },
+    {
+     "w": "servers",
+     "f": 182
+    },
+    {
+     "w": "instead.",
+     "f": 198
+    },
+    {
+     "w": "That's",
+     "f": 249
+    },
+    {
+     "w": "horizontal",
+     "f": 261
+    },
+    {
+     "w": "scaling:",
+     "f": 280
+    },
+    {
+     "w": "scale",
+     "f": 321
+    },
+    {
+     "w": "out,",
+     "f": 337
+    },
+    {
+     "w": "not",
+     "f": 358
+    },
+    {
+     "w": "up.",
+     "f": 367
+    },
+    {
+     "w": "But",
+     "f": 413
+    },
+    {
+     "w": "which",
+     "f": 418
+    },
+    {
+     "w": "server",
+     "f": 427
+    },
+    {
+     "w": "should",
+     "f": 436
+    },
+    {
+     "w": "a",
+     "f": 446
+    },
+    {
+     "w": "client",
+     "f": 449
+    },
+    {
+     "w": "talk",
+     "f": 458
+    },
+    {
+     "w": "to?",
+     "f": 465
+    },
+    {
+     "w": "That's",
+     "f": 502
+    },
+    {
+     "w": "the",
+     "f": 512
+    },
+    {
+     "w": "load",
+     "f": 519
+    },
+    {
+     "w": "balancer's",
+     "f": 527
+    },
+    {
+     "w": "job.",
+     "f": 543
+    },
+    {
+     "w": "It",
+     "f": 582
+    },
+    {
+     "w": "sits",
+     "f": 587
+    },
+    {
+     "w": "in",
+     "f": 593
+    },
+    {
+     "w": "front",
+     "f": 598
+    },
+    {
+     "w": "of",
+     "f": 605
+    },
+    {
+     "w": "your",
+     "f": 610
+    },
+    {
+     "w": "servers,",
+     "f": 616
+    },
+    {
+     "w": "and",
+     "f": 641
+    },
+    {
+     "w": "clients",
+     "f": 648
+    },
+    {
+     "w": "only",
+     "f": 663
+    },
+    {
+     "w": "ever",
+     "f": 672
+    },
+    {
+     "w": "see",
+     "f": 682
+    },
+    {
+     "w": "one",
+     "f": 689
+    },
+    {
+     "w": "address:",
+     "f": 697
+    },
+    {
+     "w": "the",
+     "f": 740
+    },
+    {
+     "w": "load",
+     "f": 748
+    },
+    {
+     "w": "balancer's.",
+     "f": 756
+    },
+    {
+     "w": "Every",
+     "f": 805
+    },
+    {
+     "w": "request",
+     "f": 817
+    },
+    {
+     "w": "arrives",
+     "f": 831
+    },
+    {
+     "w": "there",
+     "f": 846
+    },
+    {
+     "w": "first,",
+     "f": 857
+    },
+    {
+     "w": "and",
+     "f": 883
+    },
+    {
+     "w": "gets",
+     "f": 889
+    },
+    {
+     "w": "forwarded",
+     "f": 896
+    },
+    {
+     "w": "to",
+     "f": 910
+    },
+    {
+     "w": "one",
+     "f": 915
+    },
+    {
+     "w": "of",
+     "f": 921
+    },
+    {
+     "w": "the",
+     "f": 925
+    },
+    {
+     "w": "servers",
+     "f": 931
+    },
+    {
+     "w": "behind",
+     "f": 942
+    },
+    {
+     "w": "it.",
+     "f": 952
+    },
+    {
+     "w": "So",
+     "f": 993
+    },
+    {
+     "w": "how",
+     "f": 999
+    },
+    {
+     "w": "does",
+     "f": 1006
+    },
+    {
+     "w": "it",
+     "f": 1016
+    },
+    {
+     "w": "choose?",
+     "f": 1021
+    }
+   ],
+   "vo": {
+    "file": "vo/ep01-S04.wav",
+    "durationS": 34.056,
+    "at": 20,
+    "mode": "pauses",
+    "segments": [
+     [
+      0.536,
+      3.057
+     ],
+     [
+      4.014,
+      6.43
+     ],
+     [
+      7.645,
+      9.162
+     ],
+     [
+      10.041,
+      10.948
+     ],
+     [
+      11.258,
+      11.779
+     ],
+     [
+      13.089,
+      14.991
+     ],
+     [
+      16.07,
+      17.661
+     ],
+     [
+      18.744,
+      20.226
+     ],
+     [
+      20.687,
+      23.045
+     ],
+     [
+      24.009,
+      25.112
+     ],
+     [
+      26.176,
+      28.279
+     ],
+     [
+      28.76,
+      31.234
+     ],
+     [
+      32.439,
+      33.796
+     ]
+    ]
+   },
+   "sim": {
+    "nodes": [
+     {
+      "id": "c1",
+      "kind": "client",
+      "label": "Client",
+      "ip": "203.0.113.10"
+     },
+     {
+      "id": "c2",
+      "kind": "client",
+      "label": "Client",
+      "ip": "203.0.113.21"
+     },
+     {
+      "id": "c3",
+      "kind": "client",
+      "label": "Client",
+      "ip": "203.0.113.35"
+     },
+     {
+      "id": "lb",
+      "kind": "loadBalancer",
+      "label": "Load balancer"
+     },
+     {
+      "id": "s1",
+      "kind": "server",
+      "label": "Server 1"
+     },
+     {
+      "id": "s2",
+      "kind": "server",
+      "label": "Server 2"
+     },
+     {
+      "id": "s3",
+      "kind": "server",
+      "label": "Server 3"
+     }
+    ],
+    "algorithm": "roundRobin",
+    "requests": [
+     {
+      "id": "r1",
+      "clientId": "c1",
+      "startFrame": 805
+     },
+     {
+      "id": "r2",
+      "clientId": "c3",
+      "startFrame": 825
+     },
+     {
+      "id": "r3",
+      "clientId": "c2",
+      "startFrame": 845
+     },
+     {
+      "id": "r4",
+      "clientId": "c2",
+      "startFrame": 865
+     },
+     {
+      "id": "r5",
+      "clientId": "c1",
+      "startFrame": 885
+     },
+     {
+      "id": "r6",
+      "clientId": "c3",
+      "startFrame": 905
+     }
+    ]
+   }
+  },
+  "S05": {
+   "id": "S05",
+   "title": "Algorithms overview",
+   "start": 2803,
+   "frames": 302,
+   "lead": 20,
+   "tail": 30,
+   "beats": {
+    "B1": 20,
+    "B2": 92
+   },
+   "words": [
+    {
+     "w": "That",
+     "f": 20
+    },
+    {
+     "w": "choice",
+     "f": 32
+    },
+    {
+     "w": "is",
+     "f": 44
+    },
+    {
+     "w": "the",
+     "f": 56
+    },
+    {
+     "w": "load-balancing",
+     "f": 68
+    },
+    {
+     "w": "algorithm.",
+     "f": 80
+    },
+    {
+     "w": "We'll",
+     "f": 92
+    },
+    {
+     "w": "look",
+     "f": 104
+    },
+    {
+     "w": "at",
+     "f": 116
+    },
+    {
+     "w": "four",
+     "f": 128
+    },
+    {
+     "w": "classics:",
+     "f": 140
+    },
+    {
+     "w": "round",
+     "f": 152
+    },
+    {
+     "w": "robin,",
+     "f": 164
+    },
+    {
+     "w": "weighted",
+     "f": 176
+    },
+    {
+     "w": "round",
+     "f": 188
+    },
+    {
+     "w": "robin,",
+     "f": 200
+    },
+    {
+     "w": "least",
+     "f": 212
+    },
+    {
+     "w": "connections,",
+     "f": 224
+    },
+    {
+     "w": "and",
+     "f": 236
+    },
+    {
+     "w": "IP",
+     "f": 248
+    },
+    {
+     "w": "hash.",
+     "f": 260
+    }
+   ],
+   "vo": null
+  },
+  "S06": {
+   "id": "S06",
+   "title": "Algorithm 1: Round robin",
+   "start": 3105,
+   "frames": 717,
+   "lead": 15,
+   "tail": 30,
+   "beats": {
+    "B1": 15,
+    "B2": 195,
+    "B3": 267,
+    "B4": 327,
+    "B5": 375,
+    "B6": 459
+   },
+   "words": [
+    {
+     "w": "Round",
+     "f": 15
+    },
+    {
+     "w": "robin",
+     "f": 27
+    },
+    {
+     "w": "is",
+     "f": 39
+    },
+    {
+     "w": "the",
+     "f": 51
+    },
+    {
+     "w": "simplest.",
+     "f": 63
+    },
+    {
+     "w": "The",
+     "f": 75
+    },
+    {
+     "w": "load",
+     "f": 87
+    },
+    {
+     "w": "balancer",
+     "f": 99
+    },
+    {
+     "w": "just",
+     "f": 111
+    },
+    {
+     "w": "goes",
+     "f": 123
+    },
+    {
+     "w": "down",
+     "f": 135
+    },
+    {
+     "w": "its",
+     "f": 147
+    },
+    {
+     "w": "list",
+     "f": 159
+    },
+    {
+     "w": "of",
+     "f": 171
+    },
+    {
+     "w": "servers.",
+     "f": 183
+    },
+    {
+     "w": "Request",
+     "f": 195
+    },
+    {
+     "w": "one",
+     "f": 207
+    },
+    {
+     "w": "goes",
+     "f": 219
+    },
+    {
+     "w": "to",
+     "f": 231
+    },
+    {
+     "w": "server",
+     "f": 243
+    },
+    {
+     "w": "one,",
+     "f": 255
+    },
+    {
+     "w": "two",
+     "f": 267
+    },
+    {
+     "w": "goes",
+     "f": 279
+    },
+    {
+     "w": "to",
+     "f": 291
+    },
+    {
+     "w": "server",
+     "f": 303
+    },
+    {
+     "w": "two,",
+     "f": 315
+    },
+    {
+     "w": "three",
+     "f": 327
+    },
+    {
+     "w": "to",
+     "f": 339
+    },
+    {
+     "w": "server",
+     "f": 351
+    },
+    {
+     "w": "three,",
+     "f": 363
+    },
+    {
+     "w": "then",
+     "f": 375
+    },
+    {
+     "w": "it",
+     "f": 387
+    },
+    {
+     "w": "starts",
+     "f": 399
+    },
+    {
+     "w": "over",
+     "f": 411
+    },
+    {
+     "w": "at",
+     "f": 423
+    },
+    {
+     "w": "the",
+     "f": 435
+    },
+    {
+     "w": "top.",
+     "f": 447
+    },
+    {
+     "w": "Everyone",
+     "f": 459
+    },
+    {
+     "w": "gets",
+     "f": 471
+    },
+    {
+     "w": "an",
+     "f": 483
+    },
+    {
+     "w": "equal",
+     "f": 495
+    },
+    {
+     "w": "share.",
+     "f": 507
+    },
+    {
+     "w": "It",
+     "f": 519
+    },
+    {
+     "w": "works",
+     "f": 531
+    },
+    {
+     "w": "well",
+     "f": 543
+    },
+    {
+     "w": "when",
+     "f": 555
+    },
+    {
+     "w": "your",
+     "f": 567
+    },
+    {
+     "w": "servers",
+     "f": 579
+    },
+    {
+     "w": "are",
+     "f": 591
+    },
+    {
+     "w": "identical",
+     "f": 603
+    },
+    {
+     "w": "and",
+     "f": 615
+    },
+    {
+     "w": "requests",
+     "f": 627
+    },
+    {
+     "w": "cost",
+     "f": 639
+    },
+    {
+     "w": "about",
+     "f": 651
+    },
+    {
+     "w": "the",
+     "f": 663
+    },
+    {
+     "w": "same.",
+     "f": 675
+    }
+   ],
+   "vo": null,
+   "sim": {
+    "nodes": [
+     {
+      "id": "c1",
+      "kind": "client",
+      "label": "Client",
+      "ip": "203.0.113.10"
+     },
+     {
+      "id": "c2",
+      "kind": "client",
+      "label": "Client",
+      "ip": "203.0.113.21"
+     },
+     {
+      "id": "c3",
+      "kind": "client",
+      "label": "Client",
+      "ip": "203.0.113.35"
+     },
+     {
+      "id": "lb",
+      "kind": "loadBalancer",
+      "label": "Load balancer"
+     },
+     {
+      "id": "s1",
+      "kind": "server",
+      "label": "Server 1"
+     },
+     {
+      "id": "s2",
+      "kind": "server",
+      "label": "Server 2"
+     },
+     {
+      "id": "s3",
+      "kind": "server",
+      "label": "Server 3"
+     }
+    ],
+    "algorithm": "roundRobin",
+    "requests": [
+     {
+      "id": "r1",
+      "clientId": "c1",
+      "startFrame": 195
+     },
+     {
+      "id": "r2",
+      "clientId": "c2",
+      "startFrame": 267
+     },
+     {
+      "id": "r3",
+      "clientId": "c3",
+      "startFrame": 327
+     },
+     {
+      "id": "r4",
+      "clientId": "c1",
+      "startFrame": 375
+     },
+     {
+      "id": "r5",
+      "clientId": "c2",
+      "startFrame": 399
+     },
+     {
+      "id": "r6",
+      "clientId": "c3",
+      "startFrame": 423
+     }
+    ]
+   }
+  },
+  "S07": {
+   "id": "S07",
+   "title": "Algorithm 2: Weighted round robin",
+   "start": 3822,
+   "frames": 501,
+   "lead": 15,
+   "tail": 30,
+   "beats": {
+    "B1": 15,
+    "B2": 123,
+    "B3": 279,
+    "B4": 411
+   },
+   "words": [
+    {
+     "w": "But",
+     "f": 15
+    },
+    {
+     "w": "what",
+     "f": 27
+    },
+    {
+     "w": "if",
+     "f": 39
+    },
+    {
+     "w": "server",
+     "f": 51
+    },
+    {
+     "w": "three",
+     "f": 63
+    },
+    {
+     "w": "is",
+     "f": 75
+    },
+    {
+     "w": "twice",
+     "f": 87
+    },
+    {
+     "w": "as",
+     "f": 99
+    },
+    {
+     "w": "powerful?",
+     "f": 111
+    },
+    {
+     "w": "Weighted",
+     "f": 123
+    },
+    {
+     "w": "round",
+     "f": 135
+    },
+    {
+     "w": "robin",
+     "f": 147
+    },
+    {
+     "w": "gives",
+     "f": 159
+    },
+    {
+     "w": "each",
+     "f": 171
+    },
+    {
+     "w": "server",
+     "f": 183
+    },
+    {
+     "w": "a",
+     "f": 195
+    },
+    {
+     "w": "weight.",
+     "f": 207
+    },
+    {
+     "w": "With",
+     "f": 219
+    },
+    {
+     "w": "a",
+     "f": 231
+    },
+    {
+     "w": "weight",
+     "f": 243
+    },
+    {
+     "w": "of",
+     "f": 255
+    },
+    {
+     "w": "two,",
+     "f": 267
+    },
+    {
+     "w": "server",
+     "f": 279
+    },
+    {
+     "w": "three",
+     "f": 291
+    },
+    {
+     "w": "gets",
+     "f": 303
+    },
+    {
+     "w": "two",
+     "f": 315
+    },
+    {
+     "w": "requests",
+     "f": 327
+    },
+    {
+     "w": "for",
+     "f": 339
+    },
+    {
+     "w": "every",
+     "f": 351
+    },
+    {
+     "w": "one",
+     "f": 363
+    },
+    {
+     "w": "the",
+     "f": 375
+    },
+    {
+     "w": "others",
+     "f": 387
+    },
+    {
+     "w": "get.",
+     "f": 399
+    },
+    {
+     "w": "Same",
+     "f": 411
+    },
+    {
+     "w": "rotation,",
+     "f": 423
+    },
+    {
+     "w": "scaled",
+     "f": 435
+    },
+    {
+     "w": "to",
+     "f": 447
+    },
+    {
+     "w": "capacity.",
+     "f": 459
+    }
+   ],
+   "vo": null,
+   "sim": {
+    "nodes": [
+     {
+      "id": "c1",
+      "kind": "client",
+      "label": "Client",
+      "ip": "203.0.113.10"
+     },
+     {
+      "id": "c2",
+      "kind": "client",
+      "label": "Client",
+      "ip": "203.0.113.21"
+     },
+     {
+      "id": "c3",
+      "kind": "client",
+      "label": "Client",
+      "ip": "203.0.113.35"
+     },
+     {
+      "id": "lb",
+      "kind": "loadBalancer",
+      "label": "Load balancer"
+     },
+     {
+      "id": "s1",
+      "kind": "server",
+      "label": "Server 1",
+      "weight": 1
+     },
+     {
+      "id": "s2",
+      "kind": "server",
+      "label": "Server 2",
+      "weight": 1
+     },
+     {
+      "id": "s3",
+      "kind": "server",
+      "label": "Server 3",
+      "weight": 2
+     }
+    ],
+    "algorithm": "weightedRoundRobin",
+    "requests": [
+     {
+      "id": "r1",
+      "clientId": "c1",
+      "startFrame": 279
+     },
+     {
+      "id": "r2",
+      "clientId": "c2",
+      "startFrame": 293
+     },
+     {
+      "id": "r3",
+      "clientId": "c3",
+      "startFrame": 307
+     },
+     {
+      "id": "r4",
+      "clientId": "c1",
+      "startFrame": 321
+     },
+     {
+      "id": "r5",
+      "clientId": "c2",
+      "startFrame": 335
+     },
+     {
+      "id": "r6",
+      "clientId": "c3",
+      "startFrame": 349
+     },
+     {
+      "id": "r7",
+      "clientId": "c1",
+      "startFrame": 363
+     },
+     {
+      "id": "r8",
+      "clientId": "c2",
+      "startFrame": 377
+     }
+    ]
+   }
+  },
+  "S08": {
+   "id": "S08",
+   "title": "Algorithm 3: Least connections",
+   "start": 4323,
+   "frames": 848,
+   "lead": 15,
+   "tail": 60,
+   "beats": {
+    "B1": 24,
+    "B2": 290,
+    "B3": 365,
+    "B4": 561,
+    "B5": 719
+   },
+   "words": [
+    {
+     "w": "Round",
+     "f": 24
+    },
+    {
+     "w": "robin",
+     "f": 34
+    },
+    {
+     "w": "assumes",
+     "f": 44
+    },
+    {
+     "w": "every",
+     "f": 56
+    },
+    {
+     "w": "request",
+     "f": 66
+    },
+    {
+     "w": "costs",
+     "f": 79
+    },
+    {
+     "w": "about",
+     "f": 89
+    },
+    {
+     "w": "the",
+     "f": 99
+    },
+    {
+     "w": "same.",
+     "f": 105
+    },
+    {
+     "w": "In",
+     "f": 162
+    },
+    {
+     "w": "real",
+     "f": 167
+    },
+    {
+     "w": "apps,",
+     "f": 175
+    },
+    {
+     "w": "they",
+     "f": 192
+    },
+    {
+     "w": "don't.",
+     "f": 199
+    },
+    {
+     "w": "A",
+     "f": 248
+    },
+    {
+     "w": "search",
+     "f": 252
+    },
+    {
+     "w": "is",
+     "f": 264
+    },
+    {
+     "w": "quick;",
+     "f": 269
+    },
+    {
+     "w": "exporting",
+     "f": 290
+    },
+    {
+     "w": "a",
+     "f": 308
+    },
+    {
+     "w": "big",
+     "f": 312
+    },
+    {
+     "w": "report",
+     "f": 319
+    },
+    {
+     "w": "is",
+     "f": 331
+    },
+    {
+     "w": "slow.",
+     "f": 337
+    },
+    {
+     "w": "Least",
+     "f": 365
+    },
+    {
+     "w": "connections",
+     "f": 374
+    },
+    {
+     "w": "tracks",
+     "f": 391
+    },
+    {
+     "w": "how",
+     "f": 401
+    },
+    {
+     "w": "many",
+     "f": 408
+    },
+    {
+     "w": "requests",
+     "f": 415
+    },
+    {
+     "w": "each",
+     "f": 428
+    },
+    {
+     "w": "server",
+     "f": 436
+    },
+    {
+     "w": "is",
+     "f": 446
+    },
+    {
+     "w": "handling",
+     "f": 451
+    },
+    {
+     "w": "right",
+     "f": 464
+    },
+    {
+     "w": "now,",
+     "f": 473
+    },
+    {
+     "w": "and",
+     "f": 491
+    },
+    {
+     "w": "picks",
+     "f": 496
+    },
+    {
+     "w": "the",
+     "f": 503
+    },
+    {
+     "w": "one",
+     "f": 509
+    },
+    {
+     "w": "with",
+     "f": 514
+    },
+    {
+     "w": "the",
+     "f": 520
+    },
+    {
+     "w": "fewest.",
+     "f": 525
+    },
+    {
+     "w": "Server",
+     "f": 561
+    },
+    {
+     "w": "one",
+     "f": 572
+    },
+    {
+     "w": "is",
+     "f": 579
+    },
+    {
+     "w": "stuck",
+     "f": 584
+    },
+    {
+     "w": "on",
+     "f": 593
+    },
+    {
+     "w": "that",
+     "f": 598
+    },
+    {
+     "w": "slow",
+     "f": 606
+    },
+    {
+     "w": "report,",
+     "f": 614
+    },
+    {
+     "w": "so",
+     "f": 634
+    },
+    {
+     "w": "new",
+     "f": 639
+    },
+    {
+     "w": "requests",
+     "f": 646
+    },
+    {
+     "w": "go",
+     "f": 660
+    },
+    {
+     "w": "to",
+     "f": 665
+    },
+    {
+     "w": "two",
+     "f": 670
+    },
+    {
+     "w": "and",
+     "f": 677
+    },
+    {
+     "w": "three.",
+     "f": 683
+    },
+    {
+     "w": "When",
+     "f": 719
+    },
+    {
+     "w": "it",
+     "f": 725
+    },
+    {
+     "w": "frees",
+     "f": 729
+    },
+    {
+     "w": "up,",
+     "f": 736
+    },
+    {
+     "w": "it",
+     "f": 755
+    },
+    {
+     "w": "gets",
+     "f": 760
+    },
+    {
+     "w": "traffic",
+     "f": 767
+    },
+    {
+     "w": "again.",
+     "f": 779
+    }
+   ],
+   "vo": {
+    "file": "vo/ep01-S08.wav",
+    "durationS": 25.752,
+    "at": 15,
+    "mode": "pauses",
+    "segments": [
+     [
+      0.299,
+      3.289
+     ],
+     [
+      4.886,
+      5.626
+     ],
+     [
+      5.91,
+      6.342
+     ],
+     [
+      7.774,
+      8.813
+     ],
+     [
+      9.179,
+      11.034
+     ],
+     [
+      11.664,
+      15.478
+     ],
+     [
+      15.869,
+      17.28
+     ],
+     [
+      18.216,
+      20.334
+     ],
+     [
+      20.63,
+      22.601
+     ],
+     [
+      23.465,
+      24.151
+     ],
+     [
+      24.68,
+      25.752
+     ]
+    ]
+   },
+   "sim": {
+    "nodes": [
+     {
+      "id": "c1",
+      "kind": "client",
+      "label": "Client",
+      "ip": "203.0.113.10"
+     },
+     {
+      "id": "c2",
+      "kind": "client",
+      "label": "Client",
+      "ip": "203.0.113.21"
+     },
+     {
+      "id": "c3",
+      "kind": "client",
+      "label": "Client",
+      "ip": "203.0.113.35"
+     },
+     {
+      "id": "lb",
+      "kind": "loadBalancer",
+      "label": "Load balancer"
+     },
+     {
+      "id": "s1",
+      "kind": "server",
+      "label": "Server 1"
+     },
+     {
+      "id": "s2",
+      "kind": "server",
+      "label": "Server 2"
+     },
+     {
+      "id": "s3",
+      "kind": "server",
+      "label": "Server 3"
+     }
+    ],
+    "algorithm": "leastConnections",
+    "requests": [
+     {
+      "id": "r1",
+      "clientId": "c1",
+      "startFrame": 290,
+      "serviceFrames": 381,
+      "tag": "report"
+     },
+     {
+      "id": "r2",
+      "clientId": "c2",
+      "startFrame": 413,
+      "serviceFrames": 60
+     },
+     {
+      "id": "r3",
+      "clientId": "c3",
+      "startFrame": 461,
+      "serviceFrames": 60
+     },
+     {
+      "id": "r4",
+      "clientId": "c1",
+      "startFrame": 561,
+      "serviceFrames": 60
+     },
+     {
+      "id": "r5",
+      "clientId": "c2",
+      "startFrame": 597,
+      "serviceFrames": 60
+     },
+     {
+      "id": "r6",
+      "clientId": "c3",
+      "startFrame": 645,
+      "serviceFrames": 60
+     },
+     {
+      "id": "r7",
+      "clientId": "c1",
+      "startFrame": 681,
+      "serviceFrames": 60
+     },
+     {
+      "id": "r8",
+      "clientId": "c2",
+      "startFrame": 719,
+      "serviceFrames": 60
+     }
+    ]
+   }
+  },
+  "S09": {
+   "id": "S09",
+   "title": "Algorithm 4: IP hash",
+   "start": 5171,
+   "frames": 1017,
+   "lead": 15,
+   "tail": 30,
+   "beats": {
+    "B1": 15,
+    "B2": 243,
+    "B3": 471,
+    "B4": 591,
+    "B5": 855
+   },
+   "words": [
+    {
+     "w": "Sometimes",
+     "f": 15
+    },
+    {
+     "w": "a",
+     "f": 27
+    },
+    {
+     "w": "user",
+     "f": 39
+    },
+    {
+     "w": "should",
+     "f": 51
+    },
+    {
+     "w": "stay",
+     "f": 63
+    },
+    {
+     "w": "on",
+     "f": 75
+    },
+    {
+     "w": "the",
+     "f": 87
+    },
+    {
+     "w": "same",
+     "f": 99
+    },
+    {
+     "w": "server,",
+     "f": 111
+    },
+    {
+     "w": "say,",
+     "f": 123
+    },
+    {
+     "w": "because",
+     "f": 135
+    },
+    {
+     "w": "their",
+     "f": 147
+    },
+    {
+     "w": "shopping",
+     "f": 159
+    },
+    {
+     "w": "cart",
+     "f": 171
+    },
+    {
+     "w": "lives",
+     "f": 183
+    },
+    {
+     "w": "in",
+     "f": 195
+    },
+    {
+     "w": "that",
+     "f": 207
+    },
+    {
+     "w": "server's",
+     "f": 219
+    },
+    {
+     "w": "memory.",
+     "f": 231
+    },
+    {
+     "w": "IP",
+     "f": 243
+    },
+    {
+     "w": "hash",
+     "f": 255
+    },
+    {
+     "w": "runs",
+     "f": 267
+    },
+    {
+     "w": "the",
+     "f": 279
+    },
+    {
+     "w": "client's",
+     "f": 291
+    },
+    {
+     "w": "IP",
+     "f": 303
+    },
+    {
+     "w": "address",
+     "f": 315
+    },
+    {
+     "w": "through",
+     "f": 327
+    },
+    {
+     "w": "a",
+     "f": 339
+    },
+    {
+     "w": "hash",
+     "f": 351
+    },
+    {
+     "w": "function",
+     "f": 363
+    },
+    {
+     "w": "and",
+     "f": 375
+    },
+    {
+     "w": "uses",
+     "f": 387
+    },
+    {
+     "w": "the",
+     "f": 399
+    },
+    {
+     "w": "result",
+     "f": 411
+    },
+    {
+     "w": "to",
+     "f": 423
+    },
+    {
+     "w": "pick",
+     "f": 435
+    },
+    {
+     "w": "a",
+     "f": 447
+    },
+    {
+     "w": "server.",
+     "f": 459
+    },
+    {
+     "w": "Same",
+     "f": 471
+    },
+    {
+     "w": "IP,",
+     "f": 483
+    },
+    {
+     "w": "same",
+     "f": 495
+    },
+    {
+     "w": "server,",
+     "f": 507
+    },
+    {
+     "w": "every",
+     "f": 519
+    },
+    {
+     "w": "time.",
+     "f": 531
+    },
+    {
+     "w": "That's",
+     "f": 543
+    },
+    {
+     "w": "a",
+     "f": 555
+    },
+    {
+     "w": "sticky",
+     "f": 567
+    },
+    {
+     "w": "session.",
+     "f": 579
+    },
+    {
+     "w": "The",
+     "f": 591
+    },
+    {
+     "w": "catch:",
+     "f": 603
+    },
+    {
+     "w": "if",
+     "f": 615
+    },
+    {
+     "w": "a",
+     "f": 627
+    },
+    {
+     "w": "server",
+     "f": 639
+    },
+    {
+     "w": "dies,",
+     "f": 651
+    },
+    {
+     "w": "or",
+     "f": 663
+    },
+    {
+     "w": "you",
+     "f": 675
+    },
+    {
+     "w": "add",
+     "f": 687
+    },
+    {
+     "w": "a",
+     "f": 699
+    },
+    {
+     "w": "new",
+     "f": 711
+    },
+    {
+     "w": "one,",
+     "f": 723
+    },
+    {
+     "w": "many",
+     "f": 735
+    },
+    {
+     "w": "users",
+     "f": 747
+    },
+    {
+     "w": "suddenly",
+     "f": 759
+    },
+    {
+     "w": "hash",
+     "f": 771
+    },
+    {
+     "w": "somewhere",
+     "f": 783
+    },
+    {
+     "w": "else",
+     "f": 795
+    },
+    {
+     "w": "and",
+     "f": 807
+    },
+    {
+     "w": "lose",
+     "f": 819
+    },
+    {
+     "w": "their",
+     "f": 831
+    },
+    {
+     "w": "carts.",
+     "f": 843
+    },
+    {
+     "w": "That's",
+     "f": 855
+    },
+    {
+     "w": "why",
+     "f": 867
+    },
+    {
+     "w": "many",
+     "f": 879
+    },
+    {
+     "w": "teams",
+     "f": 891
+    },
+    {
+     "w": "keep",
+     "f": 903
+    },
+    {
+     "w": "sessions",
+     "f": 915
+    },
+    {
+     "w": "in",
+     "f": 927
+    },
+    {
+     "w": "a",
+     "f": 939
+    },
+    {
+     "w": "shared",
+     "f": 951
+    },
+    {
+     "w": "store",
+     "f": 963
+    },
+    {
+     "w": "instead.",
+     "f": 975
+    }
+   ],
+   "vo": null,
+   "sim": {
+    "nodes": [
+     {
+      "id": "c1",
+      "kind": "client",
+      "label": "Client",
+      "ip": "203.0.113.10"
+     },
+     {
+      "id": "c2",
+      "kind": "client",
+      "label": "Client",
+      "ip": "203.0.113.21"
+     },
+     {
+      "id": "c3",
+      "kind": "client",
+      "label": "Client",
+      "ip": "203.0.113.35"
+     },
+     {
+      "id": "lb",
+      "kind": "loadBalancer",
+      "label": "Load balancer"
+     },
+     {
+      "id": "s1",
+      "kind": "server",
+      "label": "Server 1"
+     },
+     {
+      "id": "s2",
+      "kind": "server",
+      "label": "Server 2"
+     },
+     {
+      "id": "s3",
+      "kind": "server",
+      "label": "Server 3"
+     }
+    ],
+    "algorithm": "ipHash",
+    "requests": [
+     {
+      "id": "rA1",
+      "clientId": "c1",
+      "startFrame": 243
+     },
+     {
+      "id": "rB1",
+      "clientId": "c2",
+      "startFrame": 471
+     },
+     {
+      "id": "rC1",
+      "clientId": "c3",
+      "startFrame": 489
+     },
+     {
+      "id": "rA2",
+      "clientId": "c1",
+      "startFrame": 507
+     },
+     {
+      "id": "rB2",
+      "clientId": "c2",
+      "startFrame": 525
+     },
+     {
+      "id": "rC2",
+      "clientId": "c3",
+      "startFrame": 543
+     },
+     {
+      "id": "rA3",
+      "clientId": "c1",
+      "startFrame": 651
+     },
+     {
+      "id": "rC3",
+      "clientId": "c3",
+      "startFrame": 687
+     },
+     {
+      "id": "rB3",
+      "clientId": "c2",
+      "startFrame": 723
+     }
+    ],
+    "stateEvents": [
+     {
+      "frame": 591,
+      "nodeId": "s3",
+      "type": "removeFromPool"
+     }
+    ]
+   }
+  },
+  "S10": {
+   "id": "S10",
+   "title": "Health checks",
+   "start": 6188,
+   "frames": 1130,
+   "lead": 20,
+   "tail": 30,
+   "beats": {
+    "B1": 20,
+    "B2": 140,
+    "B3": 416,
+    "B4": 464,
+    "B5": 704,
+    "B6": 860,
+    "B7": 968
+   },
+   "words": [
+    {
+     "w": "Servers",
+     "f": 20
+    },
+    {
+     "w": "fail.",
+     "f": 32
+    },
+    {
+     "w": "Processes",
+     "f": 44
+    },
+    {
+     "w": "crash,",
+     "f": 56
+    },
+    {
+     "w": "disks",
+     "f": 68
+    },
+    {
+     "w": "fill",
+     "f": 80
+    },
+    {
+     "w": "up,",
+     "f": 92
+    },
+    {
+     "w": "deploys",
+     "f": 104
+    },
+    {
+     "w": "go",
+     "f": 116
+    },
+    {
+     "w": "wrong.",
+     "f": 128
+    },
+    {
+     "w": "So",
+     "f": 140
+    },
+    {
+     "w": "the",
+     "f": 152
+    },
+    {
+     "w": "load",
+     "f": 164
+    },
+    {
+     "w": "balancer",
+     "f": 176
+    },
+    {
+     "w": "keeps",
+     "f": 188
+    },
+    {
+     "w": "checking.",
+     "f": 200
+    },
+    {
+     "w": "Every",
+     "f": 212
+    },
+    {
+     "w": "few",
+     "f": 224
+    },
+    {
+     "w": "seconds,",
+     "f": 236
+    },
+    {
+     "w": "it",
+     "f": 248
+    },
+    {
+     "w": "calls",
+     "f": 260
+    },
+    {
+     "w": "a",
+     "f": 272
+    },
+    {
+     "w": "health",
+     "f": 284
+    },
+    {
+     "w": "endpoint",
+     "f": 296
+    },
+    {
+     "w": "on",
+     "f": 308
+    },
+    {
+     "w": "each",
+     "f": 320
+    },
+    {
+     "w": "server",
+     "f": 332
+    },
+    {
+     "w": "and",
+     "f": 344
+    },
+    {
+     "w": "expects",
+     "f": 356
+    },
+    {
+     "w": "a",
+     "f": 368
+    },
+    {
+     "w": "quick,",
+     "f": 380
+    },
+    {
+     "w": "healthy",
+     "f": 392
+    },
+    {
+     "w": "reply.",
+     "f": 404
+    },
+    {
+     "w": "Now",
+     "f": 416
+    },
+    {
+     "w": "server",
+     "f": 428
+    },
+    {
+     "w": "two",
+     "f": 440
+    },
+    {
+     "w": "crashes.",
+     "f": 452
+    },
+    {
+     "w": "After",
+     "f": 464
+    },
+    {
+     "w": "a",
+     "f": 476
+    },
+    {
+     "w": "few",
+     "f": 488
+    },
+    {
+     "w": "failed",
+     "f": 500
+    },
+    {
+     "w": "checks",
+     "f": 512
+    },
+    {
+     "w": "in",
+     "f": 524
+    },
+    {
+     "w": "a",
+     "f": 536
+    },
+    {
+     "w": "row,",
+     "f": 548
+    },
+    {
+     "w": "the",
+     "f": 560
+    },
+    {
+     "w": "load",
+     "f": 572
+    },
+    {
+     "w": "balancer",
+     "f": 584
+    },
+    {
+     "w": "marks",
+     "f": 596
+    },
+    {
+     "w": "it",
+     "f": 608
+    },
+    {
+     "w": "unhealthy",
+     "f": 620
+    },
+    {
+     "w": "and",
+     "f": 632
+    },
+    {
+     "w": "takes",
+     "f": 644
+    },
+    {
+     "w": "it",
+     "f": 656
+    },
+    {
+     "w": "out",
+     "f": 668
+    },
+    {
+     "w": "of",
+     "f": 680
+    },
+    {
+     "w": "rotation.",
+     "f": 692
+    },
+    {
+     "w": "Requests",
+     "f": 704
+    },
+    {
+     "w": "sent",
+     "f": 716
+    },
+    {
+     "w": "before",
+     "f": 728
+    },
+    {
+     "w": "that",
+     "f": 740
+    },
+    {
+     "w": "can",
+     "f": 752
+    },
+    {
+     "w": "still",
+     "f": 764
+    },
+    {
+     "w": "fail,",
+     "f": 776
+    },
+    {
+     "w": "which",
+     "f": 788
+    },
+    {
+     "w": "is",
+     "f": 800
+    },
+    {
+     "w": "why",
+     "f": 812
+    },
+    {
+     "w": "clients",
+     "f": 824
+    },
+    {
+     "w": "often",
+     "f": 836
+    },
+    {
+     "w": "retry.",
+     "f": 848
+    },
+    {
+     "w": "From",
+     "f": 860
+    },
+    {
+     "w": "now",
+     "f": 872
+    },
+    {
+     "w": "on,",
+     "f": 884
+    },
+    {
+     "w": "traffic",
+     "f": 896
+    },
+    {
+     "w": "only",
+     "f": 908
+    },
+    {
+     "w": "goes",
+     "f": 920
+    },
+    {
+     "w": "to",
+     "f": 932
+    },
+    {
+     "w": "healthy",
+     "f": 944
+    },
+    {
+     "w": "servers.",
+     "f": 956
+    },
+    {
+     "w": "And",
+     "f": 968
+    },
+    {
+     "w": "when",
+     "f": 980
+    },
+    {
+     "w": "server",
+     "f": 992
+    },
+    {
+     "w": "two",
+     "f": 1004
+    },
+    {
+     "w": "passes",
+     "f": 1016
+    },
+    {
+     "w": "its",
+     "f": 1028
+    },
+    {
+     "w": "checks",
+     "f": 1040
+    },
+    {
+     "w": "again,",
+     "f": 1052
+    },
+    {
+     "w": "it's",
+     "f": 1064
+    },
+    {
+     "w": "added",
+     "f": 1076
+    },
+    {
+     "w": "back.",
+     "f": 1088
+    }
+   ],
+   "vo": null,
+   "sim": {
+    "nodes": [
+     {
+      "id": "c1",
+      "kind": "client",
+      "label": "Client",
+      "ip": "203.0.113.10"
+     },
+     {
+      "id": "c2",
+      "kind": "client",
+      "label": "Client",
+      "ip": "203.0.113.21"
+     },
+     {
+      "id": "c3",
+      "kind": "client",
+      "label": "Client",
+      "ip": "203.0.113.35"
+     },
+     {
+      "id": "lb",
+      "kind": "loadBalancer",
+      "label": "Load balancer"
+     },
+     {
+      "id": "s1",
+      "kind": "server",
+      "label": "Server 1"
+     },
+     {
+      "id": "s2",
+      "kind": "server",
+      "label": "Server 2"
+     },
+     {
+      "id": "s3",
+      "kind": "server",
+      "label": "Server 3"
+     }
+    ],
+    "algorithm": "roundRobin",
+    "requests": [
+     {
+      "id": "r1",
+      "clientId": "c1",
+      "startFrame": 60
+     },
+     {
+      "id": "r2",
+      "clientId": "c2",
+      "startFrame": 100
+     },
+     {
+      "id": "r3",
+      "clientId": "c3",
+      "startFrame": 140
+     },
+     {
+      "id": "r4",
+      "clientId": "c1",
+      "startFrame": 180
+     },
+     {
+      "id": "r5",
+      "clientId": "c2",
+      "startFrame": 220
+     },
+     {
+      "id": "r6",
+      "clientId": "c3",
+      "startFrame": 260
+     },
+     {
+      "id": "r7",
+      "clientId": "c1",
+      "startFrame": 300
+     },
+     {
+      "id": "r8",
+      "clientId": "c2",
+      "startFrame": 340
+     },
+     {
+      "id": "r9",
+      "clientId": "c3",
+      "startFrame": 380
+     },
+     {
+      "id": "r10",
+      "clientId": "c1",
+      "startFrame": 420
+     },
+     {
+      "id": "r11",
+      "clientId": "c2",
+      "startFrame": 460
+     },
+     {
+      "id": "r12",
+      "clientId": "c3",
+      "startFrame": 500
+     },
+     {
+      "id": "r13",
+      "clientId": "c1",
+      "startFrame": 540
+     },
+     {
+      "id": "r14",
+      "clientId": "c2",
+      "startFrame": 580
+     },
+     {
+      "id": "r15",
+      "clientId": "c3",
+      "startFrame": 620
+     },
+     {
+      "id": "r16",
+      "clientId": "c1",
+      "startFrame": 660
+     },
+     {
+      "id": "r17",
+      "clientId": "c2",
+      "startFrame": 700
+     },
+     {
+      "id": "r18",
+      "clientId": "c3",
+      "startFrame": 740
+     },
+     {
+      "id": "r19",
+      "clientId": "c1",
+      "startFrame": 780
+     },
+     {
+      "id": "r20",
+      "clientId": "c2",
+      "startFrame": 820
+     },
+     {
+      "id": "r21",
+      "clientId": "c3",
+      "startFrame": 860
+     },
+     {
+      "id": "r22",
+      "clientId": "c1",
+      "startFrame": 900
+     },
+     {
+      "id": "r23",
+      "clientId": "c2",
+      "startFrame": 940
+     },
+     {
+      "id": "r24",
+      "clientId": "c3",
+      "startFrame": 980
+     },
+     {
+      "id": "r25",
+      "clientId": "c1",
+      "startFrame": 1020
+     },
+     {
+      "id": "r26",
+      "clientId": "c2",
+      "startFrame": 1060
+     }
+    ],
+    "stateEvents": [
+     {
+      "frame": 416,
+      "nodeId": "s2",
+      "type": "crash"
+     },
+     {
+      "frame": 968,
+      "nodeId": "s2",
+      "type": "recover"
+     }
+    ],
+    "healthChecks": {
+     "start": 140,
+     "every": 60,
+     "rtt": 24,
+     "unhealthyAfter": 2,
+     "healthyAfter": 2,
+     "until": 1130
+    }
+   }
+  },
+  "S11": {
+   "id": "S11",
+   "title": "L4 vs L7",
+   "start": 7318,
+   "frames": 1217,
+   "lead": 20,
+   "tail": 45,
+   "beats": {
+    "B1": 20,
+    "B2": 164,
+    "B3": 440,
+    "B4": 512,
+    "B5": 704,
+    "B6": 896,
+    "B7": 980
+   },
+   "words": [
+    {
+     "w": "Load",
+     "f": 20
+    },
+    {
+     "w": "balancers",
+     "f": 32
+    },
+    {
+     "w": "also",
+     "f": 44
+    },
+    {
+     "w": "differ",
+     "f": 56
+    },
+    {
+     "w": "in",
+     "f": 68
+    },
+    {
+     "w": "how",
+     "f": 80
+    },
+    {
+     "w": "much",
+     "f": 92
+    },
+    {
+     "w": "of",
+     "f": 104
+    },
+    {
+     "w": "a",
+     "f": 116
+    },
+    {
+     "w": "request",
+     "f": 128
+    },
+    {
+     "w": "they",
+     "f": 140
+    },
+    {
+     "w": "read.",
+     "f": 152
+    },
+    {
+     "w": "A",
+     "f": 164
+    },
+    {
+     "w": "layer",
+     "f": 176
+    },
+    {
+     "w": "4",
+     "f": 188
+    },
+    {
+     "w": "load",
+     "f": 200
+    },
+    {
+     "w": "balancer",
+     "f": 212
+    },
+    {
+     "w": "works",
+     "f": 224
+    },
+    {
+     "w": "at",
+     "f": 236
+    },
+    {
+     "w": "the",
+     "f": 248
+    },
+    {
+     "w": "transport",
+     "f": 260
+    },
+    {
+     "w": "layer.",
+     "f": 272
+    },
+    {
+     "w": "It",
+     "f": 284
+    },
+    {
+     "w": "sees",
+     "f": 296
+    },
+    {
+     "w": "IP",
+     "f": 308
+    },
+    {
+     "w": "addresses",
+     "f": 320
+    },
+    {
+     "w": "and",
+     "f": 332
+    },
+    {
+     "w": "ports,",
+     "f": 344
+    },
+    {
+     "w": "and",
+     "f": 356
+    },
+    {
+     "w": "forwards",
+     "f": 368
+    },
+    {
+     "w": "connections",
+     "f": 380
+    },
+    {
+     "w": "without",
+     "f": 392
+    },
+    {
+     "w": "reading",
+     "f": 404
+    },
+    {
+     "w": "what's",
+     "f": 416
+    },
+    {
+     "w": "inside.",
+     "f": 428
+    },
+    {
+     "w": "That",
+     "f": 440
+    },
+    {
+     "w": "makes",
+     "f": 452
+    },
+    {
+     "w": "it",
+     "f": 464
+    },
+    {
+     "w": "fast",
+     "f": 476
+    },
+    {
+     "w": "and",
+     "f": 488
+    },
+    {
+     "w": "simple.",
+     "f": 500
+    },
+    {
+     "w": "A",
+     "f": 512
+    },
+    {
+     "w": "layer",
+     "f": 524
+    },
+    {
+     "w": "7",
+     "f": 536
+    },
+    {
+     "w": "load",
+     "f": 548
+    },
+    {
+     "w": "balancer",
+     "f": 560
+    },
+    {
+     "w": "reads",
+     "f": 572
+    },
+    {
+     "w": "the",
+     "f": 584
+    },
+    {
+     "w": "actual",
+     "f": 596
+    },
+    {
+     "w": "HTTP",
+     "f": 608
+    },
+    {
+     "w": "request:",
+     "f": 620
+    },
+    {
+     "w": "the",
+     "f": 632
+    },
+    {
+     "w": "path,",
+     "f": 644
+    },
+    {
+     "w": "the",
+     "f": 656
+    },
+    {
+     "w": "headers,",
+     "f": 668
+    },
+    {
+     "w": "the",
+     "f": 680
+    },
+    {
+     "w": "cookies.",
+     "f": 692
+    },
+    {
+     "w": "So",
+     "f": 704
+    },
+    {
+     "w": "it",
+     "f": 716
+    },
+    {
+     "w": "can",
+     "f": 728
+    },
+    {
+     "w": "send",
+     "f": 740
+    },
+    {
+     "w": "/api",
+     "f": 752
+    },
+    {
+     "w": "to",
+     "f": 764
+    },
+    {
+     "w": "your",
+     "f": 776
+    },
+    {
+     "w": "API",
+     "f": 788
+    },
+    {
+     "w": "servers",
+     "f": 800
+    },
+    {
+     "w": "and",
+     "f": 812
+    },
+    {
+     "w": "/images",
+     "f": 824
+    },
+    {
+     "w": "to",
+     "f": 836
+    },
+    {
+     "w": "a",
+     "f": 848
+    },
+    {
+     "w": "static",
+     "f": 860
+    },
+    {
+     "w": "file",
+     "f": 872
+    },
+    {
+     "w": "server.",
+     "f": 884
+    },
+    {
+     "w": "The",
+     "f": 896
+    },
+    {
+     "w": "trade-off",
+     "f": 908
+    },
+    {
+     "w": "is",
+     "f": 920
+    },
+    {
+     "w": "more",
+     "f": 932
+    },
+    {
+     "w": "work",
+     "f": 944
+    },
+    {
+     "w": "per",
+     "f": 956
+    },
+    {
+     "w": "request.",
+     "f": 968
+    },
+    {
+     "w": "Tools",
+     "f": 980
+    },
+    {
+     "w": "like",
+     "f": 992
+    },
+    {
+     "w": "NGINX",
+     "f": 1004
+    },
+    {
+     "w": "and",
+     "f": 1016
+    },
+    {
+     "w": "HAProxy",
+     "f": 1028
+    },
+    {
+     "w": "can",
+     "f": 1040
+    },
+    {
+     "w": "work",
+     "f": 1052
+    },
+    {
+     "w": "at",
+     "f": 1064
+    },
+    {
+     "w": "either",
+     "f": 1076
+    },
+    {
+     "w": "layer,",
+     "f": 1088
+    },
+    {
+     "w": "and",
+     "f": 1100
+    },
+    {
+     "w": "cloud",
+     "f": 1112
+    },
+    {
+     "w": "providers",
+     "f": 1124
+    },
+    {
+     "w": "offer",
+     "f": 1136
+    },
+    {
+     "w": "both",
+     "f": 1148
+    },
+    {
+     "w": "kinds.",
+     "f": 1160
+    }
+   ],
+   "vo": null
+  },
+  "S12": {
+   "id": "S12",
+   "title": "Redundancy: who balances the balancer?",
+   "start": 8535,
+   "frames": 866,
+   "lead": 20,
+   "tail": 30,
+   "beats": {
+    "B1": 20,
+    "B2": 152,
+    "B3": 284,
+    "B4": 440,
+    "B5": 500
+   },
+   "words": [
+    {
+     "w": "Wait.",
+     "f": 20
+    },
+    {
+     "w": "Isn't",
+     "f": 32
+    },
+    {
+     "w": "the",
+     "f": 44
+    },
+    {
+     "w": "load",
+     "f": 56
+    },
+    {
+     "w": "balancer",
+     "f": 68
+    },
+    {
+     "w": "now",
+     "f": 80
+    },
+    {
+     "w": "a",
+     "f": 92
+    },
+    {
+     "w": "single",
+     "f": 104
+    },
+    {
+     "w": "point",
+     "f": 116
+    },
+    {
+     "w": "of",
+     "f": 128
+    },
+    {
+     "w": "failure?",
+     "f": 140
+    },
+    {
+     "w": "It",
+     "f": 152
+    },
+    {
+     "w": "can",
+     "f": 164
+    },
+    {
+     "w": "be.",
+     "f": 176
+    },
+    {
+     "w": "That's",
+     "f": 188
+    },
+    {
+     "w": "why",
+     "f": 200
+    },
+    {
+     "w": "load",
+     "f": 212
+    },
+    {
+     "w": "balancers",
+     "f": 224
+    },
+    {
+     "w": "usually",
+     "f": 236
+    },
+    {
+     "w": "run",
+     "f": 248
+    },
+    {
+     "w": "in",
+     "f": 260
+    },
+    {
+     "w": "pairs.",
+     "f": 272
+    },
+    {
+     "w": "In",
+     "f": 284
+    },
+    {
+     "w": "an",
+     "f": 296
+    },
+    {
+     "w": "active-passive",
+     "f": 308
+    },
+    {
+     "w": "setup,",
+     "f": 320
+    },
+    {
+     "w": "a",
+     "f": 332
+    },
+    {
+     "w": "standby",
+     "f": 344
+    },
+    {
+     "w": "watches",
+     "f": 356
+    },
+    {
+     "w": "the",
+     "f": 368
+    },
+    {
+     "w": "active",
+     "f": 380
+    },
+    {
+     "w": "one",
+     "f": 392
+    },
+    {
+     "w": "with",
+     "f": 404
+    },
+    {
+     "w": "a",
+     "f": 416
+    },
+    {
+     "w": "heartbeat.",
+     "f": 428
+    },
+    {
+     "w": "If",
+     "f": 440
+    },
+    {
+     "w": "the",
+     "f": 452
+    },
+    {
+     "w": "active",
+     "f": 464
+    },
+    {
+     "w": "one",
+     "f": 476
+    },
+    {
+     "w": "dies,",
+     "f": 488
+    },
+    {
+     "w": "the",
+     "f": 500
+    },
+    {
+     "w": "standby",
+     "f": 512
+    },
+    {
+     "w": "takes",
+     "f": 524
+    },
+    {
+     "w": "over",
+     "f": 536
+    },
+    {
+     "w": "its",
+     "f": 548
+    },
+    {
+     "w": "virtual",
+     "f": 560
+    },
+    {
+     "w": "IP",
+     "f": 572
+    },
+    {
+     "w": "address,",
+     "f": 584
+    },
+    {
+     "w": "and",
+     "f": 596
+    },
+    {
+     "w": "traffic",
+     "f": 608
+    },
+    {
+     "w": "keeps",
+     "f": 620
+    },
+    {
+     "w": "flowing.",
+     "f": 632
+    },
+    {
+     "w": "At",
+     "f": 644
+    },
+    {
+     "w": "larger",
+     "f": 656
+    },
+    {
+     "w": "scale,",
+     "f": 668
+    },
+    {
+     "w": "teams",
+     "f": 680
+    },
+    {
+     "w": "run",
+     "f": 692
+    },
+    {
+     "w": "several",
+     "f": 704
+    },
+    {
+     "w": "active",
+     "f": 716
+    },
+    {
+     "w": "load",
+     "f": 728
+    },
+    {
+     "w": "balancers",
+     "f": 740
+    },
+    {
+     "w": "and",
+     "f": 752
+    },
+    {
+     "w": "spread",
+     "f": 764
+    },
+    {
+     "w": "users",
+     "f": 776
+    },
+    {
+     "w": "across",
+     "f": 788
+    },
+    {
+     "w": "them",
+     "f": 800
+    },
+    {
+     "w": "with",
+     "f": 812
+    },
+    {
+     "w": "DNS.",
+     "f": 824
+    }
+   ],
+   "vo": null
+  },
+  "S13": {
+   "id": "S13",
+   "title": "Interview corner",
+   "start": 9401,
+   "frames": 1547,
+   "lead": 20,
+   "tail": 45,
+   "beats": {
+    "B1": 20,
+    "B2": 164,
+    "B3": 410,
+    "B4": 686,
+    "B5": 908,
+    "B6": 1076,
+    "B7": 1358
+   },
+   "words": [
+    {
+     "w": "Let's",
+     "f": 20
+    },
+    {
+     "w": "turn",
+     "f": 32
+    },
+    {
+     "w": "this",
+     "f": 44
+    },
+    {
+     "w": "into",
+     "f": 56
+    },
+    {
+     "w": "interview",
+     "f": 68
+    },
+    {
+     "w": "answers.",
+     "f": 80
+    },
+    {
+     "w": "Pause",
+     "f": 92
+    },
+    {
+     "w": "and",
+     "f": 104
+    },
+    {
+     "w": "try",
+     "f": 116
+    },
+    {
+     "w": "each",
+     "f": 128
+    },
+    {
+     "w": "one",
+     "f": 140
+    },
+    {
+     "w": "first.",
+     "f": 152
+    },
+    {
+     "w": "Question",
+     "f": 164
+    },
+    {
+     "w": "one:",
+     "f": 176
+    },
+    {
+     "w": "what's",
+     "f": 188
+    },
+    {
+     "w": "the",
+     "f": 200
+    },
+    {
+     "w": "difference",
+     "f": 212
+    },
+    {
+     "w": "between",
+     "f": 224
+    },
+    {
+     "w": "layer",
+     "f": 236
+    },
+    {
+     "w": "4",
+     "f": 248
+    },
+    {
+     "w": "and",
+     "f": 260
+    },
+    {
+     "w": "layer",
+     "f": 272
+    },
+    {
+     "w": "7",
+     "f": 284
+    },
+    {
+     "w": "load",
+     "f": 296
+    },
+    {
+     "w": "balancing?",
+     "f": 308
+    },
+    {
+     "w": "Layer",
+     "f": 410
+    },
+    {
+     "w": "4",
+     "f": 422
+    },
+    {
+     "w": "routes",
+     "f": 434
+    },
+    {
+     "w": "connections",
+     "f": 446
+    },
+    {
+     "w": "by",
+     "f": 458
+    },
+    {
+     "w": "IP",
+     "f": 470
+    },
+    {
+     "w": "and",
+     "f": 482
+    },
+    {
+     "w": "port.",
+     "f": 494
+    },
+    {
+     "w": "Layer",
+     "f": 506
+    },
+    {
+     "w": "7",
+     "f": 518
+    },
+    {
+     "w": "reads",
+     "f": 530
+    },
+    {
+     "w": "the",
+     "f": 542
+    },
+    {
+     "w": "request",
+     "f": 554
+    },
+    {
+     "w": "and",
+     "f": 566
+    },
+    {
+     "w": "routes",
+     "f": 578
+    },
+    {
+     "w": "by",
+     "f": 590
+    },
+    {
+     "w": "content,",
+     "f": 602
+    },
+    {
+     "w": "like",
+     "f": 614
+    },
+    {
+     "w": "the",
+     "f": 626
+    },
+    {
+     "w": "path",
+     "f": 638
+    },
+    {
+     "w": "or",
+     "f": 650
+    },
+    {
+     "w": "a",
+     "f": 662
+    },
+    {
+     "w": "cookie.",
+     "f": 674
+    },
+    {
+     "w": "Question",
+     "f": 686
+    },
+    {
+     "w": "two:",
+     "f": 698
+    },
+    {
+     "w": "when",
+     "f": 710
+    },
+    {
+     "w": "would",
+     "f": 722
+    },
+    {
+     "w": "you",
+     "f": 734
+    },
+    {
+     "w": "pick",
+     "f": 746
+    },
+    {
+     "w": "least",
+     "f": 758
+    },
+    {
+     "w": "connections",
+     "f": 770
+    },
+    {
+     "w": "over",
+     "f": 782
+    },
+    {
+     "w": "round",
+     "f": 794
+    },
+    {
+     "w": "robin?",
+     "f": 806
+    },
+    {
+     "w": "When",
+     "f": 908
+    },
+    {
+     "w": "requests",
+     "f": 920
+    },
+    {
+     "w": "take",
+     "f": 932
+    },
+    {
+     "w": "very",
+     "f": 944
+    },
+    {
+     "w": "different",
+     "f": 956
+    },
+    {
+     "w": "amounts",
+     "f": 968
+    },
+    {
+     "w": "of",
+     "f": 980
+    },
+    {
+     "w": "time,",
+     "f": 992
+    },
+    {
+     "w": "or",
+     "f": 1004
+    },
+    {
+     "w": "connections",
+     "f": 1016
+    },
+    {
+     "w": "stay",
+     "f": 1028
+    },
+    {
+     "w": "open,",
+     "f": 1040
+    },
+    {
+     "w": "like",
+     "f": 1052
+    },
+    {
+     "w": "WebSockets.",
+     "f": 1064
+    },
+    {
+     "w": "Question",
+     "f": 1076
+    },
+    {
+     "w": "three:",
+     "f": 1088
+    },
+    {
+     "w": "how",
+     "f": 1100
+    },
+    {
+     "w": "do",
+     "f": 1112
+    },
+    {
+     "w": "you",
+     "f": 1124
+    },
+    {
+     "w": "stop",
+     "f": 1136
+    },
+    {
+     "w": "the",
+     "f": 1148
+    },
+    {
+     "w": "load",
+     "f": 1160
+    },
+    {
+     "w": "balancer",
+     "f": 1172
+    },
+    {
+     "w": "from",
+     "f": 1184
+    },
+    {
+     "w": "being",
+     "f": 1196
+    },
+    {
+     "w": "a",
+     "f": 1208
+    },
+    {
+     "w": "single",
+     "f": 1220
+    },
+    {
+     "w": "point",
+     "f": 1232
+    },
+    {
+     "w": "of",
+     "f": 1244
+    },
+    {
+     "w": "failure?",
+     "f": 1256
+    },
+    {
+     "w": "Run",
+     "f": 1358
+    },
+    {
+     "w": "it",
+     "f": 1370
+    },
+    {
+     "w": "redundantly:",
+     "f": 1382
+    },
+    {
+     "w": "an",
+     "f": 1394
+    },
+    {
+     "w": "active-passive",
+     "f": 1406
+    },
+    {
+     "w": "pair",
+     "f": 1418
+    },
+    {
+     "w": "with",
+     "f": 1430
+    },
+    {
+     "w": "failover,",
+     "f": 1442
+    },
+    {
+     "w": "or",
+     "f": 1454
+    },
+    {
+     "w": "several",
+     "f": 1466
+    },
+    {
+     "w": "behind",
+     "f": 1478
+    },
+    {
+     "w": "DNS.",
+     "f": 1490
+    }
+   ],
+   "vo": null
+  },
+  "S14": {
+   "id": "S14",
+   "title": "Recap",
+   "start": 10948,
+   "frames": 668,
+   "lead": 50,
+   "tail": 30,
+   "beats": {
+    "B1": 50,
+    "B2": 74,
+    "B3": 206,
+    "B4": 302,
+    "B5": 374,
+    "B6": 446,
+    "B7": 542
+   },
+   "words": [
+    {
+     "w": "Quick",
+     "f": 50
+    },
+    {
+     "w": "recap.",
+     "f": 62
+    },
+    {
+     "w": "One",
+     "f": 74
+    },
+    {
+     "w": "server",
+     "f": 86
+    },
+    {
+     "w": "is",
+     "f": 98
+    },
+    {
+     "w": "a",
+     "f": 110
+    },
+    {
+     "w": "bottleneck",
+     "f": 122
+    },
+    {
+     "w": "and",
+     "f": 134
+    },
+    {
+     "w": "a",
+     "f": 146
+    },
+    {
+     "w": "single",
+     "f": 158
+    },
+    {
+     "w": "point",
+     "f": 170
+    },
+    {
+     "w": "of",
+     "f": 182
+    },
+    {
+     "w": "failure.",
+     "f": 194
+    },
+    {
+     "w": "A",
+     "f": 206
+    },
+    {
+     "w": "load",
+     "f": 218
+    },
+    {
+     "w": "balancer",
+     "f": 230
+    },
+    {
+     "w": "spreads",
+     "f": 242
+    },
+    {
+     "w": "requests",
+     "f": 254
+    },
+    {
+     "w": "across",
+     "f": 266
+    },
+    {
+     "w": "many",
+     "f": 278
+    },
+    {
+     "w": "servers.",
+     "f": 290
+    },
+    {
+     "w": "Algorithms",
+     "f": 302
+    },
+    {
+     "w": "decide",
+     "f": 314
+    },
+    {
+     "w": "where",
+     "f": 326
+    },
+    {
+     "w": "each",
+     "f": 338
+    },
+    {
+     "w": "request",
+     "f": 350
+    },
+    {
+     "w": "goes.",
+     "f": 362
+    },
+    {
+     "w": "Health",
+     "f": 374
+    },
+    {
+     "w": "checks",
+     "f": 386
+    },
+    {
+     "w": "route",
+     "f": 398
+    },
+    {
+     "w": "around",
+     "f": 410
+    },
+    {
+     "w": "dead",
+     "f": 422
+    },
+    {
+     "w": "servers.",
+     "f": 434
+    },
+    {
+     "w": "Layer",
+     "f": 446
+    },
+    {
+     "w": "4",
+     "f": 458
+    },
+    {
+     "w": "is",
+     "f": 470
+    },
+    {
+     "w": "fast;",
+     "f": 482
+    },
+    {
+     "w": "layer",
+     "f": 494
+    },
+    {
+     "w": "7",
+     "f": 506
+    },
+    {
+     "w": "is",
+     "f": 518
+    },
+    {
+     "w": "smart.",
+     "f": 530
+    },
+    {
+     "w": "And",
+     "f": 542
+    },
+    {
+     "w": "the",
+     "f": 554
+    },
+    {
+     "w": "load",
+     "f": 566
+    },
+    {
+     "w": "balancer",
+     "f": 578
+    },
+    {
+     "w": "needs",
+     "f": 590
+    },
+    {
+     "w": "a",
+     "f": 602
+    },
+    {
+     "w": "backup",
+     "f": 614
+    },
+    {
+     "w": "too.",
+     "f": 626
+    }
+   ],
+   "vo": null
+  },
+  "S15": {
+   "id": "S15",
+   "title": "Next episode",
+   "start": 11616,
+   "frames": 327,
+   "lead": 15,
+   "tail": 60,
+   "beats": {
+    "B1": 15,
+    "B2": 135
+   },
+   "words": [
+    {
+     "w": "Remember",
+     "f": 15
+    },
+    {
+     "w": "how",
+     "f": 27
+    },
+    {
+     "w": "IP",
+     "f": 39
+    },
+    {
+     "w": "hash",
+     "f": 51
+    },
+    {
+     "w": "breaks",
+     "f": 63
+    },
+    {
+     "w": "when",
+     "f": 75
+    },
+    {
+     "w": "servers",
+     "f": 87
+    },
+    {
+     "w": "come",
+     "f": 99
+    },
+    {
+     "w": "and",
+     "f": 111
+    },
+    {
+     "w": "go?",
+     "f": 123
+    },
+    {
+     "w": "Next",
+     "f": 135
+    },
+    {
+     "w": "time,",
+     "f": 147
+    },
+    {
+     "w": "we",
+     "f": 159
+    },
+    {
+     "w": "fix",
+     "f": 171
+    },
+    {
+     "w": "that",
+     "f": 183
+    },
+    {
+     "w": "with",
+     "f": 195
+    },
+    {
+     "w": "consistent",
+     "f": 207
+    },
+    {
+     "w": "hashing.",
+     "f": 219
+    },
+    {
+     "w": "See",
+     "f": 231
+    },
+    {
+     "w": "you",
+     "f": 243
+    },
+    {
+     "w": "there.",
+     "f": 255
+    }
+   ],
+   "vo": null
+  }
+ },
+ "totalFrames": 11943
+}

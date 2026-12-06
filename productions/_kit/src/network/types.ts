@@ -1,0 +1,131 @@
+// NetworkGraph — shared types for the pure simulation (simulate.ts) and the renderer (NetworkGraph.tsx).
+// The renderer never decides anything: every visual state is read from a Schedule.
+
+export type NodeKind = 'client' | 'loadBalancer' | 'server' | 'database' | 'cache';
+
+export type SimNode = {
+  id: string;
+  kind: NodeKind;
+  label: string;
+  /** weightedRoundRobin weight (servers). Default 1. */
+  weight?: number;
+  /** Client IP (ipHash). */
+  ip?: string;
+};
+
+export type Algorithm = 'roundRobin' | 'weightedRoundRobin' | 'leastConnections' | 'ipHash';
+
+export type SimRequest = {
+  id: string;
+  clientId: string;
+  startFrame: number;
+  /** Service time at the server (frames). Default timing.defaultServiceFrames. */
+  serviceFrames?: number;
+  /** Optional on-screen tag (e.g. "report"). Pure label, no behaviour. */
+  tag?: string;
+};
+
+/**
+ * State events (an open union — later tasks add e.g. 'removeFromPool' for (b), 'lbFail' for (c)).
+ * crash / recover: the server process actually dies / comes back (what health checks observe).
+ * slow: service time × factor for requests ARRIVING at or after `frame` (factor 1 resets).
+ */
+export type StateEvent =
+  | { frame: number; nodeId: string; type: 'crash' }
+  | { frame: number; nodeId: string; type: 'recover' }
+  | { frame: number; nodeId: string; type: 'slow'; factor: number };
+
+export type HealthCheckConfig = {
+  /** First check round (frame the LB sends to every server). */
+  start: number;
+  every: number;
+  /** Round trip; the result (reply or timeout) is known at sent + rtt. */
+  rtt: number;
+  unhealthyAfter: number;
+  healthyAfter: number;
+  /** Checks are sent while sent < until (usually the scene length). */
+  until: number;
+};
+
+export type SimTiming = {
+  /** client→LB and LB→server, each (storyboard: 18f). Decision at LB arrival. */
+  hopFrames: number;
+  defaultServiceFrames: number;
+};
+
+export type SimInput = {
+  nodes: SimNode[];
+  algorithm: Algorithm;
+  requests: SimRequest[];
+  stateEvents?: StateEvent[];
+  healthChecks?: HealthCheckConfig;
+  timing?: Partial<SimTiming>;
+  /** Defaults to the first node of kind loadBalancer. */
+  lbId?: string;
+};
+
+export type FailReason = 'noHealthyServer' | 'serverDown' | 'serverCrashed';
+
+export type RequestOutcome = {
+  id: string;
+  clientId: string;
+  tag?: string;
+  start: number;
+  /** LB arrival = decision frame (start + hop). */
+  decision: number;
+  /** Chosen server id, or null if the LB had no eligible server. */
+  server: string | null;
+  /** Server arrival = landing frame = pulse = counter change (start + 2 × hop). */
+  arrival: number;
+  serviceFrames: number;
+  /** Frame the server finishes (arrival + service) — or the failure frame. */
+  end: number;
+  failed: boolean;
+  failedAt?: number;
+  failReason?: FailReason;
+  /** LB-side active connections per server (server order) at the decision frame. */
+  activeAtDecision: number[];
+  /** roundRobin: index of the server the pointer points at AFTER this decision (next candidate). */
+  pointerAfter?: number;
+};
+
+export type HopKind = 'toLb' | 'toServer' | 'check' | 'checkReply';
+
+export type Hop = {
+  kind: HopKind;
+  /** request id, or `check:<server>@<sent>` for health checks */
+  ref: string;
+  from: string;
+  to: string;
+  start: number;
+  /** landing frame */
+  end: number;
+};
+
+export type HealthCheckRecord = {
+  server: string;
+  sent: number;
+  resultAt: number;
+  ok: boolean;
+  /** LB view of the server after this result. */
+  lbStateAfter: 'up' | 'down';
+  /** index of the check round (0 = first round) */
+  round: number;
+};
+
+export type HealthChange = { server: string; frame: number; state: 'up' | 'down' };
+
+export type Schedule = {
+  algorithm: Algorithm;
+  timing: SimTiming;
+  lbId: string;
+  servers: string[];
+  clients: string[];
+  nodes: SimNode[];
+  requests: RequestOutcome[];
+  hops: Hop[];
+  healthChecks: HealthCheckRecord[];
+  healthChanges: HealthChange[];
+  healthConfig?: HealthCheckConfig;
+  stateEvents: StateEvent[];
+};

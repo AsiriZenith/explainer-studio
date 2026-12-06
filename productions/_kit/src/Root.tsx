@@ -1,0 +1,21 @@
+import React from 'react';
+import { Composition } from 'remotion';
+import { loadSeriesFonts } from './theme/fonts';
+import {
+  DEV_HC_FRAMES, DEV_LC_FRAMES, DEV_RR_FRAMES, DEV_S04_FRAMES, DEV_S08_FRAMES,
+  DevEp01S04, DevEp01S08, DevHealthCheck, DevLeastConnections, DevRoundRobin,
+} from './dev/compositions';
+
+loadSeriesFonts();
+
+const V = { fps: 30, width: 1920, height: 1080 } as const;
+
+export const Root: React.FC = () => (
+  <>
+    <Composition id="Dev-RoundRobin" component={DevRoundRobin} durationInFrames={DEV_RR_FRAMES} {...V} />
+    <Composition id="Dev-LeastConnections" component={DevLeastConnections} durationInFrames={DEV_LC_FRAMES} {...V} />
+    <Composition id="Dev-HealthCheck" component={DevHealthCheck} durationInFrames={DEV_HC_FRAMES} {...V} />
+    <Composition id="Dev-EP01-S08" component={DevEp01S08} durationInFrames={DEV_S08_FRAMES} {...V} />
+    <Composition id="Dev-EP01-S04" component={DevEp01S04} durationInFrames={DEV_S04_FRAMES} {...V} />
+  </>
+);
