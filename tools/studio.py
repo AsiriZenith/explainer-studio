@@ -4,14 +4,31 @@
   python tools/studio.py new <epNN-slug>
   python tools/studio.py intake <episode> [--allow-missing-audio]
   python tools/studio.py align  <episode> [--allow-missing-audio] [--model small.en] [--scenes S04,S08]
+  python tools/studio.py build  <episode> [--draft] [--scenes S02,S04,S08]     (TASK-008: specs + alignment -> build/scenes.json)
 
 <episode> is an episode id inside the episodes folder (env EXPLAINER_EPISODES_DIR, default ../explainer-episodes)
 or a path to an episode folder. Contract: docs/HANDOVER.md. Deterministic and re-runnable; the only network use is the
 one-time Whisper model download (align).
 """
-import argparse, difflib, hashlib, json, os, re, shutil, subprocess, sys, wave
+import argparse, atexit, difflib, hashlib, json, os, re, shutil, subprocess, sys, tempfile, wave
 
 sys.stdout.reconfigure(encoding="utf-8")
+
+# Engine rule (REPORT-007-feedback): TEMP/TMP live on the repo's drive, never C: (cleaned when the tool exits).
+_REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+_TMP = os.path.join(_REPO, ".cache", "tmp")
+os.makedirs(_TMP, exist_ok=True)
+os.environ["TEMP"] = os.environ["TMP"] = os.environ["TMPDIR"] = _TMP
+tempfile.tempdir = _TMP
+
+
+def _clean_tmp():
+    for e in os.listdir(_TMP):
+        p = os.path.join(_TMP, e)
+        shutil.rmtree(p, ignore_errors=True) if os.path.isdir(p) else (os.path.exists(p) and os.remove(p))
+
+
+atexit.register(_clean_tmp)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 from episodes_dir import episode_dir, episodes_root  # noqa: E402
 
@@ -598,6 +615,85 @@ def alignment_md(doc):
     return "\n".join(L)
 
 
+# ---------------------------------------------------------------- build (TASK-008)
+class _SpecLoader(yaml.SafeLoader):
+    """YAML 1.1 reads bare on/off/yes/no as booleans; scene specs use them as words (captions: on). Only true/false are bools."""
+
+
+_SpecLoader.yaml_implicit_resolvers = {
+    k: [(tag, rx) for tag, rx in v if tag != "tag:yaml.org,2002:bool"] for k, v in yaml.SafeLoader.yaml_implicit_resolvers.items()
+}
+_SpecLoader.add_implicit_resolver("tag:yaml.org,2002:bool", re.compile(r"^(?:true|false)$"), list("tf"))
+SCENE_BLOCK = re.compile(r"^```scene[ \t]*\n(.*?)^```[ \t]*$", re.S | re.M)
+
+
+def load_specs(ed, errors):
+    """storyboard/SNN-*.md -> {SNN: parsed ```scene block}. Exactly one block per file."""
+    out, sdir = {}, os.path.join(ed, "storyboard")
+    if not os.path.isdir(sdir):
+        return out
+    for f in sorted(os.listdir(sdir)):
+        m = re.match(r"^(S\d{2})(?:-.*)?\.md$", f)
+        if not m:
+            continue
+        txt = open(os.path.join(sdir, f), encoding="utf-8").read().replace("\r\n", "\n")
+        blocks = SCENE_BLOCK.findall(txt)
+        if not blocks:
+            continue
+        if len(blocks) > 1:
+            errors.append(f"storyboard/{f}: {len(blocks)} scene blocks (need exactly one)")
+            continue
+        try:
+            out[m.group(1)] = yaml.load(blocks[0], Loader=_SpecLoader)
+        except yaml.YAMLError as e:
+            errors.append(f"storyboard/{f}: scene block is not valid YAML: {e}")
+    return out
+
+
+def cmd_build(a):
+    ed = episode_dir(a.episode)
+    ep, scenes, errors, warns = load_episode(ed)
+    if errors:
+        raise SystemExit("episode/script errors (run `intake`):\n  " + "\n  ".join(errors))
+    if not a.draft and not os.path.isfile(os.path.join(ed, "storyboard", "APPROVED")):
+        raise SystemExit("storyboard/APPROVED is missing: the user approves the storyboard (creates that file) before a build.\n"
+                         "For a working build of unapproved specs pass --draft.")
+    specs = load_specs(ed, errors)
+    if errors:
+        raise SystemExit("\n".join(errors))
+    ap_path = os.path.join(ed, "build", "alignment.json")
+    alignment = json.load(open(ap_path, encoding="utf-8")) if os.path.isfile(ap_path) else None
+    chapters = []
+    for c in ep.get("chapters") or []:
+        chapters.append({"no": c["no"] if "no" in c else c[False], "title": c.get("title", "")})
+    ep_in = {"id": ep.get("id"), "title": ep.get("title"), "series": ep.get("series"), "fps": ep.get("fps", 30),
+             "size": ep.get("size") or {"width": 1920, "height": 1080}, "chapters": chapters}
+    if ep.get("bgm"):
+        ep_in["bgm"] = ep["bgm"]
+    want = [x.strip() for x in a.scenes.split(",")] if a.scenes else None
+    payload = {"episode": ep_in,
+               "script": [{"id": s["id"], "title": s["title"], "chapter": int(s["chapter"]) if s["chapter"] is not None else None,
+                           "audioNone": s["audio_none"], "words": s["words"]} for s in scenes],
+               "specs": specs, "alignment": alignment, "options": {"draft": a.draft, **({"scenes": want} if want else {})}}
+    tmp = os.path.join(_TMP, "build-input.json")
+    write_json(tmp, payload)
+    r = subprocess.run(["node", os.path.join(HERE, "studio", "build.mjs"), tmp, os.path.join(ed, "build")],
+                       capture_output=True, text=True, encoding="utf-8", cwd=os.path.join(HERE, ".."))
+    try:
+        res = json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        raise SystemExit(f"build crashed:\n{r.stdout}\n{r.stderr}")
+    for w in res.get("warnings", []):
+        print(f"warning: {w}")
+    if not res["ok"]:
+        print(f"BUILD FAILED ({len(res['errors'])} error(s)):")
+        for e in res["errors"]:
+            print(f"  - {e}")
+        sys.exit(1)
+    print(f"built {'slice ' + ','.join(want) if want else 'episode'}: {res['totalFrames']} frames{' (draft)' if a.draft else ''}")
+    print("wrote build/scenes.json, build/timeline.md")
+
+
 # ---------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser(description="Explainer episode tooling")
@@ -618,6 +714,11 @@ def main():
     p.add_argument("--model-dir", default=os.environ.get("STUDIO_MODEL_DIR") or os.path.join(HERE, "..", ".cache", "whisper"),
                    help="where Whisper models are cached (default <repo>/.cache/whisper, git-ignored)")
     p.set_defaults(fn=cmd_align)
+    p = sub.add_parser("build", help="scene specs + alignment -> build/scenes.json + timeline.md (needs storyboard/APPROVED unless --draft)")
+    p.add_argument("episode")
+    p.add_argument("--draft", action="store_true", help="build without storyboard/APPROVED")
+    p.add_argument("--scenes", help="build only these scenes, in this order (a slice), e.g. S02,S04,S08")
+    p.set_defaults(fn=cmd_build)
     a = ap.parse_args()
     a.fn(a)
 

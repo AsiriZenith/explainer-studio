@@ -48,45 +48,5 @@ const expand = (c: SfxCue, ctx: { demoteAt?: number; schedule?: Schedule }): Sfx
   return [{ frame: c.at, sound: c.sound, volume: c.vol, rate: 1 }];
 };
 
-// ── BGM bed with ducking (idea ported from technical-story-engine src/shared/audio/music-ducking.ts) ──────────────
-// Levels are Remotion volume multipliers on the file (g-eazy-nba-type.mp3 measures −16.4 LUFS integrated):
-// rest 0.33 ≈ −26 LUFS, ducked 0.15 ≈ −33 LUFS under VO (VO measures ≈ −21.7 LUFS integrated, peaks −4…−5 dBFS).
-export type DuckingConfig = {
-  restVolume: number; duckedVolume: number; attackFrames: number; releaseFrames: number; fadeInFrames: number; fadeOutFrames: number;
-};
-export const BED: DuckingConfig = { restVolume: 0.33, duckedVolume: 0.15, attackFrames: 9, releaseFrames: 24, fadeInFrames: 60, fadeOutFrames: 90 };
-
-export type NarrationSpan = { startFrame: number; endFrame: number };
-type Keyframes = { inputRange: number[]; outputRange: number[] };
-
-export const buildDuckingKeyframes = (spans: readonly NarrationSpan[], cfg: DuckingConfig = BED): Keyframes => {
-  const inputRange: number[] = [];
-  const outputRange: number[] = [];
-  const push = (f: number, v: number) => { inputRange.push(f); outputRange.push(v); };
-  const last = () => inputRange[inputRange.length - 1] ?? -Infinity;
-  spans.forEach((s, i) => {
-    const attackStart = s.startFrame - cfg.attackFrames;
-    if (attackStart > last()) push(attackStart, cfg.restVolume);
-    push(Math.max(s.startFrame, last() + 1), cfg.duckedVolume);
-    push(Math.max(s.endFrame, last() + 1), cfg.duckedVolume);
-    const nextAttack = spans[i + 1] ? spans[i + 1].startFrame - cfg.attackFrames : Infinity;
-    const releaseEnd = s.endFrame + cfg.releaseFrames;
-    if (releaseEnd < nextAttack) push(releaseEnd, cfg.restVolume);
-  });
-  return { inputRange, outputRange };
-};
-
-/** BGM volume at an absolute episode/slice frame: ducking envelope × overall fade in/out. Pure. */
-export const bedVolume = (frame: number, total: number, kf: Keyframes, cfg: DuckingConfig = BED): number => {
-  const clampTo = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
-  const lerp = (x: number, xs: number[], ys: number[]) => {
-    if (xs.length === 0) return cfg.restVolume;
-    if (x <= xs[0]) return ys[0];
-    for (let i = 1; i < xs.length; i++) if (x <= xs[i]) return ys[i - 1] + ((ys[i] - ys[i - 1]) * (x - xs[i - 1])) / (xs[i] - xs[i - 1]);
-    return ys[ys.length - 1];
-  };
-  const duck = lerp(frame, kf.inputRange, kf.outputRange);
-  const fin = clampTo(frame / cfg.fadeInFrames, 0, 1);
-  const fout = clampTo((total - frame) / cfg.fadeOutFrames, 0, 1);
-  return duck * Math.min(fin, fout);
-};
+// BGM bed + ducking live in ./ducking (pure, unit-tested); re-exported here so existing imports keep working.
+export { BED, BED_V2, bedVolume, buildDuckingKeyframes, mergeVoSpans, VO_HOLD_GAP, DUCK_PREROLL, type DuckingConfig, type NarrationSpan } from './ducking';

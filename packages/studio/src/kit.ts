@@ -18,3 +18,7 @@ export { GraphCamera, cameraStateAt, MAX_ZOOM, type CameraKey, type GraphCameraP
 export { chapterHue, CHAPTER_HUES, SERIES_HUE } from '../../kit/src/theme/tokens';
 export type { EpisodeScenarios, SceneScenario } from '../../kit/src/scenario/scenarios-json';
 export type { CueOptions } from '../../kit/src/captions/cues';
+export { GrowIn } from '../../kit/src/chapter/GrowIn';
+export { CUSTOM_COMPONENTS, type CustomSceneProps } from '../../kit/src/custom/registry';
+export { BED, BED_V2, buildDuckingKeyframes, bedVolume, mergeVoSpans, type NarrationSpan as VoSpan } from '../../kit/src/audio/ducking';
+export type { ScenesJson, BuiltScene, BuiltGraph } from '../../kit/src/spec/build';

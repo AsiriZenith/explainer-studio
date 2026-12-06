@@ -17,27 +17,14 @@ import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { EASE, mix, ramp } from '../fixtures/Polish';
 import { nodeMap, nodeRectAt, type GraphNode } from '../network/graph';
 import { NetworkGraph, type NetworkGraphProps } from '../network/NetworkGraph';
+import { DEFAULT_CAMERA_FRAMES, DEFAULT_DIM, MAX_ZOOM, validateCameraKeys, type CameraKey } from './keys';
 
-export const MAX_ZOOM = 1.35;
-export const DEFAULT_CAMERA_FRAMES = 26;
-export const DEFAULT_DIM = 0.35;
+export { MAX_ZOOM, DEFAULT_CAMERA_FRAMES, DEFAULT_DIM, validateCameraKeys, type CameraKey };
+
 /** lowest on-screen y any graph node may reach while the camera is zoomed (captions start at 880) */
 export const SAFE_BOTTOM = 860;
 const W = 1920;
 const H = 1080;
-
-export type CameraKey = {
-  /** frame the move STARTS (scene-relative) */
-  at: number;
-  /** node ids to frame, or 'all' for the full graph */
-  focus: string[] | 'all';
-  /** 1 = full frame. ≤ 1.35. Ignored (= 1) for 'all'. */
-  zoom?: number;
-  /** opacity of non-focused nodes / edges / requests while focused (default 0.35). 'all' always restores 1. */
-  dimOthers?: number;
-  /** move length in frames (default 26, min 12) */
-  dur?: number;
-};
 
 export type CameraState = { cx: number; cy: number; zoom: number; dim: Record<string, number> };
 
@@ -45,14 +32,6 @@ const clampCentre = (cx: number, cy: number, z: number) => ({
   cx: Math.min(W - W / 2 / z, Math.max(W / 2 / z, cx)),
   cy: Math.min(H - H / 2 / z, Math.max(H / 2 / z, cy)),
 });
-
-export const validateCameraKeys = (keys: CameraKey[]) => {
-  keys.forEach((k, i) => {
-    if ((k.zoom ?? 1) > MAX_ZOOM) throw new Error(`camera key ${i}: zoom ${k.zoom} > ${MAX_ZOOM}`);
-    if ((k.dur ?? DEFAULT_CAMERA_FRAMES) < 12) throw new Error(`camera key ${i}: dur ${k.dur} < 12f (eases only, no snaps)`);
-    if (i > 0 && k.at <= keys[i - 1].at) throw new Error(`camera keys must be strictly increasing in time (key ${i})`);
-  });
-};
 
 /** Camera framing + per-node dim level at frame f. Pure: unit-tested. */
 export const cameraStateAt = (keys: CameraKey[], nodes: GraphNode[], f: number): CameraState => {

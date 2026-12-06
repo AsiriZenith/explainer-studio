@@ -8,6 +8,9 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { REPO } from '../lib/episodes-dir.mjs';
 import { stage } from './stage.mjs';
+import { cleanRepoTmp, useRepoTmp } from '../lib/tmp.mjs';
+
+useRepoTmp(); // TEMP/TMP on the repo's drive (REPORT-007-feedback); children inherit it
 
 const [episode, ...args] = process.argv.slice(2);
 if (!episode || !args.length) {
@@ -21,4 +24,5 @@ const r = spawnSync('npx', ['remotion', ...args, `--public-dir=${pub}`], {
   shell: true,
   env: { ...process.env, EPISODE: episode },
 });
+cleanRepoTmp();
 process.exit(r.status ?? 1);

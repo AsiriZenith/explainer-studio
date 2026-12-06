@@ -16,12 +16,13 @@ explainer-studio/                       (git: engine only)
 │   ├── README.md                       # this file
 │   ├── WORKFLOW.md                     # our explainer pipeline (overrides SKILL.md process)
 │   ├── HANDOVER.md                     # YOUR guide: what you write/provide per episode, commands
+│   ├── STORYBOARD-PLAYBOOK.md          # how Claude proposes a storyboard (spec, anchors, rules, gate) — TASK-008
 │   ├── tasks/                          # TASK-XXX.md — one executable spec per step
 │   └── reports/                        # REPORT-XXX.md — Claude Code's output per task (+ -feedback.md decisions)
 ├── packages/
 │   ├── kit/                            # shared components: theme, fonts, timing, NetworkGraph …; tests + test/fixtures
-│   └── studio/                         # ONE Remotion project; EPISODE=<id>; src/legacy/ep01 = hand-coded EP01 slice
-├── tools/                              # studio.py (new / intake / align) · templates/ · lib/ (episodes-dir resolver) · studio/ (stage, run, render-slice) · legacy-ep01/ (EP01 pipeline code)
+│   └── studio/                         # ONE Remotion project; EPISODE=<id>; SceneRenderer reads build/scenes.json; src/legacy/ep01 = v2 slice (delete after v3 approval)
+├── tools/                              # studio.py (new / intake / align / build) · templates/ · lib/ (episodes-dir resolver) · studio/ (stage, run, render-slice) · legacy-ep01/ (EP01 pipeline code)
 └── trials/                             # one-off experiments (e.g. glow-orb-ambient)
 
 D:\my-works\video-lab\explainer-episodes\   (NOT git; env EXPLAINER_EPISODES_DIR; default ../explainer-episodes)
@@ -30,7 +31,7 @@ D:\my-works\video-lab\explainer-episodes\   (NOT git; env EXPLAINER_EPISODES_DIR
     ├── BRIEF.md                        # human-written: topic, audience, goals, outline
     ├── script/                         # per-scene script files (TASK-007)
     ├── audio/                          # S04.wav, S08.wav (+ source/ originals)
-    ├── storyboard/                     # README index + one file per scene + decisions.md (legacy format for now)
+    ├── storyboard/                     # README index + one file per scene (notes + ```scene spec) + decisions.md; APPROVED = the gate
     ├── legacy/                         # script.md, narration.txt, frags.md, vo.json, timing/sim/scenarios json + .out
     ├── build/                          # generated: public/ (staged fonts, audio), scenarios.json, bundle
     └── renders/                        # scenes/, qa/, final/, slice renders
@@ -61,13 +62,13 @@ next task. One task per session is fine — everything needed is in the files, n
 | TASK-004B | Slice polish: graph camera focus, chapter tint, 40px label, BGM + SFX | slice v2, REPORT-004B | You compare v1 vs v2 | **done** (awaiting your comparison) |
 | TASK-004A | NetworkGraph extensions (a) direct/queue/503, (b) IP-hash pool change, (c) LB failover | — | — | **moved into "EP01 complete"** (task file archived to `docs/tasks/archive/`) |
 | TASK-006 | Restructure: engine in git, episodes in `../explainer-episodes` (not git), single studio project | REPORT-006 | You approve | **done** (committed `7f35480`) |
-| TASK-007 | Handover contract (`docs/HANDOVER.md`), `studio new/intake/align` (forced alignment) | REPORT-007 | You approve | **done** (awaiting your approval) |
-| TASK-008 | Scene spec + SceneRenderer + storyboard playbook; EP01 slice as specs (v3) | REPORT-008 | You compare v3 vs v2 | todo |
+| TASK-007 | Handover contract (`docs/HANDOVER.md`), `studio new/intake/align` (forced alignment) | REPORT-007 | You approve | **done** (approved; committed `41c8cc8`) |
+| TASK-008 | Scene spec + SceneRenderer + storyboard playbook; EP01 slice as specs (v3) | REPORT-008 | You compare v3 vs v2 (visuals + BGM by ear) | **done** (awaiting your comparison) |
 | TASK-009 | Chunked render + cache, audio master −14 LUFS, calm BGM, YouTube exports | REPORT-009 | You approve | todo |
 | EP01 complete | Remaining 12 scenes via specs + NetworkGraph extensions + needed kit items (task written after 009) | — | — | planned |
 | EP02 | First 10–12 min episode via the handover workflow | — | — | planned |
 
-Decisions that override older docs: `reports/REPORT-001-feedback.md`, `reports/REPORT-002-feedback.md`, `reports/REPORT-002A-feedback.md`, `reports/REPORT-002B-feedback.md`, `reports/REPORT-003-feedback.md`, `reports/REPORT-004-feedback.md`, `reports/REPORT-004B-feedback.md`.
+Decisions that override older docs: `reports/REPORT-001-feedback.md`, `reports/REPORT-002-feedback.md`, `reports/REPORT-002A-feedback.md`, `reports/REPORT-002B-feedback.md`, `reports/REPORT-003-feedback.md`, `reports/REPORT-004-feedback.md`, `reports/REPORT-004B-feedback.md`, `reports/REPORT-007-feedback.md`.
 
 ## Repo
 

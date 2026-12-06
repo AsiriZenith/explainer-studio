@@ -21,8 +21,9 @@ import { EASE, FONT, SpeedBlur, bezier, mix, ramp } from '../fixtures/Polish';
 import { TextReveal, rgbOf } from '../fixtures/Look';
 import { COLORS, LAYOUT, TYPE_ROLES } from '../theme/tokens';
 
-export const DEMOTE_FRAMES = 26;
-export const CHAPTER_CONTENT_DELAY = 12; // content grows from demote + 12 (card: zero-gap hand-over)
+import { CHAPTER_CONTENT_DELAY, DEMOTE_FRAMES, chapterDemoteAt, chapterRevealFrames } from './timing';
+
+export { CHAPTER_CONTENT_DELAY, DEMOTE_FRAMES, chapterDemoteAt, chapterRevealFrames };
 const DEMOTE_EASE = bezier(0.6, 0, 0.18, 1);
 const HERO = 180;
 const LABEL = TYPE_ROLES.sectionLabel.size; // 36
@@ -38,9 +39,6 @@ const mixHex = (a: string, b: string, t: number) => {
   return `rgb(${A.map((x, i) => Math.round(mix(x, B[i], t))).join(',')})`;
 };
 
-/** Chars of the hero reveal → frames until the last char has risen (TextReveal rise, each 16, gap 1.6). */
-export const chapterRevealFrames = (title: string) => Math.ceil(16 + 1.6 * (title.length - 1));
-
 export type ChapterTitleProps = {
   no: string;
   title: string;
@@ -53,8 +51,6 @@ export type ChapterTitleProps = {
   sub?: string;
   subAt?: number;
 };
-
-export const chapterDemoteAt = (title: string, reveal = 0) => reveal + chapterRevealFrames(title) + 20;
 
 export const ChapterTitle: React.FC<ChapterTitleProps> = ({ no, title, reveal = 0, demote, settled = false, sub, subAt = 0 }) => {
   const frame = useCurrentFrame();

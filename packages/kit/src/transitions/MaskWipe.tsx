@@ -17,10 +17,9 @@ import { EASE, mix, ramp, softShadow } from '../fixtures/Polish';
 import { alpha } from '../fixtures/Look';
 import { COLORS } from '../theme/tokens';
 
-export const MASK_WIPE_LIFT = 12;
-export const MASK_WIPE_GROW = 40;
-/** frames from `start` until the window fills the frame */
-export const MASK_WIPE_FRAMES = MASK_WIPE_LIFT + MASK_WIPE_GROW;
+import { MASK_WIPE_FRAMES, MASK_WIPE_GROW, MASK_WIPE_LIFT } from './timing';
+
+export { MASK_WIPE_FRAMES, MASK_WIPE_GROW, MASK_WIPE_LIFT };
 
 export type WipeRect = { x: number; y: number; w: number; h: number; r: number };
 

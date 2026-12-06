@@ -9,6 +9,9 @@
   files that the new pipeline replaces (timing*/sim*/scenarios JSON + .out, vo.json) — list them in the report.
 - Remove any leftover per-episode Remotion project folders / node_modules no longer used (e.g. old
   `productions/` remnants). Report freed space.
+- **Per-scene APPROVED gate** (REPORT-008-feedback Q3): `storyboard/APPROVED` lists scene ids (or `all`); `build`
+  without `--draft` only accepts listed scenes. Update HANDOVER/PLAYBOOK. Create EP01's file with `S02 S04 S08`.
+- Delete `<ep>/renders/stems/` measurement WAVs after the report is written.
 - Keep the kit tests' fixtures (packages/kit/test/fixtures) — they are the oracle.
 
 ## 1. `studio render <ep> [--scenes S03,S07] [--draft]`

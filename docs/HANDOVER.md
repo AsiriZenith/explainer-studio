@@ -67,6 +67,7 @@ Silent scene (e.g. the intro card): put `audio: none` in the front matter and le
 python tools/studio.py new ep02-caching             # scaffold folder + templates
 python tools/studio.py intake ep02-caching          # validate script + audio, convert to build/audio/*.wav, measure
 python tools/studio.py align  ep02-caching          # forced alignment: every script word gets start/end seconds
+python tools/studio.py build  ep02-caching          # (Claude runs this) storyboard specs + alignment -> build/scenes.json + timeline.md
 ```
 
 Add `--allow-missing-audio` while only some scenes have audio. Outputs (all in `build/`): `intake.md` (read this),

@@ -1,0 +1,450 @@
+// buildEpisode — scene specs + alignment → scenes.json (TASK-008). Pure TS, no I/O (tools/studio/build.mjs does the files).
+// Every anchor is a word of the scene's narration; frames exist only in the OUTPUT. The simulation is the kit's simulate().
+import { mergeVoSpans, type NarrationSpan } from '../audio/ducking';
+import { resolveSfx, type SfxPlacement } from '../audio/sfx';
+import type { SfxCue } from '../scenario/scenarios-json';
+import { validateCameraKeys, type CameraKey } from '../camera/keys';
+import { chapterDemoteAt } from '../chapter/timing';
+import type { Badge, GraphShow } from '../network/NetworkGraph';
+import type { GraphEdge, GraphNode } from '../network/graph';
+import { simulate } from '../network/simulate';
+import type { SimInput, SimNode, SimRequest, StateEvent } from '../network/types';
+import { BASE_LAYOUT, CHAPTER_HUES, SERIES_HUE } from '../theme/tokens';
+import { MASK_WIPE_FRAMES, MASK_WIPE_HOLD_AFTER } from '../transitions/timing';
+import { normToken, parseAnchor, resolveAnchor, type AnchorCtx, type SceneWord, type SimFact } from './anchors';
+import { BASE_EDGE_PAIRS, BASE_NODES, baseNode } from './base';
+import { SceneSpecSchema, formatIssues, type GraphSpec, type SceneSpec } from './schema';
+
+export const DEFAULT_LEAD = 15;
+export const DEFAULT_TAIL = 30;
+export const INTRO_FRAMES = 170;
+export const CHAPTER_CARD_FRAMES = 120;
+export const WORDS_PER_SECOND = 2.5;
+
+// ── input / output types ──────────────────────────────────────────────────────────────────────────────────
+export type BuildInput = {
+  episode: {
+    id: string; title: string; series?: string; fps?: number; size?: { width: number; height: number };
+    chapters: Array<{ no: number | string; title: string }>;
+    bgm?: { track?: string };
+  };
+  /** every scene of the script, in play order (also the ones not being built: chapter-intro and runtime estimates) */
+  script: Array<{ id: string; title: string; chapter: number | null; audioNone: boolean; words: number }>;
+  specs: Record<string, unknown>;
+  alignment: null | { scenes: Array<{ id: string; duration: number; audio?: string; stats?: { missing?: number; extra?: number; changed?: number }; words: Array<{ w: string; start: number; end: number }> }> };
+  options: { draft: boolean; scenes?: string[] };
+};
+
+export type BuiltGraph = {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  sim: SimInput | null;
+  show: GraphShow;
+  badges: Badge[];
+  camera: CameraKey[];
+  keyText?: { text: string; wordIndex: number; start: number; x: number; y: number; align: 'left' | 'right' };
+  trace?: { node: string; start: number; pad: number };
+  sub?: { text: string; at: number };
+  settleAt: number;
+};
+
+export type BuiltScene = {
+  id: string;
+  title: string;
+  type: SceneSpec['type'];
+  chapter: { no: string; title: string; intro: boolean; demoteAt?: number } | null;
+  hue: string;
+  start: number;
+  frames: number;
+  lead: number;
+  tail: number;
+  transitionIn: 'cut' | 'crossfade';
+  transitionOut: { type: 'cut' | 'crossfade' } | { type: 'mask-wipe'; at: number; target: string };
+  vo: { file: string; durationS: number; at: number } | null;
+  captions: boolean;
+  karaoke: string[];
+  words: Array<{ w: string; f: number }>;
+  sfx: SfxPlacement[];
+  intro?: { series: string; episode: string; title: string; subtitle: string; topics: string[]; runtime: string };
+  chapterCard?: { title: string; sub?: string };
+  custom?: { component: string; props: Record<string, unknown> };
+  graph?: BuiltGraph;
+};
+
+export type ScenesJson = {
+  episode: { id: string; title: string; series: string; fps: number; width: number; height: number };
+  slice: boolean;
+  totalFrames: number;
+  bgm: { src: string };
+  /** narration spans in absolute frames, already merged across gaps < 2 s (BgmBed duck envelope input) */
+  voSpans: NarrationSpan[];
+  scenes: BuiltScene[];
+};
+
+export type BuildResult = { ok: boolean; errors: string[]; warnings: string[]; scenes?: ScenesJson; timeline?: string };
+
+type LogRow = { scene: string; label: string; anchor: string; frame: number; note?: string };
+
+const chapterKey = (n: number | string) => String(n).padStart(2, '0');
+const sceneNo = (id: string) => parseInt(id.slice(1), 10);
+export const fmtTime = (frames: number, fps = 30) => {
+  const s = frames / fps;
+  return `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+};
+const normLine = (s: string) => s.replace(/[^\w']+/g, ' ').trim().toLowerCase();
+
+// ── the build ─────────────────────────────────────────────────────────────────────────────────────────────
+export const buildEpisode = (input: BuildInput): BuildResult => {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const ep = input.episode;
+  const fps = ep.fps ?? 30;
+  const size = ep.size ?? { width: 1920, height: 1080 };
+  const chapters = new Map(ep.chapters.map((c) => [Number(c.no), c.title]));
+  const ids = input.options.scenes?.length ? input.options.scenes : input.script.map((s) => s.id);
+  const slice = !!input.options.scenes?.length;
+  const scriptById = new Map(input.script.map((s) => [s.id, s]));
+  const alignById = new Map((input.alignment?.scenes ?? []).map((s) => [s.id, s]));
+  const log: LogRow[] = [];
+
+  for (const id of ids) if (!scriptById.has(id)) errors.push(`${id}: not a scene of this episode's script`);
+  if (errors.length) return { ok: false, errors, warnings };
+
+  // first scene (in FULL script order) of each chapter = chapter-intro; the rest carry the label
+  const firstOfChapter = new Map<number, string>();
+  for (const s of input.script) if (s.chapter != null && !firstOfChapter.has(s.chapter)) firstOfChapter.set(s.chapter, s.id);
+
+  // 1. parse + validate specs
+  const specs = new Map<string, SceneSpec>();
+  for (const id of ids) {
+    const raw = input.specs[id];
+    if (raw === undefined) { errors.push(`${id}: no \`\`\`scene spec in storyboard/${id}-*.md`); continue; }
+    const r = SceneSpecSchema.safeParse(raw);
+    if (!r.success) { for (const m of formatIssues(r.error)) errors.push(`${id}: ${m}`); continue; }
+    if (r.data.id !== id) { errors.push(`${id}: spec says id ${r.data.id}`); continue; }
+    specs.set(id, r.data);
+  }
+
+  // 2. timing (alignment is the ONLY source) — length of each scene
+  type Timing = { lead: number; tail: number; frames: number; words: SceneWord[]; vo: BuiltScene['vo']; audioNone: boolean };
+  const timing = new Map<string, Timing>();
+  for (const id of ids) {
+    const spec = specs.get(id);
+    const sc = scriptById.get(id)!;
+    if (!spec) continue;
+    if (sc.audioNone) {
+      const dur = spec.duration ?? (spec.type === 'intro' ? INTRO_FRAMES : spec.type === 'chapter' ? CHAPTER_CARD_FRAMES : undefined);
+      if (dur === undefined) { errors.push(`${id}: a silent ${spec.type} scene needs \`duration:\` (frames)`); continue; }
+      timing.set(id, { lead: 0, tail: 0, frames: dur, words: [], vo: null, audioNone: true });
+      continue;
+    }
+    const al = alignById.get(id);
+    if (!al) { errors.push(`${id}: no alignment (run: studio align ${ep.id}); timing comes only from build/alignment.json`); continue; }
+    if (al.stats && ((al.stats.missing ?? 0) > 0 || (al.stats.extra ?? 0) > 0)) warnings.push(`${id}: alignment has ${al.stats.missing ?? 0} missing / ${al.stats.extra ?? 0} extra words — read build/alignment.md`);
+    const lead = spec.lead ?? DEFAULT_LEAD;
+    const tail = spec.tail ?? DEFAULT_TAIL;
+    const voFrames = Math.ceil(al.duration * fps);
+    const words: SceneWord[] = al.words.map((w) => ({ w: w.w, f: lead + Math.round(w.start * fps), fEnd: lead + Math.round(w.end * fps) }));
+    timing.set(id, { lead, tail, frames: lead + voFrames + tail, words, vo: { file: `vo/${id}.wav`, durationS: al.duration, at: lead }, audioNone: false });
+  }
+
+  // estimated total episode length (for the intro's runtime chip): real where aligned, else words ÷ 2.5 + lead + tail
+  const estFrames = input.script.reduce((n, s) => {
+    const t = timing.get(s.id);
+    if (t) return n + t.frames;
+    const al = alignById.get(s.id);
+    if (al) return n + DEFAULT_LEAD + Math.ceil(al.duration * fps) + DEFAULT_TAIL;
+    return n + (s.audioNone ? INTRO_FRAMES : DEFAULT_LEAD + Math.round((s.words / WORDS_PER_SECOND) * fps) + DEFAULT_TAIL);
+  }, 0);
+  const runtimeText = `${Math.floor(Math.round(estFrames / fps) / 60)}:${String(Math.round(estFrames / fps) % 60).padStart(2, '0')}`;
+
+  // 3. build each scene
+  const built: BuiltScene[] = [];
+  for (const id of ids) {
+    const spec = specs.get(id);
+    const tm = timing.get(id);
+    if (!spec || !tm) continue;
+    const sc = scriptById.get(id)!;
+    const errs0 = errors.length;
+    const fail = (m: string) => errors.push(m.startsWith(id) ? m : `${id}: ${m}`);
+    try {
+      const chNo = spec.chapter ?? sc.chapter ?? null;
+      if (chNo != null && !chapters.has(chNo)) fail(`chapter ${chNo} is not in episode.yaml`);
+      const chTitle = chNo != null ? chapters.get(chNo) ?? '' : '';
+      const intro = chNo != null && firstOfChapter.get(chNo) === id && spec.type !== 'intro';
+      const demoteAt = intro ? chapterDemoteAt(chTitle, 0) : undefined;
+      const hue = chNo != null ? CHAPTER_HUES[chapterKey(chNo)] ?? SERIES_HUE : SERIES_HUE;
+
+      const wipe = typeof spec.transition_out === 'object' ? spec.transition_out : null;
+      const defaultWipeAt = tm.frames - MASK_WIPE_FRAMES - MASK_WIPE_HOLD_AFTER;
+      const mk = (extra: Partial<AnchorCtx> = {}): AnchorCtx => ({
+        sceneId: id, frames: tm.frames, words: tm.words, demoteAt, transitionOutAt: wipe ? defaultWipeAt : undefined,
+        log: (label, anchor, frame, note) => log.push({ scene: id, label, anchor, frame, note }), ...extra,
+      });
+      let ctx = mk();
+      // the wipe start may itself be anchored to words
+      let wipeAt = defaultWipeAt;
+      if (wipe?.at !== undefined) { wipeAt = resolveAnchor(wipe.at, mk({ transitionOutAt: undefined }), 'transition_out.at'); ctx = mk({ transitionOutAt: wipeAt }); }
+      if (wipe && wipeAt + MASK_WIPE_FRAMES > tm.frames) fail(`mask-wipe starts at f${wipeAt} but needs ${MASK_WIPE_FRAMES}f before the scene ends (f${tm.frames})`);
+      const R = (a: Parameters<typeof resolveAnchor>[0], label: string, c: AnchorCtx = ctx) => resolveAnchor(a, c, label);
+
+      // karaoke sentences must exist in the narration (typo = silent no-op otherwise)
+      const spoken = normLine(tm.words.map((w) => w.w).join(' '));
+      for (const k of spec.karaoke) if (!spoken.includes(normLine(k))) fail(`karaoke sentence not found in the narration: "${k}"`);
+
+      let sfxCues: SfxCue[] = [];
+      let schedule: ReturnType<typeof simulate> | undefined;
+      const out: BuiltScene = {
+        id, title: sc.title, type: spec.type,
+        chapter: chNo != null ? { no: chapterKey(chNo), title: chTitle, intro, ...(demoteAt !== undefined ? { demoteAt } : {}) } : null,
+        hue, start: 0, frames: tm.frames, lead: tm.lead, tail: tm.tail,
+        transitionIn: spec.transition_in,
+        transitionOut: wipe ? { type: 'mask-wipe', at: wipeAt, target: wipe.target } : { type: spec.transition_out as 'cut' | 'crossfade' },
+        vo: tm.vo, captions: spec.captions === 'on' && tm.words.length > 0, karaoke: spec.karaoke,
+        words: tm.words.map((w) => ({ w: w.w, f: w.f })), sfx: [],
+      };
+
+      if (spec.type === 'intro') {
+        out.intro = {
+          series: spec.props.series ?? ep.series ?? '',
+          episode: spec.props.episode ?? `Episode ${ep.id.match(/^ep(\d+)/)?.[1] ?? ''}`.trim(),
+          title: spec.props.title ?? ep.title,
+          subtitle: spec.props.subtitle, topics: spec.props.topics, runtime: spec.props.runtime ?? runtimeText,
+        };
+      } else if (spec.type === 'chapter') {
+        if (chNo == null) fail('a chapter scene needs a chapter');
+        out.chapterCard = { title: spec.props.title ?? chTitle, ...(spec.props.sub ? { sub: spec.props.sub } : {}) };
+      } else if (spec.type === 'custom') {
+        out.custom = { component: spec.custom, props: spec.props };
+      } else {
+        const g = buildGraph(spec, ctx, mk, R, fail, tm.frames);
+        out.graph = g.graph;
+        schedule = g.schedule;
+      }
+
+      // sfx
+      sfxCues = spec.sfx.map((c, i): SfxCue => {
+        const a = parseAnchor(c.at);
+        if (a.kind === 'reserved' && a.word === 'landings') {
+          if (!schedule) fail(`sfx[${i}]: "landings" needs a graph scene with traffic`);
+          return { sound: c.sound, at: 'landings', vol: c.vol, ...(c.first ? { first: c.first } : {}) };
+        }
+        const label = `sfx[${i}] ${c.sound}`;
+        return { sound: c.sound, at: R(c.at, label, mk({ transitionOutAt: wipe ? wipeAt : undefined, sim: simFacts(schedule) })), vol: c.vol };
+      });
+      out.sfx = resolveSfx({ sfx: sfxCues } as any, { schedule });
+      for (const p of out.sfx) if (p.frame < 0 || p.frame > tm.frames) fail(`sfx ${p.sound} lands at f${p.frame}, outside the scene (0–${tm.frames})`);
+      if (errors.length === errs0) built.push(out);
+    } catch (e) {
+      fail(String((e as Error).message));
+    }
+  }
+  if (errors.length) return { ok: false, errors, warnings };
+
+  // 4. episode layout + transitions that need a neighbour
+  let at = 0;
+  for (const s of built) { s.start = at; at += s.frames; }
+  built.forEach((s, i) => {
+    if (s.transitionOut.type === 'mask-wipe' && i === built.length - 1) errors.push(`${s.id}: mask-wipe needs a next scene`);
+  });
+  const spans: NarrationSpan[] = [];
+  for (const s of built) for (let i = 0; i < s.words.length; i++) {
+    const w = s.words[i];
+    const end = (input.alignment?.scenes.find((a) => a.id === s.id)?.words[i].end ?? 0) * fps;
+    spans.push({ startFrame: s.start + w.f, endFrame: s.start + s.lead + Math.round(end) });
+  }
+  if (errors.length) return { ok: false, errors, warnings };
+
+  const scenes: ScenesJson = {
+    episode: { id: ep.id, title: ep.title, series: ep.series ?? '', fps, width: size.width, height: size.height },
+    slice, totalFrames: at,
+    bgm: { src: ep.bgm?.track ?? 'audio/bgm/g-eazy-nba-type.mp3' },
+    voSpans: mergeVoSpans(spans), scenes: built,
+  };
+  return { ok: true, errors, warnings, scenes, timeline: timelineMd(scenes, log, input, estFrames, runtimeText) };
+};
+
+// ── graph scenes ──────────────────────────────────────────────────────────────────────────────────────────
+const simFacts = (schedule?: ReturnType<typeof simulate>): Record<string, SimFact> | undefined => {
+  if (!schedule) return undefined;
+  const facts: Record<string, SimFact> = {};
+  for (const r of schedule.requests) {
+    const f: SimFact = { start: r.start, decision: r.decision, arrival: r.arrival, done: r.end };
+    facts[r.id] = f;
+    if (r.tag) facts[r.tag] = f;
+  }
+  return facts;
+};
+
+const buildGraph = (
+  spec: GraphSpec, ctx: AnchorCtx, mk: (extra?: Partial<AnchorCtx>) => AnchorCtx,
+  R: (a: any, label: string, c?: AnchorCtx) => number, fail: (m: string) => void, frames: number,
+): { graph: BuiltGraph; schedule?: ReturnType<typeof simulate> } => {
+  const hop = spec.hop ?? 18;
+  // nodes ---------------------------------------------------------------------------------------------
+  const nodeSpecs = spec.nodes === 'base' ? BASE_NODES.map((n) => ({ id: n.id })) : spec.nodes;
+  const nodes: GraphNode[] = [];
+  const simNodes: SimNode[] = [];
+  const known = new Set<string>();
+  for (const n of nodeSpecs as any[]) {
+    const b = baseNode(n.id);
+    const kind = n.kind ?? b?.kind;
+    const label = n.label ?? b?.label;
+    const pos = n.pos ?? BASE_LAYOUT[n.id];
+    if (!kind || !label || !pos) { fail(`node ${n.id}: not in the BASE catalogue — give kind, label and pos`); continue; }
+    if (known.has(n.id)) { fail(`duplicate node ${n.id}`); continue; }
+    known.add(n.id);
+    const node: GraphNode = { id: n.id, kind, label, pos };
+    if (n.enter) node.enter = { at: R(n.enter.at, `node ${n.id}.enter`), style: n.enter.style, ...(n.enter.from ? { from: n.enter.from } : {}) };
+    if (n.move) {
+      const to = n.move.to ?? BASE_LAYOUT[n.id];
+      if (!to) fail(`node ${n.id}: move needs "to" (no BASE position)`);
+      else node.moves = [{ at: R(n.move.at, `node ${n.id}.move`), to, ...(n.move.dur ? { dur: n.move.dur } : {}) }];
+    }
+    if (n.scale) node.scale = n.scale.map((s: any, i: number) => ({ at: R(s.at, `node ${n.id}.scale[${i}]`), to: s.to, ...(s.dur ? { dur: s.dur } : {}) }));
+    nodes.push(node);
+    simNodes.push({ id: n.id, kind, label, ...(n.weight ? { weight: n.weight } : {}), ...((n.ip ?? b?.ip) ? { ip: n.ip ?? b?.ip } : {}) });
+  }
+  const need = (id: string, where: string) => { if (!known.has(id)) fail(`${where}: unknown node "${id}"`); };
+
+  // edges ---------------------------------------------------------------------------------------------
+  const edges: GraphEdge[] = [];
+  if (spec.edges === 'base') {
+    for (const [a, b] of BASE_EDGE_PAIRS) if (known.has(a) && known.has(b)) edges.push({ id: `${a}-${b}`, from: a, to: b });
+  } else {
+    spec.edges.forEach((e, k) => {
+      const from = Array.isArray(e.from) ? e.from : [e.from];
+      const to = Array.isArray(e.to) ? e.to : [e.to];
+      let i = 0;
+      for (const a of from) for (const b of to) {
+        need(a, `edges[${k}]`); need(b, `edges[${k}]`);
+        const off = (e.stagger ?? 0) * i++;
+        const ge: GraphEdge = { id: `${a}-${b}`, from: a, to: b, ...(e.axis ? { axis: e.axis } : {}) };
+        if (e.draw) ge.draw = { at: R(e.draw.at, `edge ${ge.id}.draw`) + off, ...(e.draw.dur ? { dur: e.draw.dur } : {}) };
+        if (e.remove) ge.remove = { at: R(e.remove.at, `edge ${ge.id}.remove`) + off, ...(e.remove.dur ? { dur: e.remove.dur } : {}), ...(e.remove.mode ? { mode: e.remove.mode } : {}) };
+        edges.push(ge);
+      }
+    });
+  }
+
+  // traffic (word/scene anchors only) ---------------------------------------------------------------------
+  const requests: SimRequest[] = [];
+  const reqIds = new Set<string>();
+  const addReq = (r: SimRequest) => {
+    if (reqIds.has(r.id)) fail(`duplicate request id ${r.id}`);
+    reqIds.add(r.id); need(r.clientId, `request ${r.id}`); requests.push(r);
+  };
+  spec.traffic.forEach((t, i) => {
+    if ('clients' in t) {
+      const start = R(t.at, `traffic[${i}] run`);
+      t.clients.forEach((c, k) => addReq({ id: `r${requests.length + 1}`, clientId: c, startFrame: start + k * t.every, ...(t.service ? { serviceFrames: t.service } : {}) }));
+    } else {
+      const start = R(t.at, `traffic[${i}] ${t.id ?? t.tag ?? ''}`.trim());
+      let service = t.service;
+      if (t.service_until !== undefined) {
+        const until = R(t.service_until, `traffic[${i}].service_until`);
+        service = until - (start + 2 * hop);
+        if (service <= 0) fail(`traffic[${i}]: service_until f${until} is not after the request lands (f${start + 2 * hop})`);
+      }
+      addReq({ id: t.id ?? `r${requests.length + 1}`, clientId: t.client, startFrame: start, ...(service ? { serviceFrames: service } : {}), ...(t.tag ? { tag: t.tag } : {}) });
+    }
+  });
+  const stateEvents: StateEvent[] = spec.state_events.map((e, i) => {
+    need(e.node, `state_events[${i}]`);
+    const frame = R(e.at, `state_events[${i}] ${e.type}`);
+    return e.type === 'slow' ? { frame, nodeId: e.node, type: 'slow', factor: e.factor } : { frame, nodeId: e.node, type: e.type };
+  });
+  const health = spec.health_checks
+    ? { start: R(spec.health_checks.start, 'health_checks.start'), every: spec.health_checks.every, rtt: spec.health_checks.rtt, unhealthyAfter: spec.health_checks.unhealthy_after, healthyAfter: spec.health_checks.healthy_after, until: frames }
+    : undefined;
+
+  let sim: SimInput | null = null;
+  let schedule: ReturnType<typeof simulate> | undefined;
+  if (requests.length || health) {
+    if (!simNodes.some((n) => n.kind === 'loadBalancer')) fail('traffic needs a loadBalancer node');
+    sim = { nodes: simNodes, algorithm: spec.algorithm, requests, ...(stateEvents.length ? { stateEvents } : {}), ...(health ? { healthChecks: health } : {}), ...(spec.hop ? { timing: { hopFrames: spec.hop } } : {}) };
+    schedule = simulate(sim);
+  }
+  const facts = simFacts(schedule);
+  const full = mk({ sim: facts });          // from here on, sim anchors work
+  const RS = (a: any, label: string) => R(a, label, full);
+
+  // camera ----------------------------------------------------------------------------------------------
+  const camera: CameraKey[] = spec.camera.map((c, i) => {
+    if (c.focus !== 'all') c.focus.forEach((n) => need(n, `camera[${i}]`));
+    return { at: RS(c.at, `camera[${i}] ${c.focus === 'all' ? 'all' : c.focus.join('+')}`), focus: c.focus, ...(c.zoom ? { zoom: c.zoom } : {}), ...(c.dim !== undefined ? { dimOthers: c.dim } : {}), ...(c.dur ? { dur: c.dur } : {}) };
+  });
+  try { validateCameraKeys(camera); } catch (e) { fail(`camera: ${(e as Error).message} (keys must be in time order)`); }
+
+  // show / badges / key text / trace / sub -----------------------------------------------------------------
+  const s = spec.show;
+  const show: GraphShow = {
+    ...(s.counters !== undefined ? { counters: s.counters } : {}), ...(s.load_bars !== undefined ? { loadBars: s.load_bars } : {}),
+    ...(s.health !== undefined ? { health: s.health } : {}), ...(s.health_path_label ? { healthPathLabel: s.health_path_label } : {}),
+    ...(s.service_rings !== undefined ? { serviceRings: s.service_rings } : {}), ...(s.request_tags !== undefined ? { requestTags: s.request_tags } : {}),
+    ...(s.rr_pointer !== undefined ? { rrPointer: s.rr_pointer } : {}), orbs: s.orbs,
+    ...(s.counter_highlight ? { counterHighlight: { at: RS(s.counter_highlight.at, 'show.counter_highlight'), ...(s.counter_highlight.dur ? { dur: s.counter_highlight.dur } : {}) } } : {}),
+  };
+  const badges: Badge[] = spec.badges.map((b, i) => {
+    need(b.node, `badges[${i}]`);
+    return { id: `badge${i}`, nodeId: b.node, text: b.text, at: RS(b.at, `badge "${b.text}"`), ...(b.until ? { until: RS(b.until, `badge "${b.text}".until`) } : {}), ...(b.placement ? { placement: b.placement } : {}), ...(b.tone ? { tone: b.tone } : {}), ...(b.gap !== undefined ? { gap: b.gap } : {}) };
+  });
+  const graph: BuiltGraph = { nodes, edges, sim, show, badges, camera, settleAt: frames - 45 };
+  if (spec.key_text) {
+    const k = spec.key_text;
+    graph.keyText = { text: k.text, wordIndex: k.word, start: RS(k.at, `key_text "${k.text}"`), x: k.x ?? 1824, y: k.y ?? 112, align: k.align ?? 'right' };
+  }
+  if (spec.trace) { need(spec.trace.node, 'trace'); graph.trace = { node: spec.trace.node, start: RS(spec.trace.at, 'trace'), pad: spec.trace.pad ?? 22 }; }
+  if (spec.sub) graph.sub = { text: spec.sub.text, at: spec.sub.at !== undefined ? RS(spec.sub.at, 'sub') : ctx.words[0]?.f ?? 0 };
+
+  // story checks: the build FAILS when the simulated story is not the one the narration tells --------------------
+  const ex = spec.expect;
+  if (ex) {
+    if (!schedule) fail('expect: needs traffic');
+    else {
+      const byId = new Map(schedule.requests.map((r) => [r.id, r] as const));
+      for (const r of schedule.requests) if (r.tag) byId.set(r.tag, r);
+      ex.no_request_to?.forEach((c, i) => {
+        const a = RS(c.between[0], `expect.no_request_to[${i}].from`);
+        const b = RS(c.between[1], `expect.no_request_to[${i}].to`);
+        need(c.server, `expect.no_request_to[${i}]`);
+        const bad = schedule!.requests.filter((r) => r.decision > a && r.decision <= b && r.server === c.server);
+        if (bad.length) fail(`STORY CHECK failed: ${bad.map((r) => r.id).join(', ')} went to ${c.server} while decisions in (f${a}, f${b}] must avoid it`);
+      });
+      ex.request_to?.forEach((c) => {
+        const r = byId.get(c.request);
+        if (!r) fail(`STORY CHECK: no request "${c.request}"`);
+        else if (r.server !== c.server) fail(`STORY CHECK failed: ${c.request} went to ${r.server}, expected ${c.server}`);
+      });
+      if (ex.no_failures && schedule.requests.some((r) => r.failed)) fail(`STORY CHECK failed: requests failed: ${schedule.requests.filter((r) => r.failed).map((r) => r.id).join(', ')}`);
+    }
+  }
+  return { graph, schedule };
+};
+
+// ── build/timeline.md ─────────────────────────────────────────────────────────────────────────────────────
+const timelineMd = (sj: ScenesJson, log: LogRow[], input: BuildInput, estFrames: number, runtime: string): string => {
+  const fps = sj.episode.fps;
+  const L: string[] = [];
+  L.push(`# Timeline — ${sj.episode.title} (${sj.episode.id})`, '', '> Generated by `studio build` — never edit. Timing comes only from `build/alignment.json`.', '');
+  L.push(`- ${sj.slice ? 'SLICE of ' : ''}${sj.scenes.length} scenes · ${sj.totalFrames} frames · ${fmtTime(sj.totalFrames, fps)} @ ${fps} fps${sj.slice ? ` · full episode estimated ${runtime}` : ''}`);
+  if (input.options.draft) L.push('- built with `--draft` (storyboard not APPROVED)');
+  L.push('', '## Scenes', '', '| Scene | Type | Chapter | Start | End | Frames | Lead/Tail | In → Out |', '|---|---|---|---|---|---|---|---|');
+  for (const s of sj.scenes) {
+    const out = s.transitionOut.type === 'mask-wipe' ? `mask-wipe @f${s.transitionOut.at}` : s.transitionOut.type;
+    L.push(`| ${s.id} | ${s.type}${s.chapter?.intro ? ' (chapter intro)' : ''} | ${s.chapter ? `${s.chapter.no} ${s.chapter.title}` : '—'} | ${fmtTime(s.start, fps)} (f${s.start}) | ${fmtTime(s.start + s.frames, fps)} | ${s.frames} | ${s.lead}/${s.tail} | ${s.transitionIn} → ${out} |`);
+  }
+  const chaps = new Map<string, string[]>();
+  for (const s of sj.scenes) if (s.chapter) chaps.set(`${s.chapter.no} ${s.chapter.title}`, [...(chaps.get(`${s.chapter.no} ${s.chapter.title}`) ?? []), s.id]);
+  if (chaps.size) { L.push('', '## Chapters', ''); for (const [k, v] of chaps) L.push(`- ${k}: ${v.join(', ')}`); }
+  L.push('', '## Beat frames (scene-relative → episode time)', '');
+  for (const s of sj.scenes) {
+    const rows = log.filter((r) => r.scene === s.id).sort((a, b) => a.frame - b.frame);
+    if (!rows.length) continue;
+    L.push(`### ${s.id} — ${s.title}`, '', '| What | Anchor | Frame | Episode time | Resolved to |', '|---|---|---|---|---|');
+    for (const r of rows) L.push(`| ${r.label || '—'} | \`${r.anchor.replace(/\|/g, '\\|')}\` | ${r.frame} | ${fmtTime(s.start + r.frame, fps)} | ${r.note ?? ''} |`);
+    L.push('');
+  }
+  void estFrames;
+  return L.join('\n');
+};
