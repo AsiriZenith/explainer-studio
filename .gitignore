@@ -4,3 +4,14 @@ node_modules/
 .remotion/
 __pycache__/
 *.log
+
+# Episode content lives outside git (../explainer-episodes). Guard against it landing in here anyway.
+episodes/
+**/build/
+**/renders/
+
+# Audio / video are content, not code: ignored everywhere except the kit's shared assets.
+*.wav
+*.mp3
+*.mp4
+!packages/kit/public/audio/**

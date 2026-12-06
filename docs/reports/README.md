@@ -1,5 +1,7 @@
 # Reports
 
+Every report MUST include `## For you to verify` and `## Cleanup` (see template).
+
 Each task writes exactly one `REPORT-XXX.md` here (XXX = task number). Template:
 
 ```markdown
@@ -22,6 +24,15 @@ Numbered, each answerable in one line.
 
 ## Effort log
 Rough time per step + what was reusable vs one-off (we track repeatability).
+
+## For you to verify
+Numbered list. Each item = what to check + the **absolute Windows path** of the file/folder
+(e.g. `D:\my-works\video-lab\explainer-episodes\ep01-load-balancer\renders\final\ep01-load-balancer-v1.mp4`)
++ what "good" looks/sounds like. Empty only if there is truly nothing to check.
+
+## Cleanup
+Files/folders deleted or proposed for deletion in this task (absolute paths, size). Deletions outside the
+repo or of anything not created by this task need the user's OK first — list them as "proposed" and ask.
 
 ## Proposed next step
 ```

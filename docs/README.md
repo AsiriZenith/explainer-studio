@@ -1,4 +1,4 @@
-# docs/ — Explainer video workspace (on top of video-shotcraft, vendored at `vendor/video-shotcraft/`)
+# docs/ — Explainer video engine (on top of video-shotcraft, vendored at `vendor/video-shotcraft/`)
 
 Goal: produce **5–8 minute English explainer videos** for junior/mid software engineers and
 CS undergrads (interview-prep angle), built in Remotion, using video-shotcraft shot recipes
@@ -9,24 +9,30 @@ This is **v0** of our own process. We will refine it after the first episode.
 ## Folder map
 
 ```
-explainer-studio/
-├── CLAUDE.md                     # rules for Claude Code
-├── vendor/video-shotcraft/       # upstream git submodule (read-only)
-├── docs/                         # specs, storyboards, reports
-│   ├── README.md                 # this file
-│   ├── WORKFLOW.md               # our explainer pipeline (overrides SKILL.md process)
-│   ├── tasks/                    # TASK-XXX.md — one executable spec per step
-│   ├── tools/                    # storyboard tooling per episode (timing, sim oracle, generator)
-│   ├── reports/                  # REPORT-XXX.md — Claude Code's output per task (+ -feedback.md decisions)
-│   └── episodes/
-│       └── ep01-load-balancer/
-│           ├── BRIEF.md          # human-written: topic, audience, goals, outline
-│           ├── script.md         # (TASK-002) narration script with timings
-│           └── storyboard/       # (TASK-002) README index + one file per scene + decisions.md
-├── productions/                  # Remotion projects
-│   ├── _kit/                     # shared components: theme, fonts, timing, NetworkGraph …
-│   └── epNN-slug/                # one project per episode
-└── trials/                       # one-off experiments (e.g. glow-orb-ambient)
+explainer-studio/                       (git: engine only)
+├── CLAUDE.md, README.md
+├── vendor/video-shotcraft/             # upstream git submodule (read-only)
+├── docs/                               # process, tasks, reports
+│   ├── README.md                       # this file
+│   ├── WORKFLOW.md                     # our explainer pipeline (overrides SKILL.md process)
+│   ├── tasks/                          # TASK-XXX.md — one executable spec per step
+│   └── reports/                        # REPORT-XXX.md — Claude Code's output per task (+ -feedback.md decisions)
+├── packages/
+│   ├── kit/                            # shared components: theme, fonts, timing, NetworkGraph …; tests + test/fixtures
+│   └── studio/                         # ONE Remotion project; EPISODE=<id>; src/legacy/ep01 = hand-coded EP01 slice
+├── tools/                              # lib/ (episodes-dir resolver) · studio/ (stage, run, render-slice) · legacy-ep01/ (EP01 pipeline code)
+└── trials/                             # one-off experiments (e.g. glow-orb-ambient)
+
+D:\my-works\video-lab\explainer-episodes\   (NOT git; env EXPLAINER_EPISODES_DIR; default ../explainer-episodes)
+└── ep01-load-balancer/
+    ├── episode.yaml                    # id, title, series, chapters, voice note, fps, size
+    ├── BRIEF.md                        # human-written: topic, audience, goals, outline
+    ├── script/                         # per-scene script files (TASK-007)
+    ├── audio/                          # S04.wav, S08.wav (+ source/ originals)
+    ├── storyboard/                     # README index + one file per scene + decisions.md (legacy format for now)
+    ├── legacy/                         # script.md, narration.txt, frags.md, vo.json, timing/sim/scenarios json + .out
+    ├── build/                          # generated: public/ (staged fonts, audio), scenarios.json, bundle
+    └── renders/                        # scenes/, qa/, final/, slice renders
 ```
 
 ## How to run a task in Claude Code
@@ -52,10 +58,15 @@ next task. One task per session is fine — everything needed is in the files, n
 | TASK-004 | EP01 vertical slice (intro + 2 core scenes, scratch VO) | productions/ep01-load-balancer, slice MP4, REPORT-004 | GO + adjust (see feedback) | **done** |
 | TASK-004C | Move work into own repo `explainer-studio` (submodule vendor/video-shotcraft) | new repo, REPORT-004C | — | **done** |
 | TASK-004B | Slice polish: graph camera focus, chapter tint, 40px label, BGM + SFX | slice v2, REPORT-004B | You compare v1 vs v2 | **done** (awaiting your comparison) |
-| TASK-004A | NetworkGraph extensions (a) direct/queue/503, (b) IP-hash pool change, (c) LB failover | _kit + dev MP4s, REPORT-004A | You approve | todo (after 004B) |
-| TASK-005 | EP01 full build (written after TASK-004) | — | — | not written |
+| TASK-004A | NetworkGraph extensions (a) direct/queue/503, (b) IP-hash pool change, (c) LB failover | — | — | **moved into "EP01 complete"** |
+| TASK-006 | Restructure: engine in git, episodes in `../explainer-episodes` (not git), single studio project | REPORT-006 | You approve | **done** (awaiting your approval; changes staged, not committed) |
+| TASK-007 | Handover contract (`docs/HANDOVER.md`), `studio new/intake/align` (forced alignment) | REPORT-007 | You approve | todo — **run next** |
+| TASK-008 | Scene spec + SceneRenderer + storyboard playbook; EP01 slice as specs (v3) | REPORT-008 | You compare v3 vs v2 | todo |
+| TASK-009 | Chunked render + cache, audio master −14 LUFS, calm BGM, YouTube exports | REPORT-009 | You approve | todo |
+| EP01 complete | Remaining 12 scenes via specs + NetworkGraph extensions + needed kit items (task written after 009) | — | — | planned |
+| EP02 | First 10–12 min episode via the handover workflow | — | — | planned |
 
-Decisions that override older docs: `reports/REPORT-001-feedback.md`, `reports/REPORT-002-feedback.md`, `reports/REPORT-002A-feedback.md`, `reports/REPORT-002B-feedback.md`, `reports/REPORT-003-feedback.md`, `reports/REPORT-004-feedback.md`.
+Decisions that override older docs: `reports/REPORT-001-feedback.md`, `reports/REPORT-002-feedback.md`, `reports/REPORT-002A-feedback.md`, `reports/REPORT-002B-feedback.md`, `reports/REPORT-003-feedback.md`, `reports/REPORT-004-feedback.md`, `reports/REPORT-004B-feedback.md`.
 
 ## Repo
 
@@ -68,4 +79,4 @@ Decisions that override older docs: `reports/REPORT-001-feedback.md`, `reports/R
 
 - Tasks: `TASK-001.md` (number only). Reports: `REPORT-001.md` (same number as its task).
 - Episodes: `epNN-slug/`. Scenes: `storyboard/S01-slug.md`, `S02-slug.md` …
-- Productions: `productions/epNN-slug/` (Remotion project).
+- Episodes: `<episodes dir>/epNN-slug/`. There is one Remotion project, `packages/studio/`; no per-episode projects.

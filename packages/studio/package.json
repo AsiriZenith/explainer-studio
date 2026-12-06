@@ -1,0 +1,23 @@
+{
+  "name": "explainer-studio-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The one Remotion project that renders any episode (EPISODE=<id>). TASK-006: moved from productions/ep01-load-balancer.",
+  "scripts": {
+    "stage": "node ../../tools/studio/stage.mjs",
+    "remotion": "node ../../tools/studio/run.mjs",
+    "typecheck": "tsc --noEmit",
+    "render:slice": "bash ../../tools/studio/render-slice.sh"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.484",
+    "@remotion/fonts": "4.0.484",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "remotion": "4.0.484"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.17",
+    "typescript": "6.0.3"
+  }
+}

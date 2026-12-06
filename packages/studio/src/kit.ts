@@ -1,0 +1,20 @@
+// Single import point for the shared kit (packages/kit/src). Reuse and extend there; never fork here.
+export * from '../../kit/src/network';
+export { loadSeriesFonts } from '../../kit/src/theme/fonts';
+export { COLORS, LAYOUT, BASE_LAYOUT, TYPE_ROLES } from '../../kit/src/theme/tokens';
+export { SeriesStage } from '../../kit/src/stage/SeriesStage';
+export { ChapterTitle, chapterDemoteAt, CHAPTER_CONTENT_DELAY, DEMOTE_FRAMES } from '../../kit/src/chapter/ChapterTitle';
+export { MarkerKeyText, markerDoneAt } from '../../kit/src/emphasis/MarkerKeyText';
+export { SentenceCaptions } from '../../kit/src/captions/SentenceCaptions';
+export { buildCues } from '../../kit/src/captions/cues';
+export { MaskWipe, MASK_WIPE_FRAMES } from '../../kit/src/transitions/MaskWipe';
+export { GlowOrbIntro, GLOW_ORB_INTRO_DURATION, type GlowOrbIntroProps } from '../../kit/src/intro/GlowOrbIntro';
+export { beatsOf, simInputOf } from '../../kit/src/scenario/scenarios-json';
+export { EASE, ramp } from '../../kit/src/fixtures/Polish';
+export { SfxLayer } from '../../kit/src/audio/SfxLayer';
+export { BgmBed } from '../../kit/src/audio/BgmBed';
+export { resolveSfx, type NarrationSpan } from '../../kit/src/audio/sfx';
+export { GraphCamera, cameraStateAt, MAX_ZOOM, type CameraKey, type GraphCameraProps } from '../../kit/src/camera/GraphCamera';
+export { chapterHue, CHAPTER_HUES, SERIES_HUE } from '../../kit/src/theme/tokens';
+export type { EpisodeScenarios, SceneScenario } from '../../kit/src/scenario/scenarios-json';
+export type { CueOptions } from '../../kit/src/captions/cues';

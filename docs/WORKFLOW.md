@@ -20,7 +20,7 @@ aesthetic rules, sound design, independent final review) and replace its **proce
 
 ## Vocabulary
 
-- **Episode** — one 5–8 min video (`docs/episodes/epNN-slug/`).
+- **Episode** — one 5–8 min video (`<episodes dir>/epNN-slug/`, outside git; see CLAUDE.md).
 - **Scene** — one idea / one narration paragraph (20–60s). One storyboard file each.
 - **Beat** — one motion event inside a scene (a node appears, a line flies, a label lands).
   Beats come from shot recipes (cards) and are synced to narration words.
@@ -57,7 +57,7 @@ added by REPORT-001: CALLOUT, SCALE, REVEAL, CAPTION, AMBIENT.
 |---|---|---|---|
 | 0. Brief | Human | `BRIEF.md` | — |
 | 1. Shot-library audit (once per series, refresh as needed) | Claude Code | REPORT-001 + Explainer Kit | Human approves kit (done) |
-| 1b. Component spikes for gaps (e.g. NetworkGraph) | Claude Code | `productions/_kit/` component + demo render | Human approves |
+| 1b. Component spikes for gaps (e.g. NetworkGraph) | Claude Code | `packages/kit/` component + demo render | Human approves |
 | 2. Script + storyboard | Claude Code drafts | `script.md`, `storyboard/` | **Human approves** — no Remotion code before this |
 | 3. Vertical slice (intro + 2 core scenes) | Claude Code | Remotion project + slice MP4 + stills | **Human judges quality & effort** — go / adjust / stop |
 | 4. Full build | Claude Code | Full MP4 (scratch timing) | Human review |
@@ -78,7 +78,7 @@ Phase gates are hard stops. Never build the full episode before the vertical sli
 - **Chapter tint (decided 2026-12-05, option A):** the dark base is the same everywhere; only the
   **background glow / orb hue** changes per chapter, so each section feels distinct while the series
   look stays fixed. Rules:
-  - Hues come from one series palette `CHAPTER_HUES` in `_kit` theme tokens (cool/neutral range:
+  - Hues come from one series palette `CHAPTER_HUES` in the kit's theme tokens (cool/neutral range:
     e.g. teal, blue, indigo, violet, cyan, emerald, muted gold). **No coral/red/orange** — those are
     reserved for failure semantics.
   - Only background layers change (orbs, top gradient glow, vignette tint). Node, edge, request,
@@ -109,14 +109,16 @@ Phase gates are hard stops. Never build the full episode before the vertical sli
 
 ## Engineering rules
 
-- One Remotion project per episode: `productions/epNN-slug/`, 1920×1080 @ 30fps.
-- Shared, props-driven components live in `productions/_kit/` (theme, fonts, fixtures copy,
-  NetworkGraph, caption layer, adapted kit items). Episode projects import from it.
+- One Remotion project for all episodes: `packages/studio/` (`EPISODE=<id>`, staged by `tools/studio/stage.mjs`), 1920×1080 @ 30fps.
+  Code in git, content outside git: episode files live in `<episodes dir>/epNN-slug/`. A visual an episode needs becomes a
+  kit component — never code inside an episode folder.
+- Shared, props-driven components live in `packages/kit/` (theme, fonts, fixtures copy,
+  NetworkGraph, caption layer, adapted kit items). The studio imports from it.
 - **Reuse before build:** check `D:\my-works\video-lab\technical-story-engine` (read-only) for
   timing, audio, node-semantics and visual-system code; copy + extend, keep it portable back.
 - Algorithm / system-behaviour visuals are computed from pure functions + a deterministic event
   schedule, never hand-placed.
 - Every scene component exports `<NAME>_DEFAULTS` props and a duration helper.
-- QA: `npx remotion still` per scene into `out/qa/`; contact sheets with ffmpeg for motion.
+- QA: `npx remotion still` per scene into `<episode>/renders/qa/`; contact sheets with ffmpeg for motion.
 - Windows: if Remotion's Chrome download fails, pass `--browser-executable`; use
   `--concurrency` ≤ cores. Demos assume macOS SF Pro — always use our bundled fonts.
