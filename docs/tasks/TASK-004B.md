@@ -12,7 +12,7 @@ Decisions: `docs/reports/REPORT-004-feedback.md`.
   → smooth 2.5D push-in/pull-back on the focused node(s), non-focused nodes/edges dim (e.g. 35%).
 - Port the motion grammar from the library (read card + exact TSX first):
   `tension-camera-moves · pull-back-isolation` (vendor/video-shotcraft/demos/camera/tension-camera-moves/PullBackIsolation.tsx)
-  and the PageCam camera math (`template/src/aifl/live/PageCam.tsx`: keyframe interpolation, layout-level zoom to keep text sharp — aesthetic rule Q2).
+  and the PageCam camera math (`vendor/video-shotcraft/template/src/aifl/live/PageCam.tsx`: keyframe interpolation, layout-level zoom to keep text sharp — aesthetic rule Q2).
 - Rules: ≤1 camera move per sentence; zoom ≤1.35; eases only (no snaps); text must stay sharp
   (no scaled-bitmap blur); captions and chapter label are **outside** the camera layer.
 - Camera keyframes come from storyboard beats (`frags.md` → `scenarios.json`, `{{Sxx.Bn}}`), never typed in TS.
@@ -36,7 +36,7 @@ Decisions: `docs/reports/REPORT-004-feedback.md`.
   read-only reference: `D:\my-works\video-lab\technical-story-engine\src\shared\audio\music-ducking.ts`).
 - **SFX set (≤5 sounds):** soft pop (node appears), soft tick (request lands, first 3 only per scene), whoosh (mask-wipe),
   ink/pen (trace), subtle swell (intro). Source via `vendor/video-shotcraft/assets/scripts/sfx-source.py`
-  (read `references/sfx-sourcing.md`; CC0 preferred) into `productions/_kit/public/audio/sfx/` with the credits file.
+  (read `vendor/video-shotcraft/references/sfx-sourcing.md`; CC0 preferred) into `productions/_kit/public/audio/sfx/` with the credits file.
   Sound placement from storyboard SFX notes + beats (generated, not typed).
 - Keep the two-pass render (video + audio + mux) and re-measure VO offset (must be 0f).
 

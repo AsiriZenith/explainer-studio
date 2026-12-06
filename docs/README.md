@@ -1,4 +1,4 @@
-# docs/ — Explainer video workspace (on top of video-shotcraft)
+# docs/ — Explainer video workspace (on top of video-shotcraft, vendored at `vendor/video-shotcraft/`)
 
 Goal: produce **5–8 minute English explainer videos** for junior/mid software engineers and
 CS undergrads (interview-prep angle), built in Remotion, using video-shotcraft shot recipes
@@ -9,9 +9,10 @@ This is **v0** of our own process. We will refine it after the first episode.
 ## Folder map
 
 ```
-D:\video-shotcraft\
-├── CLAUDE.md                     # local rules for Claude Code (git-excluded)
-├── docs/                         # specs, storyboards, reports (git-excluded)
+explainer-studio/
+├── CLAUDE.md                     # rules for Claude Code
+├── vendor/video-shotcraft/       # upstream git submodule (read-only)
+├── docs/                         # specs, storyboards, reports
 │   ├── README.md                 # this file
 │   ├── WORKFLOW.md               # our explainer pipeline (overrides SKILL.md process)
 │   ├── tasks/                    # TASK-XXX.md — one executable spec per step
@@ -22,7 +23,7 @@ D:\video-shotcraft\
 │           ├── BRIEF.md          # human-written: topic, audience, goals, outline
 │           ├── script.md         # (TASK-002) narration script with timings
 │           └── storyboard/       # (TASK-002) README index + one file per scene + decisions.md
-├── productions/                  # Remotion projects (git-excluded)
+├── productions/                  # Remotion projects
 │   ├── _kit/                     # shared components: theme, fonts, timing, NetworkGraph …
 │   └── epNN-slug/                # one project per episode
 └── trials/                       # one-off experiments (e.g. glow-orb-ambient)
@@ -30,7 +31,7 @@ D:\video-shotcraft\
 
 ## How to run a task in Claude Code
 
-Open a terminal in `D:\video-shotcraft` and start `claude`, then:
+Open a terminal in `D:\my-works\video-lab\explainer-studio` and start `claude`, then:
 
 ```text
 Read CLAUDE.md and docs/README.md, then execute docs/tasks/TASK-001.md.
@@ -49,12 +50,19 @@ next task. One task per session is fine — everything needed is in the files, n
 | TASK-002B | Make beat-linked props + sim inputs generated (VO re-time safe) | tools + regenerated docs, REPORT-002B | before TASK-004 | **done** |
 | TASK-003 | NetworkGraph spike + shared kit foundation (`productions/_kit/`: theme, fonts, timing) | _kit project, dev MP4s, REPORT-003 | Approved (see feedback) | **done** |
 | TASK-004 | EP01 vertical slice (intro + 2 core scenes, scratch VO) | productions/ep01-load-balancer, slice MP4, REPORT-004 | GO + adjust (see feedback) | **done** |
-| TASK-004C | Move work into own repo `explainer-studio` (submodule vendor/video-shotcraft) | new repo, REPORT-004C | — | todo — **run next** |
+| TASK-004C | Move work into own repo `explainer-studio` (submodule vendor/video-shotcraft) | new repo, REPORT-004C | — | **done** |
 | TASK-004B | Slice polish: graph camera focus, chapter tint, 40px label, BGM + SFX | slice v2, REPORT-004B | You compare v1 vs v2 | todo |
 | TASK-004A | NetworkGraph extensions (a) direct/queue/503, (b) IP-hash pool change, (c) LB failover | _kit + dev MP4s, REPORT-004A | You approve | todo (after 004B) |
 | TASK-005 | EP01 full build (written after TASK-004) | — | — | not written |
 
 Decisions that override older docs: `reports/REPORT-001-feedback.md`, `reports/REPORT-002-feedback.md`, `reports/REPORT-002A-feedback.md`, `reports/REPORT-002B-feedback.md`, `reports/REPORT-003-feedback.md`, `reports/REPORT-004-feedback.md`.
+
+## Repo
+
+- Git repo `explainer-studio` (local; no remote yet). Upstream shot library is the submodule
+  `vendor/video-shotcraft/` (read-only, pinned commit `4f563b9` (upstream origin/main; see REPORT-004C)).
+- Submodule update policy: bump only via a task, and record the new commit in that task's report.
+- Paths in reports before TASK-004C refer to the old layout (repo root = video-shotcraft).
 
 ## Naming conventions
 

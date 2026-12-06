@@ -62,7 +62,7 @@ added by REPORT-001: CALLOUT, SCALE, REVEAL, CAPTION, AMBIENT.
 | 3. Vertical slice (intro + 2 core scenes) | Claude Code | Remotion project + slice MP4 + stills | **Human judges quality & effort** — go / adjust / stop |
 | 4. Full build | Claude Code | Full MP4 (scratch timing) | Human review |
 | 5. Voice + sound | Human records / free TTS; Claude Code syncs | Final timing re-fit, SFX | — |
-| 6. Independent review | Fresh-context subagent using `references/final-review.md` + `references/aesthetic-rules.md` (adapted to explainers) | Review report with frame numbers | Fix list approved |
+| 6. Independent review | Fresh-context subagent using `vendor/video-shotcraft/references/final-review.md` + `vendor/video-shotcraft/references/aesthetic-rules.md` (adapted to explainers) | Review report with frame numbers | Fix list approved |
 | 7. Delivery | Claude Code | Final MP4 (16:9 1080p) + optional 9:16 cut-downs | Human |
 
 Phase gates are hard stops. Never build the full episode before the vertical slice is approved.
