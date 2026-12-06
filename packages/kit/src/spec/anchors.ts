@@ -53,19 +53,22 @@ export const parseAnchor = (raw: Anchor): ParsedAnchor => {
   return { kind: 'phrase', phrase: s, occurrence: 1, offset };
 };
 
-/** Index of the first word of the n-th occurrence of `phrase` (normalised token match), or -1. */
-export const findPhrase = (words: SceneWord[], phrase: string, occurrence = 1): number => {
+/** First and last word index of the n-th occurrence of `phrase` (normalised token match), or null. */
+export const findPhraseSpan = (words: SceneWord[], phrase: string, occurrence = 1): { first: number; last: number } | null => {
   const want = normTokens(phrase);
-  if (!want.length) return -1;
+  if (!want.length) return null;
   const have = words.map((w) => normToken(w.w));
   // words that normalise to '' (e.g. "—") are skipped on both sides
   const idx = have.map((t, i) => (t ? i : -1)).filter((i) => i >= 0);
   let seen = 0;
   for (let a = 0; a + want.length <= idx.length; a++) {
-    if (want.every((t, k) => have[idx[a + k]] === t) && ++seen === occurrence) return idx[a];
+    if (want.every((t, k) => have[idx[a + k]] === t) && ++seen === occurrence) return { first: idx[a], last: idx[a + want.length - 1] };
   }
-  return -1;
+  return null;
 };
+
+/** Index of the first word of the n-th occurrence of `phrase` (normalised token match), or -1. */
+export const findPhrase = (words: SceneWord[], phrase: string, occurrence = 1): number => findPhraseSpan(words, phrase, occurrence)?.first ?? -1;
 
 export const countPhrase = (words: SceneWord[], phrase: string): number => {
   let n = 0;

@@ -64,8 +64,8 @@ next task. One task per session is fine — everything needed is in the files, n
 | TASK-006 | Restructure: engine in git, episodes in `../explainer-episodes` (not git), single studio project | REPORT-006 | You approve | **done** (committed `7f35480`) |
 | TASK-007 | Handover contract (`docs/HANDOVER.md`), `studio new/intake/align` (forced alignment) | REPORT-007 | You approve | **done** (approved; committed `41c8cc8`) |
 | TASK-008 | Scene spec + SceneRenderer + storyboard playbook; EP01 slice as specs (v3) | REPORT-008 | You compare v3 vs v2 (visuals + BGM by ear) | **done** (awaiting your comparison) |
-| TASK-009 | Chunked render + cache, audio master −14 LUFS, calm BGM, YouTube exports | REPORT-009 | You approve; pick the bed; create `storyboard/APPROVED` | **partial** (awaiting your answers) |
-| TASK-010 | EP01: intake/align all scenes + specs for remaining 12 + `storyboard/REVIEW.md` | REPORT-010 | You approve scenes (APPROVED) | todo — **run next** |
+| TASK-009 | Chunked render + cache, audio master −14 LUFS, calm BGM, YouTube exports | REPORT-009 | You approve; pick the bed; create `storyboard/APPROVED` | **done** (committed `d9d10eb`; bed choice pending) |
+| TASK-010 | EP01: intake/align all scenes + specs for remaining 12 + `storyboard/REVIEW.md` | REPORT-010 | You approve scenes (APPROVED) | **done** (awaiting your approval) |
 | TASK-011 | EP01 complete: kit components, full build, first full cut + review + export | REPORT-011 | You watch the full cut | todo |
 | EP02 | First 10–12 min episode via the handover workflow | — | — | planned |
 

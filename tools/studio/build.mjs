@@ -31,7 +31,7 @@ try {
       fs.writeFileSync(path.join(outDir, 'scenes.json'), JSON.stringify(res.scenes, null, 1) + '\n');
       fs.writeFileSync(path.join(outDir, 'timeline.md'), res.timeline + '\n');
     }
-    console.log(JSON.stringify({ ok: res.ok, errors: res.errors, warnings: res.warnings, totalFrames: res.scenes?.totalFrames }));
+    console.log(JSON.stringify({ ok: res.ok, errors: res.errors, warnings: res.warnings, pending: res.pending ?? [], totalFrames: res.scenes?.totalFrames }));
     process.exitCode = res.ok ? 0 : 1;
   }
 } finally {

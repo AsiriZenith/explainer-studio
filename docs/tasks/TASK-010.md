@@ -10,10 +10,10 @@ Commit the pending TASK-009 work + `REPORT-009-feedback.md` + TASK-010/011 as
 "TASK-009: chunked render + cache, audio master, calm BGM, export". No push.
 
 ## 1. Audio
-- **S04 take:** ask the user which S04 to use: the slice take (`audio/S04.wav`, 34.1 s) or the new take
+- **S04 take** (decided in REPORT-009-feedback): the slice take (`audio/S04.wav`, 34.1 s) or the new take
   (`audio/source/S04.mp3`, 30.4 s, generated with the other 12). If the new one: move the old wav to
-  `audio/source/S04.slice-take.wav` and copy the new mp3 to `audio/S04.mp3`. Default (no answer): new take, for voice consistency.
-- Fill `episode.yaml` `voice:` from the user (tool: Higgsfield; ask voice name/settings; leave TBD if unknown).
+  `audio/source/S04.slice-take.wav` and copy the new mp3 to `audio/S04.mp3`. **Decided: OLD take (`audio/S04.wav`) — do not ask.**
+- Set `episode.yaml` `voice:` to `{tool: Higgsfield, voice: TBD, settings: TBD}` — decided, do not ask.
 - `studio intake` + `studio align` on all scenes. Report per scene: duration, wpm, mismatches. S06/S07 were re-taken by the
   user (see REPORT-009-feedback; rejected takes in `audio/source/*-rejected.mp3` — ignore them). List exact
   mismatching words for any scene so the user can regenerate if needed. Any scene with real mismatches → flag in "For you to verify" with the timestamp.

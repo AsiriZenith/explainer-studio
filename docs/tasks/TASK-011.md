@@ -13,6 +13,12 @@ independent review, `docs/reports/REPORT-011.md` · **Gate:** stop — the user 
   FlipCards (card-flip-reveal) with think-hold cue, recap checklist, outro (GlowOrbIntro variant "Next: Consistent Hashing").
 - All on the series look (dark, chapter tint, Inter/JetBrains Mono, 40px label), captions outside camera.
 
+## 1b. BGM (REPORT-009-feedback Q2)
+- `episode.yaml` bed = `calm-lofi-ambient`. Fix the loop seam dip (its first ~seconds are ~10 dB quieter): add a
+  `loop_start`/trim option to the bed (loop from the body, not the intro) and verify no dip at any seam over the full episode.
+- After the main export, render an **audio-only A/B variant** with `g-eazy-nba-type` (same levels/ducking; video
+  chunks reused from cache) and export it as `…-vN-bgmB.mp4`. The user picks by ear.
+
 ## 2. Build + render
 `studio build ep01-load-balancer` (no `--draft`) → fix every story-check failure by changing specs, not checks.
 `studio render` (chunked, cached). Iterate per scene with `--scenes`. QA stills + contact sheets per chapter.

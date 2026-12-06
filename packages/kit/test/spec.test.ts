@@ -144,3 +144,66 @@ describe('buildEpisode', () => {
     expect(r.scenes!.scenes[0].intro!.episode).toBe('Episode 99');
   });
 });
+
+// ── TASK-010: holds, custom specs, pending features ──────────────────────────────────────────────────────
+describe('think-holds, custom scenes, pending features', () => {
+  const T = 'Question one is hard. Layer four routes by port. Question two is next.';
+  const al = { scenes: [{ id: 'S13', duration: 10, words: T.split(' ').map((w, i) => ({ w, start: 0.4 + i * 0.5, end: 0.4 + i * 0.5 + 0.4 })) }] };
+  const mk = (spec: any, a: any = al, id = 'S13') => buildEpisode({
+    episode: { id: 'ep99-test', title: 'Test', series: 'S', chapters: [{ no: '01', title: 'One' }] },
+    script: [{ id, title: 'T', chapter: 1, audioNone: false, words: 12 }], specs: { [id]: spec }, alignment: a, options: { draft: true },
+  });
+  const flip = (over: any = {}) => ({
+    id: 'S13', type: 'custom', custom: 'FlipCards', chapter: 1, lead: 15, tail: 30,
+    holds: [{ after: 'is hard', frames: 90 }],
+    props: { cards: [{ eyebrow: 'Q1', question: 'q?', answer: 'a', focus: 'Question one', flip: 'Layer four routes' }] }, ...over,
+  });
+  it('a hold lengthens the scene, shifts later words and anchors, and splits the VO into segments', () => {
+    const plain = mk(flip({ holds: [] })).scenes!.scenes[0];
+    const r = mk(flip());
+    expect(r.errors).toEqual([]);
+    const s = r.scenes!.scenes[0];
+    expect(s.frames).toBe(plain.frames + 90);
+    const iLayer = T.split(' ').indexOf('Layer');
+    expect(s.words[iLayer].f).toBe(plain.words[iLayer].f + 90);
+    expect(s.words[0].f).toBe(plain.words[0].f);
+    expect((s.custom!.props as any).cards[0].flip).toBe(s.words[iLayer].f);
+    const [h] = s.holds!;
+    expect(h.frames).toBe(90);
+    const [a, b] = s.vo!.segments!;
+    expect(a.at).toBe(15);
+    expect(b.at).toBe(h.at + 90);
+    expect(a.frames + b.frames).toBe(Math.ceil(10 * 30));
+    expect(b.from).toBe(a.from + a.frames);
+  });
+  it('a custom scene validates its props strictly and reports a component that is not built as pending', () => {
+    expect(SceneSpecSchema.safeParse(flip({ props: { cards: [], nope: 1 } })).success).toBe(false);
+    expect(SceneSpecSchema.safeParse(flip({ custom: 'Banana' })).success).toBe(false);
+    const r = mk(flip());
+    expect(r.pending).toEqual([{ scene: 'S13', items: [expect.stringContaining('FlipCards')] }]);
+  });
+  it('catches a flip before its question', () => {
+    const r = mk(flip({ props: { cards: [{ eyebrow: 'Q1', question: 'q', answer: 'a', focus: 'Question two', flip: 'Question one' }] } }));
+    expect(r.ok).toBe(false);
+    expect(r.errors.join()).toMatch(/flips .* before it is asked/);
+  });
+  it('direct-mode graph scenes build as pending (sim and story checks wait for the kit), the ramp expands to requests', () => {
+    const g = {
+      id: 'S13', type: 'graph', routing: 'direct', chapter: 1, nodes: [{ id: 'c1' }, { id: 'c2' }, { id: 's1', label: 'Server', pos: { x: 1620, y: 500 } }],
+      edges: [{ from: ['c1', 'c2'], to: 's1' }], server: { capacity: 4, queue_limit: 4 },
+      traffic: [{ ramp: { clients: ['c1', 'c2'], at: 'Question one', until: 'Question two', every: 30, decay: 0.9, min_every: 10 } }],
+      expect: { first_failure: { between: ['Question one', 'Question two'] } },
+    };
+    const r = mk(g);
+    expect(r.errors).toEqual([]);
+    const s = r.scenes!.scenes[0];
+    expect(s.pending!.length).toBeGreaterThan(0);
+    expect(s.graph!.sim).toBeNull();
+    expect(s.graph!.extra!.server).toMatchObject({ capacity: 4, queueLimit: 4 });
+  });
+  it('the stamp / pills schema: exactly three pills', () => {
+    const base = { id: 'S01', type: 'graph', pills: [{ text: 'a', at: 'x' }, { text: 'b', at: 'x' }] };
+    expect(SceneSpecSchema.safeParse(base).success).toBe(false);
+    expect(SceneSpecSchema.safeParse({ ...base, pills: [...base.pills, { text: 'c', at: 'x', tone: 'coral' }] }).success).toBe(true);
+  });
+});

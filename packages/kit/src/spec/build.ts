@@ -11,7 +11,10 @@ import { simulate } from '../network/simulate';
 import type { SimInput, SimNode, SimRequest, StateEvent } from '../network/types';
 import { BASE_LAYOUT, CHAPTER_HUES, SERIES_HUE } from '../theme/tokens';
 import { MASK_WIPE_FRAMES, MASK_WIPE_HOLD_AFTER } from '../transitions/timing';
-import { normToken, parseAnchor, resolveAnchor, type AnchorCtx, type SceneWord, type SimFact } from './anchors';
+import { CUSTOM_COMPONENTS } from '../custom/registry';
+import { findPhraseSpan, normToken, parseAnchor, resolveAnchor, type AnchorCtx, type SceneWord, type SimFact } from './anchors';
+import { resolveCustomProps } from './custom';
+import { FEATURES, SIM_FEATURES, graphFeaturesUsed, pendingGraphFeatures } from './features';
 import { BASE_EDGE_PAIRS, BASE_NODES, baseNode } from './base';
 import { SceneSpecSchema, formatIssues, type GraphSpec, type SceneSpec } from './schema';
 
@@ -46,6 +49,20 @@ export type BuiltGraph = {
   trace?: { node: string; start: number; pad: number };
   sub?: { text: string; at: number };
   settleAt: number;
+  /** features the kit cannot render yet (spec/features.ts): carried as data for TASK-011 */
+  extra?: {
+    routing: 'lb' | 'direct';
+    /** requests + state events of a scene whose simulation is pending (the sim is not run; TASK-011 feeds these to it) */
+    requests?: Array<{ id: string; client: string; start: number; service?: number; tag?: string }>;
+    stateEvents?: StateEvent[];
+    server?: { capacity: number; queueLimit: number; service?: number };
+    poolEvents: Array<{ at: number; node: string; action: 'leave' | 'join' }>;
+    failover?: { active: string; standby: string; vipChip: boolean; failAt: number; heartbeat: { start: number; every: number; missLimit: number; claimDelay: number } };
+    stamp?: { text: string; at: number; accent?: { word: number; tone: 'coral' | 'teal' }; place: 'center' | 'top-right'; size?: number; dimGraph?: number };
+    park?: { scale: number; widthPct: number };
+    pills?: Array<{ text: string; at: number; tone: 'blue' | 'coral' }>;
+    showExtra: { queue?: boolean; clientIps?: boolean; hashChip?: boolean; sessions?: boolean };
+  };
 };
 
 export type BuiltScene = {
@@ -60,7 +77,14 @@ export type BuiltScene = {
   tail: number;
   transitionIn: 'cut' | 'crossfade';
   transitionOut: { type: 'cut' | 'crossfade' } | { type: 'mask-wipe'; at: number; target: string };
-  vo: { file: string; durationS: number; at: number } | null;
+  /** `segments` (only when the scene has holds): play audio frames [from, from+frames) at scene frame `at` */
+  vo: { file: string; durationS: number; at: number; segments?: Array<{ from: number; frames: number; at: number }> } | null;
+  /** think-holds the video inserts (scene frames) */
+  holds?: Array<{ at: number; frames: number; cue: 'pause' | 'none' }>;
+  /** section label of a chapter-less scene ("Recap") */
+  label?: { text: string; demoteAt: number };
+  /** features / components the kit does not have yet: the scene builds but cannot be rendered (TASK-011) */
+  pending?: string[];
   captions: boolean;
   karaoke: string[];
   words: Array<{ w: string; f: number }>;
@@ -82,7 +106,7 @@ export type ScenesJson = {
   scenes: BuiltScene[];
 };
 
-export type BuildResult = { ok: boolean; errors: string[]; warnings: string[]; scenes?: ScenesJson; timeline?: string };
+export type BuildResult = { ok: boolean; errors: string[]; warnings: string[]; pending?: Array<{ scene: string; items: string[] }>; scenes?: ScenesJson; timeline?: string };
 
 type LogRow = { scene: string; label: string; anchor: string; frame: number; note?: string };
 
@@ -129,6 +153,9 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
   // 2. timing (alignment is the ONLY source) — length of each scene
   type Timing = { lead: number; tail: number; frames: number; words: SceneWord[]; vo: BuiltScene['vo']; audioNone: boolean };
   const timing = new Map<string, Timing>();
+  const holdFrames = new Map<string, { holds: NonNullable<BuiltScene['holds']>; total: number }>();
+  const sceneWords = new Map<string, SceneWord[]>();
+  const pendingAll: Array<{ scene: string; items: string[] }> = [];
   for (const id of ids) {
     const spec = specs.get(id);
     const sc = scriptById.get(id)!;
@@ -145,8 +172,38 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
     const lead = spec.lead ?? DEFAULT_LEAD;
     const tail = spec.tail ?? DEFAULT_TAIL;
     const voFrames = Math.ceil(al.duration * fps);
-    const words: SceneWord[] = al.words.map((w) => ({ w: w.w, f: lead + Math.round(w.start * fps), fEnd: lead + Math.round(w.end * fps) }));
-    timing.set(id, { lead, tail, frames: lead + voFrames + tail, words, vo: { file: `vo/${id}.wav`, durationS: al.duration, at: lead }, audioNone: false });
+    let words: SceneWord[] = al.words.map((w) => ({ w: w.w, f: lead + Math.round(w.start * fps), fEnd: lead + Math.round(w.end * fps) }));
+    const vo: NonNullable<BuiltScene['vo']> = { file: `vo/${id}.wav`, durationS: al.duration, at: lead };
+    // think-holds: silence inserted by the video after a phrase (not in the VO file)
+    const holds: NonNullable<BuiltScene['holds']> = [];
+    if (spec.holds.length) {
+      const cuts = spec.holds.map((h) => {
+        const a = parseAnchor(h.after);
+        if (a.kind !== 'phrase') { errors.push(`${id}: holds.after must be a phrase of the narration`); return null; }
+        const span = findPhraseSpan(words, a.phrase, a.occurrence);
+        if (!span) { errors.push(`${id}: holds.after "${a.phrase}": phrase not found in the narration`); return null; }
+        return { at: words[span.last].fEnd + a.offset, frames: h.frames, cue: h.cue };
+      }).filter((c): c is NonNullable<typeof c> => !!c).sort((x, y) => x.at - y.at);
+      const orig = words;
+      words = orig.map((w) => {
+        const sh = cuts.filter((c) => w.f >= c.at).reduce((n, c) => n + c.frames, 0);
+        return { w: w.w, f: w.f + sh, fEnd: w.fEnd + cuts.filter((c) => w.f >= c.at).reduce((n, c) => n + c.frames, 0) };
+      });
+      let cum = 0;
+      let from = 0;
+      vo.segments = [];
+      for (const c of cuts) {
+        vo.segments.push({ from, frames: c.at - lead - from, at: lead + from + cum });
+        holds.push({ at: c.at + cum, frames: c.frames, cue: c.cue });
+        cum += c.frames;
+        from = c.at - lead;
+      }
+      vo.segments.push({ from, frames: voFrames - from, at: lead + from + cum });
+      holdFrames.set(id, { holds, total: cum });
+    }
+    const extra = holdFrames.get(id)?.total ?? 0;
+    sceneWords.set(id, words);
+    timing.set(id, { lead, tail, frames: lead + voFrames + extra + tail, words, vo, audioNone: false });
   }
 
   // estimated total episode length (for the intro's runtime chip): real where aligned, else words ÷ 2.5 + lead + tail
@@ -173,7 +230,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
       if (chNo != null && !chapters.has(chNo)) fail(`chapter ${chNo} is not in episode.yaml`);
       const chTitle = chNo != null ? chapters.get(chNo) ?? '' : '';
       const intro = chNo != null && firstOfChapter.get(chNo) === id && spec.type !== 'intro';
-      const demoteAt = intro ? chapterDemoteAt(chTitle, 0) : undefined;
+      const demoteAt = intro ? chapterDemoteAt(chTitle, 0) : spec.label ? chapterDemoteAt(spec.label, 0) : undefined;
       const hue = chNo != null ? CHAPTER_HUES[chapterKey(chNo)] ?? SERIES_HUE : SERIES_HUE;
 
       const wipe = typeof spec.transition_out === 'object' ? spec.transition_out : null;
@@ -203,7 +260,10 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
         transitionOut: wipe ? { type: 'mask-wipe', at: wipeAt, target: wipe.target } : { type: spec.transition_out as 'cut' | 'crossfade' },
         vo: tm.vo, captions: spec.captions === 'on' && tm.words.length > 0, karaoke: spec.karaoke,
         words: tm.words.map((w) => ({ w: w.w, f: w.f })), sfx: [],
+        ...(holdFrames.has(id) ? { holds: holdFrames.get(id)!.holds } : {}),
+        ...(spec.label && demoteAt !== undefined ? { label: { text: spec.label, demoteAt } } : {}),
       };
+      const pending: string[] = [];
 
       if (spec.type === 'intro') {
         out.intro = {
@@ -216,24 +276,27 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
         if (chNo == null) fail('a chapter scene needs a chapter');
         out.chapterCard = { title: spec.props.title ?? chTitle, ...(spec.props.sub ? { sub: spec.props.sub } : {}) };
       } else if (spec.type === 'custom') {
-        out.custom = { component: spec.custom, props: spec.props };
+        out.custom = { component: spec.custom, props: resolveCustomProps(spec, (a, l) => R(a, l), fail) };
+        if (!CUSTOM_COMPONENTS[spec.custom]) pending.push(`component ${spec.custom} (kit/custom registry)`);
       } else {
         const g = buildGraph(spec, ctx, mk, R, fail, tm.frames);
         out.graph = g.graph;
         schedule = g.schedule;
+        for (const f of g.pending) pending.push(FEATURES[f]);
       }
 
       // sfx
       sfxCues = spec.sfx.map((c, i): SfxCue => {
         const a = parseAnchor(c.at);
         if (a.kind === 'reserved' && a.word === 'landings') {
-          if (!schedule) fail(`sfx[${i}]: "landings" needs a graph scene with traffic`);
+          if (!schedule && !pending.length) fail(`sfx[${i}]: "landings" needs a graph scene with traffic`);
           return { sound: c.sound, at: 'landings', vol: c.vol, ...(c.first ? { first: c.first } : {}) };
         }
         const label = `sfx[${i}] ${c.sound}`;
         return { sound: c.sound, at: R(c.at, label, mk({ transitionOutAt: wipe ? wipeAt : undefined, sim: simFacts(schedule) })), vol: c.vol };
       });
-      out.sfx = resolveSfx({ sfx: sfxCues } as any, { schedule });
+      out.sfx = resolveSfx({ sfx: sfxCues.filter((c) => schedule || (c as any).at !== 'landings') } as any, { schedule });
+      if (pending.length) { out.pending = pending; pendingAll.push({ scene: id, items: pending }); }
       for (const p of out.sfx) if (p.frame < 0 || p.frame > tm.frames) fail(`sfx ${p.sound} lands at f${p.frame}, outside the scene (0–${tm.frames})`);
       if (errors.length === errs0) built.push(out);
     } catch (e) {
@@ -251,8 +314,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
   const spans: NarrationSpan[] = [];
   for (const s of built) for (let i = 0; i < s.words.length; i++) {
     const w = s.words[i];
-    const end = (input.alignment?.scenes.find((a) => a.id === s.id)?.words[i].end ?? 0) * fps;
-    spans.push({ startFrame: s.start + w.f, endFrame: s.start + s.lead + Math.round(end) });
+    spans.push({ startFrame: s.start + w.f, endFrame: s.start + (sceneWords.get(s.id)?.[i]?.fEnd ?? w.f) });
   }
   if (errors.length) return { ok: false, errors, warnings };
 
@@ -262,7 +324,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
     bgm: { src: ep.bgm?.track ?? 'audio/bgm/g-eazy-nba-type.mp3', durationFrames: Math.round((ep.bgm?.durationS ?? 0) * fps) },
     voSpans: mergeVoSpans(spans), scenes: built,
   };
-  return { ok: true, errors, warnings, scenes, timeline: timelineMd(scenes, log, input, estFrames, runtimeText) };
+  return { ok: true, errors, warnings, pending: pendingAll, scenes, timeline: timelineMd(scenes, log, input, estFrames, runtimeText, pendingAll) };
 };
 
 // ── graph scenes ──────────────────────────────────────────────────────────────────────────────────────────
@@ -280,7 +342,9 @@ const simFacts = (schedule?: ReturnType<typeof simulate>): Record<string, SimFac
 const buildGraph = (
   spec: GraphSpec, ctx: AnchorCtx, mk: (extra?: Partial<AnchorCtx>) => AnchorCtx,
   R: (a: any, label: string, c?: AnchorCtx) => number, fail: (m: string) => void, frames: number,
-): { graph: BuiltGraph; schedule?: ReturnType<typeof simulate> } => {
+): { graph: BuiltGraph; schedule?: ReturnType<typeof simulate>; pending: ReturnType<typeof pendingGraphFeatures> } => {
+  const pendingFeats = pendingGraphFeatures(spec);
+  const simPending = graphFeaturesUsed(spec).some((f) => SIM_FEATURES.includes(f) && pendingFeats.includes(f));
   const hop = spec.hop ?? 18;
   // nodes ---------------------------------------------------------------------------------------------
   const nodeSpecs = spec.nodes === 'base' ? BASE_NODES.map((n) => ({ id: n.id })) : spec.nodes;
@@ -336,7 +400,16 @@ const buildGraph = (
     reqIds.add(r.id); need(r.clientId, `request ${r.id}`); requests.push(r);
   };
   spec.traffic.forEach((t, i) => {
-    if ('clients' in t) {
+    if ('ramp' in t) {
+      const r = t.ramp;
+      const from = R(r.at, `traffic[${i}] ramp start`);
+      const until = R(r.until, `traffic[${i}] ramp until`);
+      let start = from;
+      for (let k = 0; start <= until; k++) {
+        addReq({ id: `r${requests.length + 1}`, clientId: r.clients[k % r.clients.length], startFrame: start, ...(r.service ? { serviceFrames: r.service } : {}) });
+        start += Math.max(r.min_every, Math.round(r.every * Math.pow(r.decay, k + 1)));
+      }
+    } else if ('clients' in t) {
       const start = R(t.at, `traffic[${i}] run`);
       t.clients.forEach((c, k) => addReq({ id: `r${requests.length + 1}`, clientId: c, startFrame: start + k * t.every, ...(t.service ? { serviceFrames: t.service } : {}) }));
     } else {
@@ -361,7 +434,9 @@ const buildGraph = (
 
   let sim: SimInput | null = null;
   let schedule: ReturnType<typeof simulate> | undefined;
-  if (requests.length || health) {
+  if (simPending) {
+    // the kit cannot simulate this scene yet (direct mode / pool change / failover): requests stay data, story checks wait for TASK-011
+  } else if (requests.length || health) {
     if (!simNodes.some((n) => n.kind === 'loadBalancer')) fail('traffic needs a loadBalancer node');
     sim = { nodes: simNodes, algorithm: spec.algorithm, requests, ...(stateEvents.length ? { stateEvents } : {}), ...(health ? { healthChecks: health } : {}), ...(spec.hop ? { timing: { hopFrames: spec.hop } } : {}) };
     schedule = simulate(sim);
@@ -398,10 +473,28 @@ const buildGraph = (
   if (spec.trace) { need(spec.trace.node, 'trace'); graph.trace = { node: spec.trace.node, start: RS(spec.trace.at, 'trace'), pad: spec.trace.pad ?? 22 }; }
   if (spec.sub) graph.sub = { text: spec.sub.text, at: spec.sub.at !== undefined ? RS(spec.sub.at, 'sub') : ctx.words[0]?.f ?? 0 };
 
+  const at = (a: any, label: string) => RS(a, label);
+  graph.extra = {
+    routing: spec.routing,
+    ...(spec.server ? { server: { capacity: spec.server.capacity, queueLimit: spec.server.queue_limit, ...(spec.server.service ? { service: spec.server.service } : {}) } } : {}),
+    ...(simPending ? { requests: requests.map((r) => ({ id: r.id, client: r.clientId, start: r.startFrame, ...(r.serviceFrames ? { service: r.serviceFrames } : {}), ...(r.tag ? { tag: r.tag } : {}) })), stateEvents: stateEvents.map((e) => ({ ...e })) } : {}),
+    poolEvents: spec.pool_events.map((e, i) => { need(e.node, `pool_events[${i}]`); return { at: at(e.at, `pool_events[${i}] ${e.action} ${e.node}`), node: e.node, action: e.action }; }),
+    ...(spec.failover ? (() => {
+      const f = spec.failover; need(f.active, 'failover.active'); need(f.standby, 'failover.standby');
+      return { failover: { active: f.active, standby: f.standby, vipChip: f.vip_chip, failAt: at(f.fail_at, 'failover.fail_at'), heartbeat: { start: at(f.heartbeat.start, 'failover.heartbeat.start'), every: f.heartbeat.every, missLimit: f.heartbeat.miss_limit, claimDelay: f.heartbeat.claim_delay } } };
+    })() : {}),
+    ...(spec.stamp ? { stamp: { text: spec.stamp.text, at: at(spec.stamp.at, 'stamp'), ...(spec.stamp.accent ? { accent: spec.stamp.accent } : {}), place: spec.stamp.place, ...(spec.stamp.size ? { size: spec.stamp.size } : {}), ...(spec.stamp.dim_graph !== undefined ? { dimGraph: spec.stamp.dim_graph } : {}) } } : {}),
+    ...(spec.park ? { park: { scale: spec.park.scale, widthPct: spec.park.width_pct } } : {}),
+    ...(spec.pills ? { pills: spec.pills.map((p, i) => ({ text: p.text, at: at(p.at, `pill ${i + 1}`), tone: p.tone })) } : {}),
+    showExtra: { ...(s.queue !== undefined ? { queue: s.queue } : {}), ...(s.client_ips !== undefined ? { clientIps: s.client_ips } : {}), ...(s.hash_chip !== undefined ? { hashChip: s.hash_chip } : {}), ...(s.sessions !== undefined ? { sessions: s.sessions } : {}) },
+  };
+  if (spec.stamp) { /* anchors above are logged in timeline.md */ }
+
   // story checks: the build FAILS when the simulated story is not the one the narration tells --------------------
   const ex = spec.expect;
   if (ex) {
-    if (!schedule) fail('expect: needs traffic');
+    if (simPending) { /* verified by TASK-011 when the simulation exists; listed as pending in timeline.md */ }
+    else if (!schedule) fail('expect: needs traffic');
     else {
       const byId = new Map(schedule.requests.map((r) => [r.id, r] as const));
       for (const r of schedule.requests) if (r.tag) byId.set(r.tag, r);
@@ -417,14 +510,26 @@ const buildGraph = (
         if (!r) fail(`STORY CHECK: no request "${c.request}"`);
         else if (r.server !== c.server) fail(`STORY CHECK failed: ${c.request} went to ${r.server}, expected ${c.server}`);
       });
+      const failed = schedule.requests.filter((r) => r.failed);
+      if (ex.failures) {
+        if (ex.failures.min !== undefined && failed.length < ex.failures.min) fail(`STORY CHECK failed: ${failed.length} request(s) failed, expected at least ${ex.failures.min}`);
+        if (ex.failures.max !== undefined && failed.length > ex.failures.max) fail(`STORY CHECK failed: ${failed.length} request(s) failed (${failed.map((r) => r.id).join(', ')}), expected at most ${ex.failures.max}`);
+      }
+      if (ex.first_failure) {
+        const a = RS(ex.first_failure.between[0], 'expect.first_failure.from');
+        const b = RS(ex.first_failure.between[1], 'expect.first_failure.to');
+        const first = failed.map((r) => r.failedAt ?? r.end).sort((x, y) => x - y)[0];
+        if (first === undefined) fail('STORY CHECK failed: nothing fails, but first_failure expects a failure');
+        else if (first < a || first > b) fail(`STORY CHECK failed: the first failure is at f${first}, expected within f${a}–f${b}`);
+      }
       if (ex.no_failures && schedule.requests.some((r) => r.failed)) fail(`STORY CHECK failed: requests failed: ${schedule.requests.filter((r) => r.failed).map((r) => r.id).join(', ')}`);
     }
   }
-  return { graph, schedule };
+  return { graph, schedule, pending: pendingFeats };
 };
 
 // ── build/timeline.md ─────────────────────────────────────────────────────────────────────────────────────
-const timelineMd = (sj: ScenesJson, log: LogRow[], input: BuildInput, estFrames: number, runtime: string): string => {
+const timelineMd = (sj: ScenesJson, log: LogRow[], input: BuildInput, estFrames: number, runtime: string, pendingAll: Array<{ scene: string; items: string[] }> = []): string => {
   const fps = sj.episode.fps;
   const L: string[] = [];
   L.push(`# Timeline — ${sj.episode.title} (${sj.episode.id})`, '', '> Generated by `studio build` — never edit. Timing comes only from `build/alignment.json`.', '');
@@ -434,6 +539,10 @@ const timelineMd = (sj: ScenesJson, log: LogRow[], input: BuildInput, estFrames:
   for (const s of sj.scenes) {
     const out = s.transitionOut.type === 'mask-wipe' ? `mask-wipe @f${s.transitionOut.at}` : s.transitionOut.type;
     L.push(`| ${s.id} | ${s.type}${s.chapter?.intro ? ' (chapter intro)' : ''} | ${s.chapter ? `${s.chapter.no} ${s.chapter.title}` : '—'} | ${fmtTime(s.start, fps)} (f${s.start}) | ${fmtTime(s.start + s.frames, fps)} | ${s.frames} | ${s.lead}/${s.tail} | ${s.transitionIn} → ${out} |`);
+  }
+  if (pendingAll.length) {
+    L.push('', '## Component pending (cannot render yet — TASK-011)', '');
+    for (const p of pendingAll) L.push(`- ${p.scene}: ${p.items.join('; ')}`);
   }
   const chaps = new Map<string, string[]>();
   for (const s of sj.scenes) if (s.chapter) chaps.set(`${s.chapter.no} ${s.chapter.title}`, [...(chaps.get(`${s.chapter.no} ${s.chapter.title}`) ?? []), s.id]);

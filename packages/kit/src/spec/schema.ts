@@ -33,6 +33,12 @@ export const SfxSpecSchema = z.strictObject({
   first: z.number().int().min(1).optional(),
 });
 
+export const HoldSchema = z.strictObject({
+  after: AnchorSchema,
+  frames: z.number().int().min(15).max(300),
+  cue: z.enum(['pause', 'none']).default('pause'),
+});
+
 /** YAML 1.1 turns a bare `on`/`off` into booleans; the loader keeps them as words, but accept both. */
 const OnOff = z.preprocess((v) => (v === true ? 'on' : v === false ? 'off' : v), z.enum(['on', 'off']));
 
@@ -56,6 +62,14 @@ const commonShape = {
   /** only for scenes without audio (`audio: none`): fixed length in frames */
   duration: z.number().int().min(30).optional(),
   sfx: z.array(SfxSpecSchema).default([]),
+  /**
+   * Think-holds (TASK-010): frames of silence the VIDEO inserts after a phrase — they are not in the voice-over file.
+   * `after` is the phrase whose LAST word ends the narration before the hold; every later word, anchor and the scene length move
+   * by `frames`, and the VO is played in segments around the hold. Cue `pause` shows "Pause & think" + countdown dots.
+   */
+  holds: z.array(HoldSchema).default([]),
+  /** section label for a scene that has no chapter (e.g. "Recap"): the title rises and demotes to the top-left label like a chapter title */
+  label: z.string().min(1).optional(),
 };
 
 // ── intro ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -81,14 +95,71 @@ export const ChapterSpecSchema = z.strictObject({
   props: z.strictObject({ title: z.string().optional(), sub: z.string().optional() }).default({}),
 });
 
-// ── custom (kit component escape hatch) ───────────────────────────────────────────────────────────────────
-export const CustomSpecSchema = z.strictObject({
-  ...commonShape,
-  type: z.literal('custom'),
-  /** name of a component registered in packages/kit/src/custom (never code in the episode folder) */
-  custom: z.string().min(1),
-  props: z.record(z.string(), z.unknown()).default({}),
+// ── custom (kit components that are not a graph) ──────────────────────────────────────────────────────────
+// One entry per kit component: props are validated here, so a spec for a component that is not built yet still validates
+// (the build reports it as "component pending" until it is in packages/kit/src/custom/registry.ts — see spec/features.ts).
+const custom = <N extends string, P extends z.ZodType>(name: N, props: P) =>
+  z.strictObject({ ...commonShape, type: z.literal('custom'), custom: z.literal(name), props });
+
+/** StepList (list-reveal): the chapter overview (`list`, S05) and the recap checklist (`checklist`, S14). Each item lands on its anchor word. */
+export const StepListPropsSchema = z.strictObject({
+  mode: z.enum(['list', 'checklist']).default('list'),
+  items: z.array(z.strictObject({
+    /** `list`: the number shown in mono teal (default: 1, 2, …) */
+    no: z.string().optional(),
+    title: z.string().min(1),
+    /** one-line gist under the title (`list` mode) */
+    gist: z.string().optional(),
+    at: AnchorSchema,
+  })).min(2).max(7),
 });
+
+const TableCell = z.strictObject({ text: z.string().min(1), at: AnchorSchema });
+/** CompareTable (gap component): two columns, labelled rows, cells reveal on their words, marker underlines, footer line. */
+export const CompareTablePropsSchema = z.strictObject({
+  columns: z.tuple([
+    z.strictObject({ head: z.string().min(1), at: AnchorSchema }),
+    z.strictObject({ head: z.string().min(1), at: AnchorSchema }),
+  ]),
+  rows: z.array(z.strictObject({ label: z.string().min(1), cells: z.tuple([TableCell, TableCell]) })).min(1).max(5),
+  /** text spans rendered in JetBrains Mono teal (paths, ports) */
+  mono: z.array(z.string().min(1)).default([]),
+  /** marker underline under one word of one cell */
+  underlines: z.array(z.strictObject({ row: z.number().int().min(0), col: z.union([z.literal(0), z.literal(1)]), word: z.string().min(1), at: AnchorSchema })).default([]),
+  footer: z.strictObject({ text: z.string().min(1), at: AnchorSchema }).optional(),
+});
+
+/** FlipCards (card-flip-reveal): question cards that flip to answers. Scene `holds` give the think-pause between question and answer. */
+export const FlipCardsPropsSchema = z.strictObject({
+  cards: z.array(z.strictObject({
+    eyebrow: z.string().min(1),
+    question: z.string().min(1),
+    answer: z.string().min(1),
+    /** the card brightens (its question is being asked) */
+    focus: AnchorSchema,
+    /** the card starts to flip (4f anticipation → 16f → spring); the answer is spoken */
+    flip: AnchorSchema,
+  })).min(1).max(4),
+  /** text of the cue shown during a `pause` hold */
+  cue_text: z.string().default('Pause & think'),
+});
+
+/** Outro (GlowOrbIntro variant): "Next episode" card; no chips, no runtime; true still to the end, last 15f fade to black. */
+export const OutroPropsSchema = z.strictObject({
+  series: z.string().optional(),
+  episode: z.string().default('Next episode'),
+  title: z.string().min(1),
+  subtitle: z.string().min(1),
+  subtitle_at: AnchorSchema,
+});
+
+export const CustomSpecSchema = z.discriminatedUnion('custom', [
+  custom('StepList', StepListPropsSchema),
+  custom('CompareTable', CompareTablePropsSchema),
+  custom('FlipCards', FlipCardsPropsSchema),
+  custom('Outro', OutroPropsSchema),
+]);
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });
@@ -138,6 +209,18 @@ export const TrafficSpecSchema = z.union([
     every: z.number().int().min(1),
     service: Frames.optional(),
   }),
+  // a ramp (the flood in S01): clients cycle; the gap starts at `every` and shrinks by `decay` each request down to `min_every`, until `until`
+  z.strictObject({
+    ramp: z.strictObject({
+      clients: z.array(NodeId).min(1),
+      at: AnchorSchema,
+      until: AnchorSchema,
+      every: z.number().int().min(1),
+      decay: z.number().gt(0).lt(1),
+      min_every: z.number().int().min(1),
+      service: Frames.optional(),
+    }),
+  }),
 ]);
 
 export const StateEventSpecSchema = z.discriminatedUnion('type', [
@@ -161,12 +244,22 @@ export const ExpectSchema = z.strictObject({
   request_to: z.array(z.strictObject({ request: z.string(), server: NodeId })).optional(),
   /** no request fails (503 / down / crashed) */
   no_failures: z.boolean().optional(),
+  /** how many requests fail in total */
+  failures: z.strictObject({ min: z.number().int().min(0).optional(), max: z.number().int().min(0).optional() }).optional(),
+  /** the first failure happens inside this window (the picture must not fail before the narration says so) */
+  first_failure: z.strictObject({ between: z.tuple([AnchorSchema, AnchorSchema]) }).optional(),
+  /** failover: the standby claims the virtual IP inside this window */
+  vip_claim: z.strictObject({ between: z.tuple([AnchorSchema, AnchorSchema]) }).optional(),
 });
 
 export const GraphSpecSchema = z.strictObject({
   ...commonShape,
   type: z.literal('graph'),
-  algorithm: z.enum(['roundRobin', 'weightedRoundRobin', 'leastConnections', 'ipHash']),
+  algorithm: z.enum(['roundRobin', 'weightedRoundRobin', 'leastConnections', 'ipHash']).default('roundRobin'),
+  /** `direct` = no load balancer: clients talk to the server (S01, S03). The server then has `server` capacity / queue. */
+  routing: z.enum(['lb', 'direct']).default('lb'),
+  /** direct mode: the server's workers and queue; a request that finds both full is rejected (503) */
+  server: z.strictObject({ capacity: z.number().int().min(1), queue_limit: z.number().int().min(0), service: Frames.optional() }).optional(),
   /** `base` = the shared 3 clients → LB → 3 servers layout; pos per node may override */
   layout: z.literal('base').default('base'),
   /** default: all seven BASE nodes present from frame 0 */
@@ -188,6 +281,14 @@ export const GraphSpecSchema = z.strictObject({
     health_path_label: z.string().optional(),
     service_rings: z.boolean().optional(),
     request_tags: z.boolean().optional(),
+    /** direct mode: `queue n/4` readout under the server (with load_bars) */
+    queue: z.boolean().optional(),
+    /** clients show their IP under the label (S09 users) */
+    client_ips: z.boolean().optional(),
+    /** ipHash: the hash chip at the LB that computes "326 mod 3 = 2 → index 2 → Server 3" for each request (toy hash, labelled) */
+    hash_chip: z.boolean().optional(),
+    /** ipHash: a cart marker appears on the server that first serves a user; ✗ when the user lands elsewhere */
+    sessions: z.boolean().optional(),
     rr_pointer: z.boolean().optional(),
     orbs: z.boolean().default(true),
     counter_highlight: z.strictObject({ at: AnchorSchema, dur: z.number().int().min(1).optional() }).optional(),
@@ -206,6 +307,30 @@ export const GraphSpecSchema = z.strictObject({
   trace: z.strictObject({ node: NodeId, at: AnchorSchema, pad: z.number().optional() }).optional(),
   /** chapter sub-label ("3 · Least connections") for scenes that continue a chapter */
   sub: z.strictObject({ text: z.string().min(1), at: AnchorSchema.optional() }).optional(),
+  /** ipHash: servers leave / join the pool; the hash is recomputed over the new pool (S09) */
+  pool_events: z.array(z.strictObject({ at: AnchorSchema, node: NodeId, action: z.enum(['leave', 'join']) })).default([]),
+  /** active-passive load balancers (S12): heartbeat, the active one fails, the standby claims the virtual IP */
+  failover: z.strictObject({
+    active: NodeId, standby: NodeId,
+    vip_chip: z.boolean().default(true),
+    /** the active LB dies */
+    fail_at: AnchorSchema,
+    heartbeat: z.strictObject({ start: AnchorSchema, every: z.number().int().min(1), miss_limit: z.number().int().min(1), claim_delay: z.number().int().min(0) }),
+  }).optional(),
+  /** TitleStamp (paper-title-card): a stamped line over the graph. S01 "What breaks first?" (dims the graph) · S09 takeaway note */
+  stamp: z.strictObject({
+    text: z.string().min(1),
+    at: AnchorSchema,
+    /** one word in a tone colour (index into the words of `text`) */
+    accent: z.strictObject({ word: z.number().int().min(0), tone: z.enum(['coral', 'teal']) }).optional(),
+    place: z.enum(['center', 'top-right']).default('center'),
+    size: z.number().min(32).max(160).optional(),
+    /** opacity the graph dims to while the stamp is up */
+    dim_graph: z.number().min(0).max(1).optional(),
+  }).optional(),
+  /** PillDeal (doc-park-left-pill-deal): the graph parks left, EXACTLY three pills deal in on the right (S03). Pill tone `coral` = failure. */
+  park: z.strictObject({ scale: z.number().min(0.5).max(1), width_pct: z.number().min(30).max(60) }).optional(),
+  pills: z.array(z.strictObject({ text: z.string().min(1), at: AnchorSchema, tone: z.enum(['blue', 'coral']).default('blue') })).length(3).optional(),
   expect: ExpectSchema.optional(),
 });
 

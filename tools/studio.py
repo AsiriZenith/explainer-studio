@@ -725,6 +725,8 @@ def cmd_build(a):
         for e in res["errors"]:
             print(f"  - {e}")
         sys.exit(1)
+    for p_ in res.get("pending", []):
+        print(f"component pending: {p_['scene']} - " + "; ".join(p_["items"]))
     write_json(os.path.join(ed, "build", "build-meta.json"), {"draft": bool(a.draft), "scenes": want, "bgm": (ep_in.get("bgm") or {}).get("track")})
     print(f"built {'slice ' + ','.join(want) if want else 'episode'}: {res['totalFrames']} frames{' (draft)' if a.draft else ''}")
     print("wrote build/scenes.json, build/timeline.md")
