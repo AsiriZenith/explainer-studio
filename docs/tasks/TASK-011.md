@@ -13,6 +13,12 @@ independent review, `docs/reports/REPORT-011.md` · **Gate:** stop — the user 
   FlipCards (card-flip-reveal) with think-hold cue, recap checklist, outro (GlowOrbIntro variant "Next: Consistent Hashing").
 - All on the series look (dark, chapter tint, Inter/JetBrains Mono, 40px label), captions outside camera.
 
+## 1a. Decisions from REPORT-010-feedback
+- Failure "thud" SFX (one CC0 sound, subtle; S01 first 503, S03 crash, S09 pool removal, S10 DOWN, S12 LB 1 fails).
+- CompareTable "focus row" for S11 (narrated row bright, others ~0.45, all bright at the footer).
+- Chapter 7 is "Interview corner" (episode.yaml updated). `storyboard/APPROVED` = `all`.
+- If `audio/S11.mp3` changed (user may regenerate for the NGINX pronunciation), re-run intake + align first.
+
 ## 1b. BGM (REPORT-009-feedback Q2)
 - `episode.yaml` bed = `calm-lofi-ambient`. Fix the loop seam dip (its first ~seconds are ~10 dB quieter): add a
   `loop_start`/trim option to the bed (loop from the body, not the intro) and verify no dip at any seam over the full episode.

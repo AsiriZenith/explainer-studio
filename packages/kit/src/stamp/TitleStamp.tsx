@@ -1,0 +1,70 @@
+// TitleStamp — kit item, adapted from paper-title-card (demos/typography/paper-title-card/PaperTitleCard.tsx).
+//
+// KEPT (card parameters): the line is pressed in word by word — word i starts at at + 4 + 4·i, 9f, bezier(0.2,0.75,0.3,1), scale 1.28 → 1 +
+// blur 7px → 0 + opacity (the letterpress recipe); exactly ONE accent word per line (italic + tone colour — two accents = no accent);
+// a short underline in the accent tone closes the line (scaleX 0 → 1 over 18f, starting 12f after the last word lands).
+// ADAPTED: the card is a paper-white title card; here the line sits on the dark series look, ink (off-white) text, no paper background, and
+// the graph behind is dimmed by the SceneRenderer (`dimGraph`). Serif → Inter (series font). No tail fade: the stamp stays to the end of its scene.
+import React from 'react';
+import { useCurrentFrame } from 'remotion';
+import { EASE, FONT, bezier, ramp } from '../fixtures/Polish';
+import { alpha } from '../fixtures/Look';
+import { COLORS } from '../theme/tokens';
+
+const PRESS = bezier(0.2, 0.75, 0.3, 1);
+export const STAMP_WORD_STEP = 4;
+export const STAMP_WORD_FRAMES = 9;
+
+export type TitleStampProps = {
+  text: string;
+  /** frame the first word starts pressing in */
+  at: number;
+  /** index of the one accent word */
+  accentWord?: number;
+  tone?: 'coral' | 'teal';
+  place?: 'center' | 'top-right';
+  size?: number;
+};
+
+/** Frame the last word has landed (the underline follows). */
+export const stampLandedAt = (text: string, at: number) => at + 4 + STAMP_WORD_STEP * (text.split(/\s+/).length - 1) + STAMP_WORD_FRAMES;
+
+export const TitleStamp: React.FC<TitleStampProps> = ({ text, at, accentWord, tone = 'coral', place = 'center', size = 120 }) => {
+  const f = useCurrentFrame();
+  if (f < at) return null;
+  const words = text.split(/\s+/);
+  const toneCol = tone === 'coral' ? COLORS.coral : COLORS.teal;
+  const landed = stampLandedAt(text, at);
+  const underline = ramp(f, landed - 6, 18, bezier(0.3, 0, 0.2, 1));
+  const center = place === 'center';
+  const box: React.CSSProperties = center
+    ? { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', paddingBottom: 90 }
+    : { position: 'absolute', right: 96, top: 92, width: 780, display: 'flex', justifyContent: 'flex-end' };
+  return (
+    <div style={box}>
+      <div style={{ textAlign: center ? 'center' : 'right' }}>
+        <div style={{
+          fontFamily: FONT.sans, fontSize: size, fontWeight: 700, lineHeight: 1.12, letterSpacing: '-0.02em', color: COLORS.ink,
+          display: 'flex', flexWrap: 'wrap', justifyContent: center ? 'center' : 'flex-end', columnGap: '0.26em',
+          textShadow: `0 4px 30px ${alpha(COLORS.shadow, 0.9)}`,
+        }}>
+          {words.map((w, i) => {
+            const t = ramp(f, at + 4 + STAMP_WORD_STEP * i, STAMP_WORD_FRAMES, PRESS);
+            const accent = i === accentWord;
+            return (
+              <span key={i} style={{
+                display: 'inline-block', opacity: t, transform: `scale(${(1.28 - 0.28 * t).toFixed(4)})`, filter: t < 1 ? `blur(${((1 - t) * 7).toFixed(2)}px)` : undefined,
+                fontStyle: accent ? 'italic' : 'normal', color: accent ? toneCol : undefined,
+              }}>{w}</span>
+            );
+          })}
+        </div>
+        <div style={{
+          height: center ? 7 : 5, width: center ? 240 : 150, borderRadius: 4, background: toneCol, marginTop: center ? 30 : 14, marginLeft: center ? 'auto' : 'auto', marginRight: center ? 'auto' : 0,
+          transform: `scaleX(${underline.toFixed(4)})`, transformOrigin: center ? '50% 50%' : '100% 50%', boxShadow: `0 0 18px ${alpha(toneCol, 0.5)}`,
+        }} />
+      </div>
+    </div>
+  );
+};
+export const _ease = EASE;

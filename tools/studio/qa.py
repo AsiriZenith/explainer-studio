@@ -156,7 +156,17 @@ def main():
                 continue
             a = (s["start"] + s["words"][0]["f"]) / fps
             b = (s["start"] + s["vo"]["at"]) / fps + s["vo"]["durationS"]
-            v, g = lufs(vo_s, a, b), lufs(bgm_s, a, b)
+            if s["vo"].get("segments"):  # think-holds lengthen the scene: the VO ends later than at + durationS
+                b = (s["start"] + s["frames"]) / fps
+            if True:  # voSpans already exclude the silent holds
+                # only narration spans inside the scene (a >2 s pause inside a scene legitimately un-ducks the bed)
+                wins = [(max(a, sp["startFrame"] / fps), min(b, sp["endFrame"] / fps)) for sp in sc.get("voSpans", [])
+                        if sp["endFrame"] / fps > a and sp["startFrame"] / fps < b]
+                wins = [w for w in wins if w[1] - w[0] > 1.0] or [(a, b)]
+            # worst window decides (a margin must hold wherever the voice is speaking)
+            per = [(lufs(vo_s, x, y), lufs(bgm_s, x, y)) for x, y in wins if y - x > 0.5]
+            per = [(pv, pg) for pv, pg in per if pv is not None and pg is not None] or [(lufs(vo_s, a, b), lufs(bgm_s, a, b))]
+            v, g = min(per, key=lambda t: t[0] - t[1])
             margins.append((s["id"], v, g, v - g))
             if v - g < MARGIN_MIN_DB:
                 failures.append(f"VO-BGM margin {s['id']}: {v - g:.1f} dB (< {MARGIN_MIN_DB})")

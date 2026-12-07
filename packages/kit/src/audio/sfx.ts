@@ -10,10 +10,11 @@ export const SFX_FILE: Record<SfxId, string> = {
   whoosh: 'audio/sfx/whoosh.wav',
   pen: 'audio/sfx/pen.wav',
   swell: 'audio/sfx/swell.wav',
+  thud: 'audio/sfx/thud.wav',
 };
 
 /** Sample length in frames at 30 fps (from audio-manifest.json); caps the <Sequence> so nothing hangs past its file. */
-export const SFX_FRAMES: Record<SfxId, number> = { pop: 15, tick: 3, whoosh: 19, pen: 25, swell: 92 };
+export const SFX_FRAMES: Record<SfxId, number> = { pop: 15, tick: 3, whoosh: 19, pen: 25, swell: 92, thud: 6 };
 
 export type SfxPlacement = { frame: number; sound: SfxId; volume: number; rate: number };
 
@@ -40,6 +41,14 @@ const expand = (c: SfxCue, ctx: { demoteAt?: number; schedule?: Schedule }): Sfx
     return landingFrames(ctx.schedule, c.first ?? 3).map((frame, i) => ({
       frame, sound: c.sound, volume: c.vol * Math.pow(DB3, i), rate: [1, 0.92, 1.08][i % 3],
     }));
+  }
+  if (c.at === 'failures') {
+    // the first n failures of the scene (a failed request lands its ✗ at failedAt); hits closer than 20f collapse into one
+    if (!ctx.schedule) throw new Error('sfx: failures cue needs the scene schedule');
+    const fr = ctx.schedule.requests.filter((r) => r.failed).map((r) => r.failedAt ?? r.end).sort((a, b) => a - b);
+    const picked: number[] = [];
+    for (const f of fr) if (!picked.length || f - picked[picked.length - 1] >= 20) picked.push(f);
+    return picked.slice(0, c.first ?? 1).map((frame) => ({ frame, sound: c.sound, volume: c.vol, rate: 1 }));
   }
   if (c.at === 'demote') {
     if (ctx.demoteAt === undefined) throw new Error('sfx: demote cue needs demoteAt');

@@ -40,3 +40,11 @@ https://freesound.org/people/syntheffects/sounds/685256/
 CC0-1.0: http://creativecommons.org/publicdomain/zero/1.0/
 Edits: gain-normalised to a -12 dBFS sample peak and decoded to wav (see audio-manifest.json "changes").
 ~~~
+
+~~~text
+thud.wav — DERIVED from tick.wav (fs-652615.mp3, "WOOD.wav" by Krokulator)
+https://freesound.org/people/Krokulator/sounds/652615/
+CC0-1.0: http://creativecommons.org/publicdomain/zero/1.0/
+Edits (TASK-011, ffmpeg): pitched down to 0.3x speed (asetrate), 2x low-pass 380 Hz, short echo (38 ms), 160 ms fade-out, gain-normalised to a -12 dBFS sample peak.
+Why derived: the Freesound download failed with an expired TLS certificate on 2026-12-06 and certificate checks were not bypassed; swap in a sourced "low thud" later if wanted.
+~~~

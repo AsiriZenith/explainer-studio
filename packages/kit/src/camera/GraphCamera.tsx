@@ -34,7 +34,7 @@ const clampCentre = (cx: number, cy: number, z: number) => ({
 });
 
 /** Camera framing + per-node dim level at frame f. Pure: unit-tested. */
-export const cameraStateAt = (keys: CameraKey[], nodes: GraphNode[], f: number): CameraState => {
+export const cameraStateAt = (keys: CameraKey[], nodes: GraphNode[], f: number, bottomExtra = 0): CameraState => {
   validateCameraKeys(keys);
   const map = nodeMap(nodes);
   let s: CameraState = { cx: W / 2, cy: H / 2, zoom: 1, dim: Object.fromEntries(nodes.map((n) => [n.id, 1])) };
@@ -58,7 +58,7 @@ export const cameraStateAt = (keys: CameraKey[], nodes: GraphNode[], f: number):
       const zoom = k.zoom ?? 1.25;
       // caption safe band: no node may end up below SAFE_BOTTOM on screen (captions live at y ≥ 880), so the view centre
       // is pushed down (content up) until the lowest node clears it
-      const allBottom = Math.max(...nodes.map((n) => { const r = nodeRectAt(n, f); return r.y + r.h; }));
+      const allBottom = Math.max(...nodes.map((n) => { const r = nodeRectAt(n, f); return r.y + r.h; })) + bottomExtra;
       const cyMin = allBottom - (SAFE_BOTTOM - H / 2) / zoom;
       const c = clampCentre((x0 + x1) / 2, Math.max((y0 + y1) / 2, cyMin), zoom);
       const lo = k.dimOthers ?? DEFAULT_DIM;
@@ -74,13 +74,18 @@ export const cameraStateAt = (keys: CameraKey[], nodes: GraphNode[], f: number):
   return s;
 };
 
-export type GraphCameraProps = NetworkGraphProps & { camera: CameraKey[] };
+export type GraphCameraProps = NetworkGraphProps & {
+  camera: CameraKey[];
+  /** drawn in the SAME camera space as the graph (a trace ring around a node must follow a push-in) */
+  overlay?: React.ReactNode;
+};
 
-export const GraphCamera: React.FC<GraphCameraProps> = ({ camera, ...graph }) => {
+export const GraphCamera: React.FC<GraphCameraProps> = ({ camera, overlay, ...graph }) => {
   const f = useCurrentFrame();
-  const st = cameraStateAt(camera, graph.nodes, f);
+  // readouts under the cards (queue n/4, cart chips) must clear the caption band too
+  const st = cameraStateAt(camera, graph.nodes, f, graph.show?.queue || graph.show?.sessions ? 66 : 0);
   const identity = Math.abs(st.zoom - 1) < 1e-4 && Math.abs(st.cx - W / 2) < 0.01 && Math.abs(st.cy - H / 2) < 0.01;
-  const graphEl = <NetworkGraph {...graph} dim={(id) => st.dim[id] ?? 1} />;
+  const graphEl = <><NetworkGraph {...graph} dim={(id) => st.dim[id] ?? 1} />{overlay}</>;
   if (identity) return graphEl;
   return (
     <AbsoluteFill style={{ overflow: 'visible' }}>

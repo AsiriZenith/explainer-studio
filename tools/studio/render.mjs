@@ -196,9 +196,15 @@ export function render(a) {
     const tmp = path.join(chunkDir, `${s.id}.partial.mp4`);
     const args = ['render', bundleDir, `Scene-${s.id}`, tmp, '--codec=h264', `--crf=${settings.crf}`, '--pixel-format=yuv420p', '--muted', '--concurrency=4', '--timeout=90000', '--overwrite'];
     if (a.draft) args.push('--scale=0.5');
-    remotion(id, staged.pub, args);
-    const v = ffprobeJson(tmp).streams.find((x) => x.codec_type === 'video');
-    if (+v.nb_frames !== s.frames) throw new Error(`${s.id}: chunk has ${v.nb_frames} frames, expected ${s.frames}`);
+    // A font delayRender retry can leave one extra/missing frame in a chunk (seen: +1). The frame count is checked and the chunk
+    // re-rendered (up to 3 tries) rather than shipping a chunk that would shift every later scene.
+    for (let attempt = 1; ; attempt++) {
+      remotion(id, staged.pub, args);
+      const v = ffprobeJson(tmp).streams.find((x) => x.codec_type === 'video');
+      if (+v.nb_frames === s.frames) break;
+      if (attempt >= 3) throw new Error(`${s.id}: chunk has ${v.nb_frames} frames, expected ${s.frames} (after ${attempt} renders)`);
+      console.warn(`  ${s.id}: chunk has ${v.nb_frames} frames, expected ${s.frames}; re-rendering (${attempt}/3)`);
+    }
     fs.renameSync(tmp, chunkFile(s));
     cache[s.id] = { hash: sceneHash(s), frames: s.frames, kit: ver.kit, studio: ver.studio, at: 'see file mtime' };
     fs.writeFileSync(cachePath, JSON.stringify(cache, null, 1));
@@ -224,14 +230,17 @@ export function render(a) {
   if (audioStale) {
     const t = Date.now();
     const raw = path.join(build, '_audio-raw.wav');
-    const attempts = { master: renderChecked('master', raw) };
+    const mprops = path.join(build, '_stem-all.json');
+    fs.writeFileSync(mprops, JSON.stringify({ stem: 'all', audioOnly: true }));
+    const attempts = { master: renderChecked('master', raw, [`--props=${mprops}`]) };
+    fs.rmSync(mprops, { force: true });
     const n = normalise(raw, masterPath);
     fs.rmSync(raw, { force: true });
     const stems = {};
     if (!a.draft) {
       for (const stem of ['vo', 'bgm', 'sfx']) {
         const props = path.join(build, `_stem-${stem}.json`);
-        fs.writeFileSync(props, JSON.stringify({ stem }));
+        fs.writeFileSync(props, JSON.stringify({ stem, audioOnly: true }));
         const dst = path.join(audioDir, `stem-${stem}.wav`);
         remotion(id, staged.pub, ['render', bundleDir, 'Episode', dst, '--codec=wav', `--props=${props}`, '--timeout=90000', '--overwrite']);
         if (stem === 'vo') { // informational: stems only feed the margin report (±0.1 s of window shift does not change a dB margin); the master is what ships

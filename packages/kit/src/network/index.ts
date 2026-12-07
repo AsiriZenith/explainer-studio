@@ -1,7 +1,7 @@
 // Public API of the NetworkGraph kit item. The studio imports from here (via packages/studio/src/kit.ts):
 //   import { simulate, NetworkGraph, TraceCallout, nodeRectAt } from '../../kit/src/network';
 export * from './types';
-export { simulate, DEFAULT_TIMING, isAliveAt, lbViewAt, slowFactorAt } from './simulate';
+export { simulate, DEFAULT_TIMING, isAliveAt, lbViewAt, slowFactorAt, inPoolAt, failoverTimeline, BEAT_FRAMES } from './simulate';
 export { ALGORITHMS, toyIpHash, type AlgorithmFactory, type PickContext, type Picker } from './algorithms';
 export * from './queries';
 export * from './graph';

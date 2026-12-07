@@ -180,26 +180,27 @@ describe('think-holds, custom scenes, pending features', () => {
     expect(SceneSpecSchema.safeParse(flip({ props: { cards: [], nope: 1 } })).success).toBe(false);
     expect(SceneSpecSchema.safeParse(flip({ custom: 'Banana' })).success).toBe(false);
     const r = mk(flip());
-    expect(r.pending).toEqual([{ scene: 'S13', items: [expect.stringContaining('FlipCards')] }]);
+    expect(r.errors).toEqual([]);
+    expect(r.pending ?? []).toEqual([]); // FlipCards is built (TASK-011)
   });
   it('catches a flip before its question', () => {
     const r = mk(flip({ props: { cards: [{ eyebrow: 'Q1', question: 'q', answer: 'a', focus: 'Question two', flip: 'Question one' }] } }));
     expect(r.ok).toBe(false);
     expect(r.errors.join()).toMatch(/flips .* before it is asked/);
   });
-  it('direct-mode graph scenes build as pending (sim and story checks wait for the kit), the ramp expands to requests', () => {
+  it('direct-mode graph scenes simulate with capacity/queue, the ramp expands to requests', () => {
     const g = {
       id: 'S13', type: 'graph', routing: 'direct', chapter: 1, nodes: [{ id: 'c1' }, { id: 'c2' }, { id: 's1', label: 'Server', pos: { x: 1620, y: 500 } }],
       edges: [{ from: ['c1', 'c2'], to: 's1' }], server: { capacity: 4, queue_limit: 4 },
-      traffic: [{ ramp: { clients: ['c1', 'c2'], at: 'Question one', until: 'Question two', every: 30, decay: 0.9, min_every: 10 } }],
+      traffic: [{ ramp: { clients: ['c1', 'c2'], at: 'Question one', until: 'Question two', every: 8, decay: 0.9, min_every: 4 } }],
       expect: { first_failure: { between: ['Question one', 'Question two'] } },
     };
     const r = mk(g);
     expect(r.errors).toEqual([]);
     const s = r.scenes!.scenes[0];
-    expect(s.pending!.length).toBeGreaterThan(0);
-    expect(s.graph!.sim).toBeNull();
-    expect(s.graph!.extra!.server).toMatchObject({ capacity: 4, queueLimit: 4 });
+    expect(s.pending ?? []).toEqual([]);
+    expect(s.graph!.sim).not.toBeNull();
+    expect(s.graph!.capacity).toBe(4);
   });
   it('the stamp / pills schema: exactly three pills', () => {
     const base = { id: 'S01', type: 'graph', pills: [{ text: 'a', at: 'x' }, { text: 'b', at: 'x' }] };

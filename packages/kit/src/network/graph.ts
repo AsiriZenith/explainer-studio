@@ -22,6 +22,8 @@ export type GraphNode = {
   id: string;
   kind: NodeKind;
   label: string;
+  /** client IP shown under the card (S09 `show.client_ips`) */
+  ip?: string;
   pos: Pt;
   enter?: NodeEnter;
   moves?: NodeMove[];

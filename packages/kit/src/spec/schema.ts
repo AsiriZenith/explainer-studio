@@ -11,7 +11,7 @@ import { z } from 'zod';
 // String forms (parsed by anchors.ts):
 //   "exporting a big report"        first occurrence of the phrase in THIS scene's narration; frame = its first word's start
 //   "exporting a big report @-6"    …plus an offset in frames (@+12 / @-6)
-//   scene_start | scene_end | demote | transition_out | landings      reserved words (landings: sfx only; demote: chapter-intro scenes)
+//   scene_start | scene_end | demote | transition_out | landings | failures      reserved words (landings / failures: sfx only; demote: chapter-intro scenes)
 //   sim:report_done-14 | sim:r8.decision+3                           a fact of the simulation: <request id or tag>[._]<start|decision|arrival|done>
 // Object form: { phrase, occurrence: 2, offset: -6 }
 export const AnchorSchema = z.union([
@@ -24,12 +24,12 @@ const Frames = z.number().int().min(0);
 const NodeId = z.string().regex(/^[A-Za-z][A-Za-z0-9_]*$/, 'node id');
 
 // ── shared ────────────────────────────────────────────────────────────────────────────────────────────────
-export const SfxSoundSchema = z.enum(['pop', 'tick', 'whoosh', 'pen', 'swell']);
+export const SfxSoundSchema = z.enum(['pop', 'tick', 'whoosh', 'pen', 'swell', 'thud']);
 export const SfxSpecSchema = z.strictObject({
   at: AnchorSchema,
   sound: SfxSoundSchema,
   vol: z.number().min(0).max(1.5).default(1),
-  /** `at: landings` only: how many request landings get a tick */
+  /** `at: landings` / `at: failures` only: how many request landings (failures) get a hit */
   first: z.number().int().min(1).optional(),
 });
 
@@ -68,6 +68,11 @@ const commonShape = {
    * by `frames`, and the VO is played in segments around the hold. Cue `pause` shows "Pause & think" + countdown dots.
    */
   holds: z.array(HoldSchema).default([]),
+  /**
+   * Caption spelling fixes: a SCRIPT word → the text the caption shows (the script spells "engine-x" for the voice; the caption reads "NGINX").
+   * Punctuation around the word is kept; anchors still match the script spelling.
+   */
+  caption_fix: z.record(z.string(), z.string()).default({}),
   /** section label for a scene that has no chapter (e.g. "Recap"): the title rises and demotes to the top-left label like a chapter title */
   label: z.string().min(1).optional(),
 };
@@ -304,7 +309,7 @@ export const GraphSpecSchema = z.strictObject({
     x: z.number().optional(), y: z.number().optional(), align: z.enum(['left', 'right']).optional(),
   }).optional(),
   /** ink trace ring around a node */
-  trace: z.strictObject({ node: NodeId, at: AnchorSchema, pad: z.number().optional() }).optional(),
+  trace: z.strictObject({ node: NodeId, at: AnchorSchema, /** the ring fades here (default: stays to the end / the mask-wipe) */ until: AnchorSchema.optional(), pad: z.number().optional() }).optional(),
   /** chapter sub-label ("3 · Least connections") for scenes that continue a chapter */
   sub: z.strictObject({ text: z.string().min(1), at: AnchorSchema.optional() }).optional(),
   /** ipHash: servers leave / join the pool; the hash is recomputed over the new pool (S09) */

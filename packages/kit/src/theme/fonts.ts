@@ -21,7 +21,9 @@ const FILES: Array<{ family: string; file: string; weight: string }> = [
 let loaded: Promise<unknown> | null = null;
 
 /** Idempotent; call once at module level of the entry (Root.tsx). */
-export const loadSeriesFonts = () => {
+export const loadSeriesFonts = (opts: { skip?: boolean } = {}) => {
+  // skip: audio-only renders (input prop audioOnly) never draw a frame, and a font delayRender retry there shifts the VO late
+  if (opts.skip) return Promise.resolve();
   if (!loaded) {
     loaded = Promise.all(
       FILES.map((f) => {

@@ -3,16 +3,23 @@
 
 export const BGM_CROSSFADE_FRAMES = 90; // 3 s @ 30 fps
 
-export type BgmSegment = { from: number; frames: number; fadeIn: number; fadeOut: number };
+export type BgmSegment = { from: number; frames: number; fadeIn: number; fadeOut: number; /** frames skipped at the start of the track for this copy */ offset: number };
 
-/** Segments covering [0, total). Single segment when the track is long enough or its length is unknown (durationFrames <= 0). */
-export const planBgmLoop = (durationFrames: number, total: number, crossfade = BGM_CROSSFADE_FRAMES): BgmSegment[] => {
-  if (durationFrames <= 0 || durationFrames >= total) return [{ from: 0, frames: Math.max(1, total), fadeIn: 0, fadeOut: 0 }];
-  const x = Math.min(crossfade, Math.floor(durationFrames / 3));
-  const step = durationFrames - x;
+/**
+ * Segments covering [0, total). Single segment when the track is long enough or its length is unknown (durationFrames <= 0).
+ * `loopStart` (frames): copies after the first start there instead of at 0, so a quiet intro plays once and the loop runs the body.
+ */
+export const planBgmLoop = (durationFrames: number, total: number, crossfade = BGM_CROSSFADE_FRAMES, loopStart = 0): BgmSegment[] => {
+  if (durationFrames <= 0 || durationFrames >= total) return [{ from: 0, frames: Math.max(1, total), fadeIn: 0, fadeOut: 0, offset: 0 }];
+  const ls = Math.max(0, Math.min(loopStart, Math.floor(durationFrames / 2)));
+  const x = Math.min(crossfade, Math.floor((durationFrames - ls) / 3));
   const out: BgmSegment[] = [];
-  for (let from = 0; from < total; from += step) {
-    out.push({ from, frames: durationFrames, fadeIn: from === 0 ? 0 : x, fadeOut: from + durationFrames >= total ? 0 : x });
+  let from = 0;
+  for (let i = 0; from < total; i++) {
+    const offset = i === 0 ? 0 : ls;
+    const frames = durationFrames - offset;
+    out.push({ from, frames, fadeIn: i === 0 ? 0 : x, fadeOut: from + frames >= total ? 0 : x, offset });
+    from += frames - x;
   }
   return out;
 };

@@ -16,8 +16,8 @@ export const FEATURES = {
 } as const;
 export type FeatureKey = keyof typeof FEATURES;
 
-/** Features that exist in packages/kit today. TASK-011 adds keys here as it builds them. */
-export const IMPLEMENTED_FEATURES: ReadonlySet<FeatureKey> = new Set<FeatureKey>([]);
+/** Features that exist in packages/kit today (TASK-011: all of them). A new feature starts out missing here until it is built. */
+export const IMPLEMENTED_FEATURES: ReadonlySet<FeatureKey> = new Set<FeatureKey>(Object.keys(FEATURES) as FeatureKey[]);
 
 /** Features a graph spec uses (implemented or not). */
 export const graphFeaturesUsed = (g: GraphSpec): FeatureKey[] => {

@@ -698,6 +698,7 @@ def cmd_build(a):
     bgm = dict(ep.get("bgm") or {})
     if getattr(a, "bgm", None):                       # one-off ear-check: --bgm calm-ambient-piano
         bgm["track"] = a.bgm if "/" in a.bgm else f"audio/bgm/{a.bgm}{'' if '.' in a.bgm else '.mp3'}"
+        bgm.pop("loop_start", None); bgm.pop("loop_end", None)   # those belong to the episode's own bed, not to the override
     if bgm:
         track = os.path.join(_REPO, "packages", "kit", "public", bgm.get("track") or "audio/bgm/g-eazy-nba-type.mp3")
         if not os.path.isfile(track):

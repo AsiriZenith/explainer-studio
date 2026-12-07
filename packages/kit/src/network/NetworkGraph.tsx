@@ -20,7 +20,8 @@ import {
   type Curve, type GraphEdge, type GraphNode, type Rect, type Side,
 } from './graph';
 import { NodeIcon } from './icons';
-import { handledAt, healthAt, inServiceAt, landingsOn, lastAliveChange, lastHealthChange, rrPointerAt } from './queries';
+import { cartEvents, cartsAt, handledAt, healthAt, inServiceAt, landingsOn, lastAliveChange, lastHealthChange, poolMemberAt, queuedAt, rejectedBy, rrPointerAt, vipHolderAt } from './queries';
+import { BEAT_FRAMES } from './simulate';
 import type { Hop, RequestOutcome, Schedule } from './types';
 
 export type GraphShow = {
@@ -37,6 +38,16 @@ export type GraphShow = {
   orbs?: boolean;
   /** Draw a teal underline under every counter for a moment (S08 B3). */
   counterHighlight?: { at: number; dur?: number };
+  /** direct mode: `queue n/4` readout under the server */
+  queue?: boolean;
+  /** clients show their IP under the card (nodes carry `ip`) */
+  clientIps?: boolean;
+  /** ipHash: the chip at the LB with the hash arithmetic of the latest decision */
+  hashChip?: boolean;
+  /** ipHash: cart markers on servers, ✗ when a user lands without their cart */
+  sessions?: boolean;
+  /** failover: the virtual-IP chip on the LB that holds it */
+  vipChip?: boolean;
 };
 
 export type Badge = {
@@ -154,12 +165,13 @@ export const failMarkPoint = (nodes: GraphNode[], schedule: Schedule, requestId:
   const map = nodeMap(nodes);
   const r = schedule.requests.find((q) => q.id === requestId);
   if (!r || !r.failed) throw new Error(`failMarkPoint: ${requestId} did not fail`);
-  const onNode = r.server ?? schedule.lbId;
-  const same = schedule.requests.filter((q) => q.failed && (q.server ?? schedule.lbId) === onNode && q.failedAt! <= r.failedAt!);
+  const lbOf = (q: RequestOutcome) => q.lb ?? schedule.lbId;
+  const onNode = r.server ?? lbOf(r);
+  const same = schedule.requests.filter((q) => q.failed && (q.server ?? lbOf(q)) === onNode && q.failedAt! <= r.failedAt!);
   const stack = same.indexOf(r);
-  const c = r.server ? curveBetween(map, schedule.lbId, r.server, f) : null;
+  const c = r.server ? curveBetween(map, lbOf(r), r.server, f) : null;
   if (c) return pointBack(c, 46 + stack * 50);
-  const rect = nodeRectAt(map.get(schedule.lbId)!, f);
+  const rect = nodeRectAt(map.get(lbOf(r))!, f);
   const p = portAt(rect, 'right');
   return { x: p.x + 46 + stack * 50, y: p.y };
 };
@@ -185,11 +197,22 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
   if (sched) for (const n of nodes) landings.set(n.id, landingsOn(sched, n.id));
 
   const downLevel = (id: string) => {
-    if (!sched || !show.health || !isServer(id)) return 0;
-    const c = lastHealthChange(sched, id, f);
-    if (!c) return 0;
-    return c.state === 'down' ? ramp(f, c.frame, 12, EASE.out) : 1 - ramp(f, c.frame, 12, EASE.out);
+    if (!sched || !isServer(id)) return 0;
+    let lvl = 0;
+    if (show.health) {
+      const c = lastHealthChange(sched, id, f);
+      if (c) lvl = c.state === 'down' ? ramp(f, c.frame, 12, EASE.out) : 1 - ramp(f, c.frame, 12, EASE.out);
+    }
+    // ipHash pool change: a server that left the pool reads as down
+    if (sched.poolEvents.length && !poolMemberAt(sched, id, f)) {
+      const leave = [...sched.poolEvents].reverse().find((e) => e.nodeId === id && e.action === 'leave' && e.frame <= f);
+      lvl = Math.max(lvl, leave ? ramp(f, leave.frame, 12, EASE.out) : 1);
+    }
+    return lvl;
   };
+  /** failover: the active LB died (0..1) */
+  const lbDeadLevel = (id: string) => (sched?.failover && id === sched.failover.active ? ramp(f, sched.failover.failAt, 8, EASE.out) : 0);
+  const isDirect = sched?.routing === 'direct';
   const crashLevel = (id: string) => {
     if (!sched || !isServer(id)) return 0;
     const h = healthAt(sched, id, f);
@@ -287,7 +310,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     const e = HOP_EASE(Math.min(1, (f - h.start) / Math.max(1, h.end - h.start)));
     const growing = f < h.end;
     const fade = 1 - ramp(f, h.end + 4, 14, EASE.swift);
-    const failsHere = r.failed && h.kind === 'toServer' && r.failReason === 'serverDown';
+    const failsHere = r.failed && ((h.kind === 'toServer' && (r.failReason === 'serverDown' || r.failReason === 'overloaded')) || (h.kind === 'toLb' && r.failReason === 'lbDown'));
     const t0 = Math.max(0, e - TAIL_SPAN);
     const pts: { x: number; y: number }[] = [];
     const steps = Math.max(2, Math.ceil(((e - t0) * N)) + 1);
@@ -348,7 +371,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
   const markEls: React.ReactNode[] = [];
   if (sched) {
     for (const r of sched.requests) {
-      if (!r.failed || f < r.failedAt!) continue;
+      if (!r.failed || f < r.failedAt! || sched.routing === 'direct') continue;
       const age = f - r.failedAt!;
       const upAfter = r.server ? sched.healthChanges.find((c) => c.server === r.server && c.state === 'up' && c.frame > r.failedAt!) : undefined;
       const clearAt = Math.min(r.failedAt! + failMarkHold, upAfter ? upAfter.frame : Infinity);
@@ -442,6 +465,15 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     }
   }
 
+  // failover: the role suffix follows the story ("LB 2 · standby" → "LB 2 · active" once it holds the virtual IP)
+  const roleLabel = (id: string, label: string) => {
+    const fo = sched?.failover;
+    if (!fo || (id !== fo.active && id !== fo.standby) || !label.includes(' · ')) return label;
+    const role = id === fo.active ? (f >= fo.failAt ? 'down' : 'active') : f >= fo.claimAt ? 'active' : 'standby';
+    return `${label.split(' · ')[0]} · ${role}`;
+  };
+  const clientLetter = (id: string) => (map.get(id)?.label.trim().split(/\s+/).pop() ?? id).slice(0, 2);
+
   // nodes -------------------------------------------------------------------------
   const nodeEls = nodes.map((n) => {
     const e = enterState(n, f, fps);
@@ -460,18 +492,19 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     let lit = 0;
     if (sched && n.kind === 'server') {
       for (const r of sched.requests) {
-        if (r.server !== n.id || r.failed) continue;
-        lit = Math.max(lit, ramp(f, r.arrival, 6, EASE.out) * (1 - ramp(f, r.end, 10, EASE.out)));
+        if (r.server !== n.id || (r.failed && !(sched.routing === 'direct' && r.failReason === 'serverCrashed'))) continue;
+        lit = Math.max(lit, ramp(f, r.startedAt ?? r.arrival, 6, EASE.out) * (1 - ramp(f, r.end, 10, EASE.out)));
       }
     }
     const down = downLevel(n.id);
+    const lbDead = lbDeadLevel(n.id);
     const crashed = crashLevel(n.id);
     const crashEvt = sched && n.kind === 'server' ? lastAliveChange(sched, n.id, f) : undefined;
     const crashPulse = crashEvt && crashEvt.type === 'crash' ? pulseAmp(f, crashEvt.frame) : 0;
     const upChange = sched && show.health ? lastHealthChange(sched, n.id, f) : undefined;
     if (upChange?.state === 'up') pulse = Math.max(pulse, pulseAmp(f, upChange.frame));
     const tealK = Math.max(pulse, 0.4 * lit) * (1 - down);
-    const coralK = Math.max(crashPulse, 0.75 * crashed, 0.6 * down);
+    const coralK = Math.max(crashPulse, 0.75 * crashed, 0.6 * down, 0.75 * lbDead);
 
     // counter + load
     let counter: { label: string; value: number; flash: number } | null = null;
@@ -488,14 +521,15 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     let load = 0;
     if (sched && n.kind === 'server' && show.loadBars) {
       for (const r of sched.requests) {
-        if (r.server !== n.id || r.failed) continue;
-        load += ramp(f, r.arrival, 8, EASE.out) * (1 - ramp(f, r.end, 8, EASE.out));
+        if (r.server !== n.id || (r.failed && !(sched.routing === 'direct' && r.failReason === 'serverCrashed'))) continue;
+        load += ramp(f, r.startedAt ?? r.arrival, 8, EASE.out) * (1 - ramp(f, r.end, 8, EASE.out));
       }
-      load = Math.min(1, load / capacity);
+      load = Math.min(1, load / (sched.direct?.capacity ?? capacity));
     }
 
     const lbDown = sched && show.health && n.kind === 'server' ? healthAt(sched, n.id, f).lb === 'down' : false;
-    const status: 'none' | 'crashed' | 'down' = lbDown ? 'down' : crashed > 0 ? 'crashed' : 'none';
+    const status: 'none' | 'crashed' | 'down' = lbDown || down > 0.5 || lbDead > 0 || (isDirect && crashed > 0) ? 'down' : crashed > 0 ? 'crashed' : 'none';
+    const statusOp = status === 'down' ? Math.max(lbDead, isDirect ? crashed : 0, down > 0.5 ? 1 : 0, lbDown ? 1 : 0) : crashed;
 
     return (
       <div key={`n-${n.id}`} style={{ position: 'absolute', left: c.x, top: c.y, width: 0, height: 0, opacity: dimOf(n.id) }}>
@@ -514,17 +548,94 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
           transformOrigin: e.origin,
           filter: e.blur > 0.05 ? `blur(${e.blur.toFixed(2)}px)` : undefined,
         }}>
-          <NodeCard kind={n.kind} label={n.label} w={base.w} h={base.h} r={base.r} tealK={tealK} coralK={coralK}
+          <NodeCard kind={n.kind} label={roleLabel(n.id, n.label)} w={base.w} h={base.h} r={base.r} tealK={tealK} coralK={coralK}
             counter={counter} load={show.loadBars && n.kind === 'server' ? load : null}
             underline={show.counterHighlight ? ramp(f, show.counterHighlight.at, 10, EASE.out) * (1 - ramp(f, show.counterHighlight.at + (show.counterHighlight.dur ?? 30), 10, EASE.out)) : 0} />
         </div>
+        {/* client IP under the card (S09) */}
+        {show.clientIps && n.kind === 'client' && n.ip && (
+          <div style={{ position: 'absolute', left: -130, width: 260, top: (base.h / 2) * s + 6, textAlign: 'center', whiteSpace: 'nowrap', opacity: e.op, fontFamily: FONT.mono, fontSize: 32, fontWeight: 500, color: COLORS.ink2 }}>{n.ip}</div>
+        )}
+        {/* direct mode: queue readout + stack of rejected requests (newest nearest the card) */}
+        {isDirect && n.kind === 'server' && sched && (() => {
+          const limit = sched.direct!.queueLimit;
+          const q = queuedAt(sched, n.id, f).length;
+          const rej = rejectedBy(sched, f).slice(0, 5);
+          const shift = rej.length ? ramp(f, rej[0].failedAt!, 8, EASE.out) : 1;
+          return (
+            <>
+              {show.queue && (
+                <div style={{ position: 'absolute', left: -150, width: 300, top: (base.h / 2) * s + 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, opacity: e.op }}>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    {Array.from({ length: limit }, (_, i) => (
+                      <div key={i} style={{ width: 20, height: 30, borderRadius: 5, boxSizing: 'border-box', border: `2.5px solid ${i < q ? (q >= limit ? COLORS.coral : COLORS.teal) : alpha(COLORS.ink3, 0.8)}`, background: i < q ? alpha(q >= limit ? COLORS.coral : COLORS.teal, 0.55) : 'transparent' }} />
+                    ))}
+                  </div>
+                  <div style={{ fontFamily: FONT.mono, fontSize: 32, fontWeight: 600, color: q >= limit ? COLORS.coral : COLORS.ink2, whiteSpace: 'nowrap' }}>queue {q}/{limit}</div>
+                </div>
+              )}
+              {rej.map((r, k) => {
+                const eff = k - (k >= 1 ? 1 - shift : 0);
+                const op = (k === 4 ? 1 - shift : 1) * ramp(f, r.failedAt!, 6, EASE.linear);
+                if (op <= 0.01) return null;
+                const pop = k === 0 ? mix(0.7, 1, ramp(f, r.failedAt!, 8, EASE.overshoot)) : 1;
+                return (
+                  <div key={`rej-${r.id}`} style={{
+                    position: 'absolute', left: (-base.w / 2) * s, top: -(base.h / 2) * s - 14 - 46 - eff * 54, height: 46, padding: '0 16px 0 12px', borderRadius: 23, display: 'flex', alignItems: 'center', gap: 10, boxSizing: 'border-box',
+                    background: alpha(COLORS.coral, 0.16), border: `2.5px solid ${COLORS.coral}`, opacity: op * e.op, transform: `scale(${pop.toFixed(3)})`, transformOrigin: '0% 100%',
+                    fontFamily: FONT.mono, fontSize: 32, fontWeight: 700, color: COLORS.coral, whiteSpace: 'nowrap',
+                  }}>
+                    <svg width={20} height={20} viewBox="-10 -10 20 20"><path d="M -7 -7 L 7 7 M 7 -7 L -7 7" stroke={COLORS.coral} strokeWidth={3.6} strokeLinecap="round" /></svg>
+                    {r.failReason === 'overloaded' ? '503' : 'no reply'}
+                  </div>
+                );
+              })}
+            </>
+          );
+        })()}
+        {/* ipHash sessions: carts live on the server that first served a user; ✗ when a user lands without theirs */}
+        {show.sessions && n.kind === 'server' && sched && (() => {
+          const evs = cartEvents(sched);
+          // while a user's "no cart" ✗ shows on this server, its fresh cart chip waits (✗ A beside a live A cart reads as a contradiction)
+          const missing = new Set(evs.filter((c) => c.type === 'miss' && c.server === n.id && f >= c.at && f < c.at + 90).map((c) => c.client));
+          const here = cartsAt(sched, f).filter((c) => c.server === n.id && !missing.has(c.client));
+          const lost = evs.filter((c) => c.type === 'lost' && c.server === n.id && f >= c.at && f < c.at + 54);
+          const miss = evs.filter((c) => c.type === 'miss' && c.server === n.id && f >= c.at && f < c.at + 90);
+          const chip = (key: string, letter: string, i: number, col: string, op: number, scale: number) => (
+            <div key={key} style={{
+              position: 'absolute', left: (-base.w / 2) * s + i * 96, top: (base.h / 2) * s + 12, height: 50, padding: '0 14px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 8, boxSizing: 'border-box',
+              background: alpha(col, 0.16), border: `2.5px solid ${col}`, opacity: op * e.op, transform: `scale(${scale.toFixed(3)})`, transformOrigin: '0% 0%',
+              fontFamily: FONT.mono, fontSize: 36, fontWeight: 700, color: COLORS.ink, whiteSpace: 'nowrap',
+            }}>
+              <svg width={28} height={28} viewBox="0 0 26 26" fill="none" stroke={col} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M2 4h4l3 12h11l3-8H7" /><circle cx={10} cy={21} r={1.6} fill={col} /><circle cx={19} cy={21} r={1.6} fill={col} /></svg>
+              {letter}
+            </div>
+          );
+          return (
+            <>
+              {here.map((c, i) => chip(`cart-${c.client}`, clientLetter(c.client), i, COLORS.blueSoft, ramp(f, c.since, 6, EASE.linear), mix(0.7, 1, ramp(f, c.since, 10, EASE.overshoot))))}
+              {lost.map((c, i) => chip(`lost-${c.client}`, clientLetter(c.client), here.length + i, COLORS.coral, 1 - ramp(f, c.at + 30, 22, EASE.out), 1))}
+              {miss.map((c, mi) => (
+                <div key={`miss-${c.client}-${c.at}`} style={{
+                  // in the cart row, after this server's own carts (never above the node: that is the previous server's cart row)
+                  position: 'absolute', left: (-base.w / 2) * s + (here.length + lost.length + mi) * 96, top: (base.h / 2) * s + 12, height: 50, padding: '0 14px', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 10, boxSizing: 'border-box',
+                  background: alpha(COLORS.coral, 0.16), border: `2.5px solid ${COLORS.coral}`, opacity: e.op * ramp(f, c.at, 6, EASE.linear) * (1 - ramp(f, c.at + 68, 18, EASE.out)),
+                  transform: `scale(${mix(0.7, 1, ramp(f, c.at, 8, EASE.overshoot)).toFixed(3)})`, transformOrigin: '0% 0%', fontFamily: FONT.mono, fontSize: 36, fontWeight: 700, color: COLORS.coral, whiteSpace: 'nowrap',
+                }}>
+                  <svg width={22} height={22} viewBox="-10 -10 20 20"><path d="M -7 -7 L 7 7 M 7 -7 L -7 7" stroke={COLORS.coral} strokeWidth={3.6} strokeLinecap="round" /></svg>
+                  {clientLetter(c.client)}
+                </div>
+              ))}
+            </>
+          );
+        })()}
         {status !== 'none' && (
           <div style={{
             position: 'absolute', right: (-base.w / 2) * s - 14, top: (-base.h / 2) * s - 28, height: 50, padding: '0 16px', borderRadius: 25,
             display: 'flex', alignItems: 'center', boxSizing: 'border-box',
             background: mixHex(COLORS.bg[1], COLORS.coral, 0.22), border: `2.5px solid ${COLORS.coral}`,
             fontFamily: FONT.mono, fontSize: 32, fontWeight: 700, color: COLORS.coral,
-            opacity: e.op * (status === 'down' ? 1 : crashed),
+            opacity: e.op * statusOp,
             transform: status === 'down' ? undefined : `scale(${mix(0.7, 1, ramp(f, lastAliveChange(sched!, n.id, f)!.frame, 10, EASE.out)).toFixed(3)})`,
             transformOrigin: '100% 100%',
           }}>{status === 'down' ? 'DOWN' : '?'}</div>
@@ -565,6 +676,89 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
           }}>▸</div>
         </div>
       );
+    }
+  }
+
+  // ipHash: the chip at the LB with the arithmetic of the latest decision ----------------------------
+  let hashEl: React.ReactNode = null;
+  if (sched && show.hashChip && sched.lbId) {
+    const lb = map.get(sched.lbId)!;
+    const e = enterState(lb, f, fps);
+    const last = [...sched.requests].filter((r) => r.hash && r.decision <= f).pop();
+    if (last && e.visible) {
+      const h = last.hash!;
+      const rect = nodeRectAt(lb, f);
+      const op = ramp(f, last.decision, 6, EASE.linear) * (1 - ramp(f, last.decision + 78, 12, EASE.out)) * dimOf(sched.lbId);
+      const target = map.get(last.server ?? '')?.label ?? '—';
+      const pop = mix(0.92, 1, ramp(f, last.decision, 8, EASE.overshoot));
+      if (op > 0.01) hashEl = (
+        <div style={{
+          position: 'absolute', left: rect.cx, top: rect.y + rect.h + 26, transform: `translateX(-50%) scale(${pop.toFixed(3)})`, transformOrigin: '50% 0%', opacity: op,
+          padding: '10px 22px 12px', borderRadius: 16, boxSizing: 'border-box', background: alpha(COLORS.surface, 0.94), border: `2.5px solid ${COLORS.blueSoft}`, textAlign: 'center', whiteSpace: 'nowrap',
+        }}>
+          <div style={{ fontFamily: FONT.mono, fontSize: 34, fontWeight: 600, color: COLORS.ink }}>
+            {h.sum} mod {h.poolSize} = {h.index} <span style={{ color: COLORS.ink3 }}>→</span> index {h.index} <span style={{ color: COLORS.ink3 }}>→</span> <span style={{ color: COLORS.teal }}>{target}</span>
+          </div>
+          <div style={{ fontFamily: FONT.mono, fontSize: 32, fontWeight: 500, color: COLORS.ink2, marginTop: 2 }}>{map.get(last.clientId)?.label ?? last.clientId} · toy hash</div>
+        </div>
+      );
+    }
+  }
+
+  // failover: virtual-IP chip + heartbeat link between the two load balancers --------------------------
+  let vipEl: React.ReactNode = null;
+  const hbEls: React.ReactNode[] = [];
+  const hbText: React.ReactNode[] = [];
+  if (sched?.failover) {
+    const fo = sched.failover;
+    const a = map.get(fo.active);
+    const b = map.get(fo.standby);
+    if (a && b && enterState(b, f, fps).visible) {
+      const ra = nodeRectAt(a, f);
+      const rb = nodeRectAt(b, f);
+      const hbX = (ra.cx + rb.cx) / 2 + 120;
+      const y0 = ra.y + ra.h + 6;
+      const y1 = rb.y - 6;
+      const linkOp = ramp(f, fo.beats[0]?.sent - 12, 10, EASE.out) * (1 - ramp(f, fo.claimAt + 36, 20, EASE.out));
+      if (linkOp > 0.01) {
+        hbEls.push(
+          <g key="hb-link" opacity={linkOp * dimOf(fo.active)}>
+            <line x1={hbX} y1={y0} x2={hbX} y2={y1} stroke={f >= fo.failAt ? COLORS.coral : COLORS.ink3} strokeWidth={3} strokeDasharray="3 9" strokeLinecap="round" opacity={0.9} />
+          </g>,
+        );
+        for (const bt of fo.beats) {
+          if (f < bt.sent || f > bt.landAt + 12) continue;
+          const u = ramp(f, bt.sent, BEAT_FRAMES, EASE.swift);
+          if (bt.ok) {
+            const y = mix(y0, y1, u);
+            const fade = 1 - ramp(f, bt.landAt, 10, EASE.out);
+            hbEls.push(<g key={`hb-${bt.sent}`} opacity={linkOp * fade}><circle cx={hbX} cy={y} r={22} fill="url(#ngHeadHalo)" /><circle cx={hbX} cy={y} r={8} fill="#f4fffd" /></g>);
+          } else {
+            const k = ramp(f, bt.sent, 16, EASE.out);
+            hbEls.push(<circle key={`hb-${bt.sent}`} cx={hbX} cy={y0 + 14} r={10 + 16 * k} fill="none" stroke={COLORS.coral} strokeWidth={3} strokeDasharray="5 5" opacity={linkOp * (1 - k)} />);
+          }
+        }
+        const missed = fo.beats.filter((bt) => !bt.ok && bt.landAt <= f).length;
+        const lab = missed > 0 ? `missed ${Math.min(missed, fo.missLimit)}/${fo.missLimit}` : 'heartbeat';
+        hbText.push(
+          <div key="hb-lab" style={{ position: 'absolute', left: hbX + 22, top: (y0 + y1) / 2 - 24, height: 48, padding: '0 12px', borderRadius: 10, background: alpha(COLORS.surface, 0.9), display: 'flex', alignItems: 'center', whiteSpace: 'nowrap', opacity: linkOp * dimOf(fo.active), fontFamily: FONT.mono, fontSize: 32, fontWeight: 600, color: missed > 0 ? COLORS.coral : COLORS.ink2 }}>{lab}</div>,
+        );
+      }
+      if (show.vipChip) {
+        const appear = Math.max(fo.failAt - 24, fo.claimAt - 40); // on screen just before the takeover it names, not 1 s ahead of the word
+        const k = ramp(f, fo.claimAt, 18, EASE.smooth);
+        const cx = mix(ra.cx, rb.cx, k) - 110;
+        const top = mix(ra.y, rb.y, k) - 76;
+        const op = ramp(f, appear, 10, EASE.out) * Math.max(dimOf(fo.active), dimOf(fo.standby));
+        if (op > 0.01) vipEl = (
+          <div style={{
+            position: 'absolute', left: cx, top, transform: `translateX(-50%) scale(${mix(0.8, 1, ramp(f, appear, 10, EASE.overshoot)).toFixed(3)})`, height: 50, padding: '0 18px', borderRadius: 25, display: 'flex', alignItems: 'center', boxSizing: 'border-box', whiteSpace: 'nowrap',
+            background: alpha(COLORS.surface, 0.94), border: `2.5px solid ${COLORS.teal}`, opacity: op, fontFamily: FONT.mono, fontSize: 32, fontWeight: 600, color: COLORS.ink,
+          }}>
+            <span style={{ color: COLORS.teal, marginRight: 10 }}>VIP</span>203.0.113.50
+          </div>
+        );
+      }
     }
   }
 
@@ -618,11 +812,15 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       {nodeEls}
       <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0, overflow: 'visible' }}>
         {ringEls}
+        {hbEls}
         {hopEls}
         {markEls}
         {streakEls}
       </svg>
       {pathLabel}
+      {hbText}
+      {hashEl}
+      {vipEl}
       {rrEl}
       {tagEls}
       {badgeEls}

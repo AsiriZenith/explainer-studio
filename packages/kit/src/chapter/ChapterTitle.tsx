@@ -26,11 +26,14 @@ import { CHAPTER_CONTENT_DELAY, DEMOTE_FRAMES, chapterDemoteAt, chapterRevealFra
 export { CHAPTER_CONTENT_DELAY, DEMOTE_FRAMES, chapterDemoteAt, chapterRevealFrames };
 const DEMOTE_EASE = bezier(0.6, 0, 0.18, 1);
 const HERO = 180;
+const HERO_MAX_W = 1640; // hero must clear both screen edges
+/** Hero size that fits `title` in HERO_MAX_W (measured: caps Inter bold + 0.08em tracking ≈ 0.66 em per char). */
+export const heroSizeFor = (title: string) => Math.min(HERO, Math.floor(HERO_MAX_W / Math.max(1, title.length * 0.66)));
 const LABEL = TYPE_ROLES.sectionLabel.size; // 36
-const LABEL_SCALE = LABEL / HERO;
 const TRACK = '0.08em';
 const PREFIX_W = Math.round(118 * (LABEL / 36)); // "02 /" in JetBrains Mono at the label size + gap (118 at 36px)
 const SLOT = { x: LAYOUT.sectionLabel.x + PREFIX_W, y: LAYOUT.sectionLabel.y + 22 }; // left-centre anchor of the label
+const SLOT_NO_PREFIX = { x: LAYOUT.sectionLabel.x, y: SLOT.y }; // a label without a chapter number (S14 "Recap")
 const CENTRE = { x: 960, y: 520 };
 
 const mixHex = (a: string, b: string, t: number) => {
@@ -54,17 +57,21 @@ export type ChapterTitleProps = {
 
 export const ChapterTitle: React.FC<ChapterTitleProps> = ({ no, title, reveal = 0, demote, settled = false, sub, subAt = 0 }) => {
   const frame = useCurrentFrame();
+  const hero = heroSizeFor(title);
+  const LABEL_SCALE = LABEL / hero;
   const demoteAt = demote ?? chapterDemoteAt(title, reveal);
   const f = settled ? demoteAt + 60 : frame;
   if (!settled && f < reveal) return null;
 
+  const hasNo = no !== '';
+  const SLOT_ = hasNo ? SLOT : SLOT_NO_PREFIX;
   const demAt = (x: number) => ramp(x, demoteAt, DEMOTE_FRAMES, DEMOTE_EASE);
   const dem = demAt(f);
   const v = demAt(f + 0.5) - demAt(f - 0.5);
   const hold = ramp(f, reveal + 14, Math.max(1, demoteAt - reveal - 14), EASE.linear);
   const scale = mix(1 + 0.015 * hold, LABEL_SCALE, dem);
-  const x = mix(CENTRE.x, SLOT.x, dem);
-  const y = mix(CENTRE.y, SLOT.y, dem);
+  const x = mix(CENTRE.x, SLOT_.x, dem);
+  const y = mix(CENTRE.y, SLOT_.y, dem);
   const eyebrowIn = ramp(f, reveal, 16, EASE.out);
   const eyebrowOut = ramp(f, demoteAt, 6, EASE.exit);
   const numIn = ramp(f, demoteAt + 20, 12, EASE.out);
@@ -74,14 +81,14 @@ export const ChapterTitle: React.FC<ChapterTitleProps> = ({ no, title, reveal = 
   return (
     <>
       {/* "NN /" prefix: wipes in from the left before the label lands */}
-      <div style={{
+      {hasNo && <div style={{
         position: 'absolute', left: LAYOUT.sectionLabel.x, top: SLOT.y, transform: 'translateY(-50%)',
         fontFamily: FONT.mono, fontSize: LABEL, fontWeight: 600, color: COLORS.teal, whiteSpace: 'nowrap',
         clipPath: `inset(-10px ${((1 - numIn) * 100).toFixed(1)}% -10px 0)`, opacity: numIn,
       }}>
         {no} <span style={{ color: COLORS.ink3 }}>/</span>
-      </div>
-      <SpeedBlur vx={v * (SLOT.x - CENTRE.x)} vy={v * (SLOT.y - CENTRE.y)} amount={0.2} max={12}>
+      </div>}
+      <SpeedBlur vx={v * (SLOT_.x - CENTRE.x)} vy={v * (SLOT_.y - CENTRE.y)} amount={0.2} max={12}>
         <div style={{
           position: 'absolute', left: x, top: y,
           transform: `translate(${(-(1 - dem) * 50).toFixed(3)}%, -50%) scale(${scale.toFixed(4)})`,
@@ -90,12 +97,12 @@ export const ChapterTitle: React.FC<ChapterTitleProps> = ({ no, title, reveal = 
           <div style={{
             position: 'absolute', left: 6, top: -58, fontFamily: FONT.mono, fontSize: 34, fontWeight: 600, textTransform: 'uppercase',
             letterSpacing: `${(0.3 - 0.12 * eyebrowIn).toFixed(3)}em`, color: COLORS.teal,
-            opacity: eyebrowIn * (1 - eyebrowOut), whiteSpace: 'nowrap',
+            opacity: (hasNo ? 1 : 0) * eyebrowIn * (1 - eyebrowOut), whiteSpace: 'nowrap',
           }}>
             Chapter {no}
           </div>
           <div style={{
-            fontFamily: FONT.sans, fontSize: HERO, fontWeight: 700, letterSpacing: TRACK, textTransform: 'uppercase',
+            fontFamily: FONT.sans, fontSize: hero, fontWeight: 700, letterSpacing: TRACK, textTransform: 'uppercase',
             color: ink, lineHeight: 1.05,
           }}>
             {settled ? title : <TextReveal text={title} start={reveal} by="char" variant="rise" each={16} gap={1.6} />}

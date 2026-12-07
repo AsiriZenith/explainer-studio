@@ -29,7 +29,7 @@ export type BuildInput = {
   episode: {
     id: string; title: string; series?: string; fps?: number; size?: { width: number; height: number };
     chapters: Array<{ no: number | string; title: string }>;
-    bgm?: { track?: string; durationS?: number };
+    bgm?: { track?: string; durationS?: number; loop_start?: number; loop_end?: number };
   };
   /** every scene of the script, in play order (also the ones not being built: chapter-intro and runtime estimates) */
   script: Array<{ id: string; title: string; chapter: number | null; audioNone: boolean; words: number }>;
@@ -46,9 +46,11 @@ export type BuiltGraph = {
   badges: Badge[];
   camera: CameraKey[];
   keyText?: { text: string; wordIndex: number; start: number; x: number; y: number; align: 'left' | 'right' };
-  trace?: { node: string; start: number; pad: number };
+  trace?: { node: string; start: number; pad: number; until?: number };
   sub?: { text: string; at: number };
   settleAt: number;
+  /** direct mode: workers of the server (load-bar denominator) */
+  capacity?: number;
   /** features the kit cannot render yet (spec/features.ts): carried as data for TASK-011 */
   extra?: {
     routing: 'lb' | 'direct';
@@ -100,7 +102,7 @@ export type ScenesJson = {
   slice: boolean;
   totalFrames: number;
   /** bed file (relative to the public dir) + its length in frames (0 = unknown → played once); looped with a crossfade when shorter than the episode */
-  bgm: { src: string; durationFrames: number };
+  bgm: { src: string; durationFrames: number; loopStartFrames?: number };
   /** narration spans in absolute frames, already merged across gaps < 2 s (BgmBed duck envelope input) */
   voSpans: NarrationSpan[];
   scenes: BuiltScene[];
@@ -114,7 +116,15 @@ const chapterKey = (n: number | string) => String(n).padStart(2, '0');
 const sceneNo = (id: string) => parseInt(id.slice(1), 10);
 export const fmtTime = (frames: number, fps = 30) => {
   const s = frames / fps;
-  return `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+  const t = Math.round(s * 10) / 10; // round first: 119.97 s must not print as 1:60.0
+  return `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+};
+/** apply a scene's `caption_fix` to one script word, keeping its surrounding punctuation */
+export const fixCaptionWord = (word: string, fix: Record<string, string>): string => {
+  const m = word.match(/^([^A-Za-z0-9]*)(.*?)([^A-Za-z0-9]*)$/);
+  if (!m) return word;
+  const hit = fix[m[2]];
+  return hit === undefined ? word : `${m[1]}${hit}${m[3]}`;
 };
 const normLine = (s: string) => s.replace(/[^\w']+/g, ' ').trim().toLowerCase();
 
@@ -259,7 +269,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
         transitionIn: spec.transition_in,
         transitionOut: wipe ? { type: 'mask-wipe', at: wipeAt, target: wipe.target } : { type: spec.transition_out as 'cut' | 'crossfade' },
         vo: tm.vo, captions: spec.captions === 'on' && tm.words.length > 0, karaoke: spec.karaoke,
-        words: tm.words.map((w) => ({ w: w.w, f: w.f })), sfx: [],
+        words: tm.words.map((w) => ({ w: fixCaptionWord(w.w, spec.caption_fix), f: w.f })), sfx: [],
         ...(holdFrames.has(id) ? { holds: holdFrames.get(id)!.holds } : {}),
         ...(spec.label && demoteAt !== undefined ? { label: { text: spec.label, demoteAt } } : {}),
       };
@@ -276,7 +286,9 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
         if (chNo == null) fail('a chapter scene needs a chapter');
         out.chapterCard = { title: spec.props.title ?? chTitle, ...(spec.props.sub ? { sub: spec.props.sub } : {}) };
       } else if (spec.type === 'custom') {
-        out.custom = { component: spec.custom, props: resolveCustomProps(spec, (a, l) => R(a, l), fail) };
+        const cprops = resolveCustomProps(spec, (a, l) => R(a, l), fail);
+        if (spec.custom === 'Outro' && !cprops.series) cprops.series = ep.series ?? '';
+        out.custom = { component: spec.custom, props: cprops };
         if (!CUSTOM_COMPONENTS[spec.custom]) pending.push(`component ${spec.custom} (kit/custom registry)`);
       } else {
         const g = buildGraph(spec, ctx, mk, R, fail, tm.frames);
@@ -288,14 +300,14 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
       // sfx
       sfxCues = spec.sfx.map((c, i): SfxCue => {
         const a = parseAnchor(c.at);
-        if (a.kind === 'reserved' && a.word === 'landings') {
-          if (!schedule && !pending.length) fail(`sfx[${i}]: "landings" needs a graph scene with traffic`);
-          return { sound: c.sound, at: 'landings', vol: c.vol, ...(c.first ? { first: c.first } : {}) };
+        if (a.kind === 'reserved' && (a.word === 'landings' || a.word === 'failures')) {
+          if (!schedule && !pending.length) fail(`sfx[${i}]: "${a.word}" needs a graph scene with traffic`);
+          return { sound: c.sound, at: a.word, vol: c.vol, ...(c.first ? { first: c.first } : {}) };
         }
         const label = `sfx[${i}] ${c.sound}`;
         return { sound: c.sound, at: R(c.at, label, mk({ transitionOutAt: wipe ? wipeAt : undefined, sim: simFacts(schedule) })), vol: c.vol };
       });
-      out.sfx = resolveSfx({ sfx: sfxCues.filter((c) => schedule || (c as any).at !== 'landings') } as any, { schedule });
+      out.sfx = resolveSfx({ sfx: sfxCues.filter((c) => schedule || (c as any).at !== 'landings' && (c as any).at !== 'failures') } as any, { schedule });
       if (pending.length) { out.pending = pending; pendingAll.push({ scene: id, items: pending }); }
       for (const p of out.sfx) if (p.frame < 0 || p.frame > tm.frames) fail(`sfx ${p.sound} lands at f${p.frame}, outside the scene (0–${tm.frames})`);
       if (errors.length === errs0) built.push(out);
@@ -321,7 +333,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
   const scenes: ScenesJson = {
     episode: { id: ep.id, title: ep.title, series: ep.series ?? '', fps, width: size.width, height: size.height },
     slice, totalFrames: at,
-    bgm: { src: ep.bgm?.track ?? 'audio/bgm/g-eazy-nba-type.mp3', durationFrames: Math.round((ep.bgm?.durationS ?? 0) * fps) },
+    bgm: { src: ep.bgm?.track ?? 'audio/bgm/g-eazy-nba-type.mp3', durationFrames: Math.round((ep.bgm?.loop_end !== undefined ? Math.min(ep.bgm.loop_end, ep.bgm.durationS ?? ep.bgm.loop_end) : (ep.bgm?.durationS ?? 0)) * fps), loopStartFrames: Math.round((ep.bgm?.loop_start ?? 0) * fps) },
     voSpans: mergeVoSpans(spans), scenes: built,
   };
   return { ok: true, errors, warnings, pending: pendingAll, scenes, timeline: timelineMd(scenes, log, input, estFrames, runtimeText, pendingAll) };
@@ -359,7 +371,7 @@ const buildGraph = (
     if (!kind || !label || !pos) { fail(`node ${n.id}: not in the BASE catalogue — give kind, label and pos`); continue; }
     if (known.has(n.id)) { fail(`duplicate node ${n.id}`); continue; }
     known.add(n.id);
-    const node: GraphNode = { id: n.id, kind, label, pos };
+    const node: GraphNode = { id: n.id, kind, label, pos, ...(spec.show.client_ips && kind === 'client' && (n.ip ?? b?.ip) ? { ip: n.ip ?? b?.ip } : {}) };
     if (n.enter) node.enter = { at: R(n.enter.at, `node ${n.id}.enter`), style: n.enter.style, ...(n.enter.from ? { from: n.enter.from } : {}) };
     if (n.move) {
       const to = n.move.to ?? BASE_LAYOUT[n.id];
@@ -432,14 +444,28 @@ const buildGraph = (
     ? { start: R(spec.health_checks.start, 'health_checks.start'), every: spec.health_checks.every, rtt: spec.health_checks.rtt, unhealthyAfter: spec.health_checks.unhealthy_after, healthyAfter: spec.health_checks.healthy_after, until: frames }
     : undefined;
 
+  // pool events + failover are word-anchored facts the simulation needs (resolved before it runs)
+  const poolEvents = spec.pool_events.map((e, i) => { need(e.node, `pool_events[${i}]`); return { at: R(e.at, `pool_events[${i}] ${e.action} ${e.node}`), node: e.node, action: e.action }; });
+  let failoverRes: { active: string; standby: string; vipChip: boolean; failAt: number; heartbeat: { start: number; every: number; missLimit: number; claimDelay: number } } | undefined;
+  if (spec.failover) {
+    const f = spec.failover; need(f.active, 'failover.active'); need(f.standby, 'failover.standby');
+    failoverRes = { active: f.active, standby: f.standby, vipChip: f.vip_chip, failAt: R(f.fail_at, 'failover.fail_at'), heartbeat: { start: R(f.heartbeat.start, 'failover.heartbeat.start'), every: f.heartbeat.every, missLimit: f.heartbeat.miss_limit, claimDelay: f.heartbeat.claim_delay } };
+  }
+
   let sim: SimInput | null = null;
   let schedule: ReturnType<typeof simulate> | undefined;
   if (simPending) {
     // the kit cannot simulate this scene yet (direct mode / pool change / failover): requests stay data, story checks wait for TASK-011
   } else if (requests.length || health) {
-    if (!simNodes.some((n) => n.kind === 'loadBalancer')) fail('traffic needs a loadBalancer node');
-    sim = { nodes: simNodes, algorithm: spec.algorithm, requests, ...(stateEvents.length ? { stateEvents } : {}), ...(health ? { healthChecks: health } : {}), ...(spec.hop ? { timing: { hopFrames: spec.hop } } : {}) };
-    schedule = simulate(sim);
+    if (spec.routing === 'lb' && !simNodes.some((n) => n.kind === 'loadBalancer')) fail('traffic needs a loadBalancer node');
+    if (spec.routing === 'direct' && !spec.server) fail('routing: direct needs `server: { capacity, queue_limit }`');
+    sim = {
+      nodes: simNodes, algorithm: spec.algorithm, requests, ...(stateEvents.length ? { stateEvents } : {}), ...(health ? { healthChecks: health } : {}), ...(spec.hop ? { timing: { hopFrames: spec.hop } } : {}),
+      ...(spec.routing === 'direct' ? { routing: 'direct' as const, ...(spec.server ? { server: { capacity: spec.server.capacity, queueLimit: spec.server.queue_limit, ...(spec.server.service ? { service: spec.server.service } : {}) } } : {}) } : {}),
+      ...(poolEvents.length ? { poolEvents: poolEvents.map((e) => ({ frame: e.at, nodeId: e.node, action: e.action })) } : {}),
+      ...(failoverRes ? { failover: { active: failoverRes.active, standby: failoverRes.standby, failAt: failoverRes.failAt, heartbeat: failoverRes.heartbeat, until: frames } } : {}),
+    };
+    try { schedule = simulate(sim); } catch (e) { fail(`simulation: ${(e as Error).message}`); }
   }
   const facts = simFacts(schedule);
   const full = mk({ sim: facts });          // from here on, sim anchors work
@@ -459,18 +485,20 @@ const buildGraph = (
     ...(s.health !== undefined ? { health: s.health } : {}), ...(s.health_path_label ? { healthPathLabel: s.health_path_label } : {}),
     ...(s.service_rings !== undefined ? { serviceRings: s.service_rings } : {}), ...(s.request_tags !== undefined ? { requestTags: s.request_tags } : {}),
     ...(s.rr_pointer !== undefined ? { rrPointer: s.rr_pointer } : {}), orbs: s.orbs,
+    ...(s.queue ? { queue: true } : {}), ...(s.client_ips ? { clientIps: true } : {}), ...(s.hash_chip ? { hashChip: true } : {}), ...(s.sessions ? { sessions: true } : {}),
+    ...(failoverRes?.vipChip ? { vipChip: true } : {}),
     ...(s.counter_highlight ? { counterHighlight: { at: RS(s.counter_highlight.at, 'show.counter_highlight'), ...(s.counter_highlight.dur ? { dur: s.counter_highlight.dur } : {}) } } : {}),
   };
   const badges: Badge[] = spec.badges.map((b, i) => {
     need(b.node, `badges[${i}]`);
     return { id: `badge${i}`, nodeId: b.node, text: b.text, at: RS(b.at, `badge "${b.text}"`), ...(b.until ? { until: RS(b.until, `badge "${b.text}".until`) } : {}), ...(b.placement ? { placement: b.placement } : {}), ...(b.tone ? { tone: b.tone } : {}), ...(b.gap !== undefined ? { gap: b.gap } : {}) };
   });
-  const graph: BuiltGraph = { nodes, edges, sim, show, badges, camera, settleAt: frames - 45 };
+  const graph: BuiltGraph = { nodes, edges, sim, show, badges, camera, settleAt: frames - 45, ...(spec.server ? { capacity: spec.server.capacity } : {}) };
   if (spec.key_text) {
     const k = spec.key_text;
     graph.keyText = { text: k.text, wordIndex: k.word, start: RS(k.at, `key_text "${k.text}"`), x: k.x ?? 1824, y: k.y ?? 112, align: k.align ?? 'right' };
   }
-  if (spec.trace) { need(spec.trace.node, 'trace'); graph.trace = { node: spec.trace.node, start: RS(spec.trace.at, 'trace'), pad: spec.trace.pad ?? 22 }; }
+  if (spec.trace) { need(spec.trace.node, 'trace'); graph.trace = { node: spec.trace.node, start: RS(spec.trace.at, 'trace'), pad: spec.trace.pad ?? 22, ...(spec.trace.until !== undefined ? { until: RS(spec.trace.until, 'trace.until') } : {}) }; }
   if (spec.sub) graph.sub = { text: spec.sub.text, at: spec.sub.at !== undefined ? RS(spec.sub.at, 'sub') : ctx.words[0]?.f ?? 0 };
 
   const at = (a: any, label: string) => RS(a, label);
@@ -478,11 +506,8 @@ const buildGraph = (
     routing: spec.routing,
     ...(spec.server ? { server: { capacity: spec.server.capacity, queueLimit: spec.server.queue_limit, ...(spec.server.service ? { service: spec.server.service } : {}) } } : {}),
     ...(simPending ? { requests: requests.map((r) => ({ id: r.id, client: r.clientId, start: r.startFrame, ...(r.serviceFrames ? { service: r.serviceFrames } : {}), ...(r.tag ? { tag: r.tag } : {}) })), stateEvents: stateEvents.map((e) => ({ ...e })) } : {}),
-    poolEvents: spec.pool_events.map((e, i) => { need(e.node, `pool_events[${i}]`); return { at: at(e.at, `pool_events[${i}] ${e.action} ${e.node}`), node: e.node, action: e.action }; }),
-    ...(spec.failover ? (() => {
-      const f = spec.failover; need(f.active, 'failover.active'); need(f.standby, 'failover.standby');
-      return { failover: { active: f.active, standby: f.standby, vipChip: f.vip_chip, failAt: at(f.fail_at, 'failover.fail_at'), heartbeat: { start: at(f.heartbeat.start, 'failover.heartbeat.start'), every: f.heartbeat.every, missLimit: f.heartbeat.miss_limit, claimDelay: f.heartbeat.claim_delay } } };
-    })() : {}),
+    poolEvents,
+    ...(failoverRes ? { failover: failoverRes } : {}),
     ...(spec.stamp ? { stamp: { text: spec.stamp.text, at: at(spec.stamp.at, 'stamp'), ...(spec.stamp.accent ? { accent: spec.stamp.accent } : {}), place: spec.stamp.place, ...(spec.stamp.size ? { size: spec.stamp.size } : {}), ...(spec.stamp.dim_graph !== undefined ? { dimGraph: spec.stamp.dim_graph } : {}) } } : {}),
     ...(spec.park ? { park: { scale: spec.park.scale, widthPct: spec.park.width_pct } } : {}),
     ...(spec.pills ? { pills: spec.pills.map((p, i) => ({ text: p.text, at: at(p.at, `pill ${i + 1}`), tone: p.tone })) } : {}),
@@ -521,6 +546,13 @@ const buildGraph = (
         const first = failed.map((r) => r.failedAt ?? r.end).sort((x, y) => x - y)[0];
         if (first === undefined) fail('STORY CHECK failed: nothing fails, but first_failure expects a failure');
         else if (first < a || first > b) fail(`STORY CHECK failed: the first failure is at f${first}, expected within f${a}–f${b}`);
+      }
+      if (ex.vip_claim) {
+        const a = RS(ex.vip_claim.between[0], 'expect.vip_claim.from');
+        const b = RS(ex.vip_claim.between[1], 'expect.vip_claim.to');
+        const claim = schedule.failover?.claimAt;
+        if (claim === undefined) fail('STORY CHECK failed: vip_claim expects a failover');
+        else if (claim < a || claim > b) fail(`STORY CHECK failed: the standby claims the virtual IP at f${claim}, expected within f${a}–f${b}`);
       }
       if (ex.no_failures && schedule.requests.some((r) => r.failed)) fail(`STORY CHECK failed: requests failed: ${schedule.requests.filter((r) => r.failed).map((r) => r.id).join(', ')}`);
     }

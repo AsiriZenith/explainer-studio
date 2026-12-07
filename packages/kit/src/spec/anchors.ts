@@ -22,11 +22,11 @@ export type AnchorCtx = {
 };
 
 export type ParsedAnchor =
-  | { kind: 'reserved'; word: 'scene_start' | 'scene_end' | 'demote' | 'transition_out' | 'landings'; offset: number }
+  | { kind: 'reserved'; word: 'scene_start' | 'scene_end' | 'demote' | 'transition_out' | 'landings' | 'failures'; offset: number }
   | { kind: 'sim'; req: string; field: keyof SimFact; offset: number }
   | { kind: 'phrase'; phrase: string; occurrence: number; offset: number };
 
-const RESERVED = ['scene_start', 'scene_end', 'demote', 'transition_out', 'landings'] as const;
+const RESERVED = ['scene_start', 'scene_end', 'demote', 'transition_out', 'landings', 'failures'] as const;
 
 /** lowercase, curly → straight apostrophes, keep letters/digits/apostrophes only. Empty result = punctuation-only token. */
 export const normToken = (s: string): string => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9']+/g, '');
@@ -95,6 +95,7 @@ export const resolveAnchor = (raw: Anchor, ctx: AnchorCtx, label = ''): number =
         if (ctx.transitionOutAt === undefined) throw new Error(`${ctx.sceneId}: anchor "transition_out" needs transition_out: mask-wipe`);
         frame = ctx.transitionOutAt; break;
       case 'landings': throw new Error(`${ctx.sceneId}: "landings" is only valid as an sfx anchor`);
+      case 'failures': throw new Error(`${ctx.sceneId}: "failures" is only valid as an sfx anchor`);
     }
     frame += a.offset;
   } else if (a.kind === 'sim') {

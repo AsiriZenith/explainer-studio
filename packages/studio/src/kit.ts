@@ -23,3 +23,5 @@ export { GrowIn } from '../../kit/src/chapter/GrowIn';
 export { CUSTOM_COMPONENTS, type CustomSceneProps } from '../../kit/src/custom/registry';
 export { BED, BED_V2, buildDuckingKeyframes, bedVolume, mergeVoSpans, type NarrationSpan as VoSpan } from '../../kit/src/audio/ducking';
 export type { ScenesJson, BuiltScene, BuiltGraph } from '../../kit/src/spec/build';
+export { TitleStamp, stampLandedAt } from '../../kit/src/stamp/TitleStamp';
+export { PillDeal, ParkFrame, parkAt, parkStartFor, PARK_FRAMES } from '../../kit/src/pills/PillDeal';

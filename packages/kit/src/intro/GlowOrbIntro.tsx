@@ -35,7 +35,7 @@
 //   115–145  潮汐时间 out-sine 收敛冻结；镜头 1→1.03 极缓推进同步落定
 //   145–170  真静止 hold
 import React from 'react';
-import { AbsoluteFill, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import { EASE, FONT, Grain, Vignette, ramp } from '../fixtures/Polish';
 import { TextReveal, alpha, type } from '../fixtures/Look';
 import { COLORS } from '../theme/tokens';
@@ -75,7 +75,7 @@ const orbPos = (o: Orb, t: number) => {
 
 // 潮汐时间：0–115 与帧同速；115–145 out-sine 减速（A = 60/π 使起始斜率 = 1，速度连续）；之后冻结
 const T0 = 115, TS = 30;
-const tide = (f: number) => (f <= T0 ? f : T0 + (2 * TS / Math.PI) * Math.sin((Math.PI / 2) * Math.min(1, (f - T0) / TS)));
+const tide = (f: number, t0 = T0) => (f <= t0 ? f : t0 + (2 * TS / Math.PI) * Math.sin((Math.PI / 2) * Math.min(1, (f - t0) / TS)));
 
 
 export type GlowOrbIntroProps = {
@@ -85,6 +85,13 @@ export type GlowOrbIntroProps = {
   subtitle: string;     // one line, <= ~55 chars
   topics: string[];     // 2–4 short chips
   runtime: string;      // e.g. "14:20"
+  /**
+   * OUTRO variant (S15 "Next episode", TASK-011): no topic chips, no runtime; the subtitle is typed in at `subtitleAt`; the orbs converge so the
+   * card is TRUE STILL for the last ~25 frames and the last 15 frames fade to black.
+   */
+  outro?: boolean;
+  /** outro: frame the subtitle starts */
+  subtitleAt?: number;
 };
 
 export const GLOW_ORB_INTRO_DEFAULTS: GlowOrbIntroProps = {
@@ -102,7 +109,11 @@ const titleSize = (t: string) => Math.round(Math.min(160, Math.max(96, 980 / (t.
 export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
   const p = { ...GLOW_ORB_INTRO_DEFAULTS, ...props };
   const f = useCurrentFrame();
-  const t = tide(f);
+  const { durationInFrames } = useVideoConfig();
+  const outro = !!p.outro;
+  // outro: converge late (the card is still for the last 25f before the fade), and fade to black over the last 15f
+  const t = tide(f, outro ? Math.max(T0, durationInFrames - 15 - 25 - TS - 30) : T0);
+  const fadeOut = outro ? 1 - ramp(f, durationInFrames - 15, 15, EASE.linear) : 1;
 
   const orbIn = 0.35 + 0.65 * ramp(f, 0, 24, EASE.out);
   const cardIn = ramp(f, 8, 26, EASE.snappy);
@@ -125,7 +136,7 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
   const tSize = titleSize(p.title);
 
   return (
-    <AbsoluteFill style={{ background: `linear-gradient(180deg, ${C.bg[0]} 0%, ${C.bg[1]} 55%, ${C.bg[2]} 100%)`, overflow: 'hidden' }}>
+    <AbsoluteFill style={{ background: `linear-gradient(180deg, ${C.bg[0]} 0%, ${C.bg[1]} 55%, ${C.bg[2]} 100%)`, overflow: 'hidden', opacity: fadeOut }}>
       <AbsoluteFill style={{ transform: `scale(${cam})`, transformOrigin: `${CX}px ${CY}px` }}>
         {ORBS.map((o, i) => (
           <div key={i} style={{
@@ -171,11 +182,11 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
               <TextReveal text={p.title} by="char" variant="blur" start={18} each={20} gap={2.2} style={{ ...type(tSize, 650), letterSpacing: '-0.045em', color: C.ink }} />
             </div>
             <div style={{ position: 'absolute', left: 66, top: 334 }}>
-              <TextReveal text={p.subtitle} by="word" variant="blur" start={32} each={16} gap={2.5} style={{ ...type(36, 450), color: C.ink2 }} />
+              <TextReveal text={p.subtitle} by="word" variant="blur" start={outro ? (p.subtitleAt ?? 32) : 32} each={16} gap={2.5} style={{ ...type(outro ? 44 : 36, 450), color: C.ink2 }} />
             </div>
 
-            {/* "in this episode" chips */}
-            <div style={{ position: 'absolute', left: 66, bottom: 64 }}>
+            {/* "in this episode" chips (not in the outro) */}
+            {!outro && <div style={{ position: 'absolute', left: 66, bottom: 64 }}>
               <div style={{ ...type(32, 600, { caps: true }), letterSpacing: '0.12em', color: C.ink2, marginBottom: 16, opacity: ramp(f, 36, 14, EASE.out) }}>In this episode</div>
               <div style={{ display: 'flex', gap: 12 }}>
                 {p.topics.slice(0, 4).map((tp, i) => {
@@ -189,14 +200,14 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
                   );
                 })}
               </div>
-            </div>
+            </div>}
             {/* TASK-004: lifted above the chip row — with ≥32px chips, four topics reach under the bottom-right corner */}
-            <div style={{ position: 'absolute', right: 64, bottom: 146, textAlign: 'right', opacity: ramp(f, 40, 16, EASE.out) }}>
+            {!outro && <div style={{ position: 'absolute', right: 64, bottom: 146, textAlign: 'right', opacity: ramp(f, 40, 16, EASE.out) }}>
               <div style={{ fontFamily: FONT.mono, fontSize: 64, fontWeight: 500, color: C.ink, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
                 {p.runtime}
               </div>
               <div style={{ ...type(32, 500, { caps: true }), letterSpacing: '0.1em', color: C.ink2, marginTop: 12 }}>Runtime</div>
-            </div>
+            </div>}
           </div>
           <div style={{
             position: 'absolute', inset: 0, borderRadius: 44, padding: 1.5, boxSizing: 'border-box', pointerEvents: 'none', opacity: cardIn,

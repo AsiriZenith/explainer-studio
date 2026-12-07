@@ -1,0 +1,86 @@
+// StepList — kit item, adapted from list-reveal (demos/ui-entrance/list-reveal/ListReveal.tsx). Two modes:
+//   list       the chapter overview (S05): "1  Round robin … take turns"
+//   checklist  the recap (S14): each item lands, its box ticks 6f later
+//
+// KEPT (card parameters): per item a 24f entrance — scale 0.82 → 1 + translateY 44 → 0 + focus blur 8px → 0 with the soft-back bezier(0.3,1.18,0.5,1)
+// (~1.5% overshoot, just "latches" the landing frame); the number / tick follows 2f later; AND a second, unrelated layer: the whole list drifts
+// at a constant, very slow speed for the whole scene ("the picture breathes") — the two motions are an order of magnitude apart in speed.
+// ADAPTED: the card staggers items 10f apart on a clock; here each item lands on ITS NARRATION WORD (`at`), so the stagger is the narration's.
+// Before its word an item is a faint empty slot (number only) — the list's shape is visible, its content is not (no quiet stretches before
+// "round robin" is spoken, and nothing is shown before it is said). The drift is 0.12 px/f (the card: 0.8) because scenes here run 15–30 s.
+// The newest item is outlined in teal, earlier ones settle to the blue structure colour.
+import React from 'react';
+import { useCurrentFrame } from 'remotion';
+import { EASE, FONT, bezier, ramp } from '../fixtures/Polish';
+import { alpha } from '../fixtures/Look';
+import { COLORS } from '../theme/tokens';
+
+export type StepListItem = { no?: string; title: string; gist?: string; at: number };
+export type StepListProps = { mode: 'list' | 'checklist'; items: StepListItem[] };
+
+const SOFT_BACK = bezier(0.3, 1.18, 0.5, 1);
+export const STEP_ENTER = 24;
+const DRIFT_PX_PER_FRAME = 0.12;
+
+const Tick: React.FC<{ k: number }> = ({ k }) => (
+  <svg width={34} height={34} viewBox="0 0 34 34"><path d="M 7 17.5 L 14 24.5 L 27 9.5" fill="none" stroke={COLORS.bg[1]} strokeWidth={4.4} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - k} /></svg>
+);
+
+export const StepList: React.FC<{ sceneFrames: number; props: Record<string, unknown> }> = ({ sceneFrames, props }) => {
+  const f = useCurrentFrame();
+  const { mode, items } = props as unknown as StepListProps;
+  const check = mode === 'checklist';
+  const rowH = check ? 96 : 120;
+  const gap = check ? 16 : 24;
+  const top = check ? 168 : 232;
+  const width = check ? 1560 : 1380;
+  const drift = 10 - DRIFT_PX_PER_FRAME * Math.min(f, sceneFrames);
+  const newest = items.reduce((n, it, i) => (it.at <= f ? i : n), -1);
+  return (
+    <div style={{ position: 'absolute', left: (1920 - width) / 2, top, width, transform: `translateY(${drift.toFixed(2)}px)` }}>
+      {items.map((it, i) => {
+        const landed = f >= it.at;
+        const lin = ramp(f, it.at, STEP_ENTER, EASE.linear);
+        const p = SOFT_BACK(lin);
+        const pNo = SOFT_BACK(ramp(f, it.at + 2, STEP_ENTER, EASE.linear));
+        const isNewest = i === newest;
+        const col = isNewest ? COLORS.teal : COLORS.blueSoft;
+        const ghost = !landed;
+        const tick = ramp(f, it.at + 6, 10, EASE.out);
+        const box = ramp(f, it.at + 6, 6, EASE.out);
+        const no = it.no ?? String(i + 1);
+        return (
+          <div key={i} style={{
+            position: 'absolute', left: 0, top: i * (rowH + gap), width, height: rowH, borderRadius: 26, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 26, padding: '0 38px 0 30px',
+            background: ghost ? 'transparent' : `linear-gradient(180deg, ${alpha(COLORS.surface2, 0.96)} 0%, ${alpha(COLORS.surface, 0.97)} 100%)`,
+            border: ghost ? `2.5px dashed ${alpha(COLORS.ink3, 0.4)}` : `3px solid ${alpha(col, isNewest ? 1 : 0.62)}`,
+            boxShadow: ghost ? undefined : `0 16px 36px -16px ${alpha(COLORS.shadow, 0.9)}${isNewest ? `, 0 0 30px ${alpha(COLORS.teal, 0.18)}` : ''}`,
+            filter: landed && lin < 1 ? `blur(${((1 - EASE.out(lin)) * 8).toFixed(2)}px)` : undefined,
+            opacity: ghost ? 1 : Math.min(1, lin * 2.2),
+            transform: landed ? `translateY(${((1 - p) * 44).toFixed(2)}px) scale(${(0.82 + 0.18 * p).toFixed(4)})` : undefined, transformOrigin: '30% 50%',
+          }}>
+            {check ? (
+              <div style={{
+                width: 52, height: 52, borderRadius: 14, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box',
+                border: `3px solid ${box > 0 ? COLORS.teal : alpha(COLORS.ink3, 0.55)}`, background: alpha(COLORS.teal, 0.92 * box),
+              }}>{box > 0 && <Tick k={tick} />}</div>
+            ) : (
+              <div style={{
+                width: 64, flex: 'none', fontFamily: FONT.mono, fontSize: 52, fontWeight: 700, color: ghost ? alpha(COLORS.ink3, 0.6) : COLORS.teal, textAlign: 'center',
+                transform: landed ? `scale(${(0.72 + 0.28 * pNo).toFixed(4)})` : undefined,
+              }}>{no}</div>
+            )}
+            {landed && (
+              <>
+                <div style={{ fontFamily: FONT.sans, fontSize: check ? 46 : 60, fontWeight: 650, letterSpacing: '-0.015em', color: COLORS.ink, whiteSpace: 'nowrap' }}>{it.title}</div>
+                {it.gist && (
+                  <div style={{ marginLeft: 'auto', fontFamily: FONT.sans, fontSize: 40, fontWeight: 450, color: COLORS.ink2, whiteSpace: 'nowrap', opacity: ramp(f, it.at + 4, 16, EASE.out), transform: `translateX(${((1 - ramp(f, it.at + 4, 16, EASE.out)) * 14).toFixed(2)}px)` }}>{it.gist}</div>
+                )}
+              </>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+};

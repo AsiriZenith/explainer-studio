@@ -9,7 +9,68 @@ export const handledAt = (s: Schedule, serverId: string, f: number): number =>
 
 /** Requests the server is processing right now (server-side: landed, not finished/failed). */
 export const inServiceAt = (s: Schedule, serverId: string, f: number): RequestOutcome[] =>
-  s.requests.filter((r) => r.server === serverId && !r.failed && r.arrival <= f && f < r.end);
+  s.requests.filter((r) => r.server === serverId && !r.failed && (r.startedAt ?? r.arrival) <= f && f < r.end);
+
+/** Direct mode: requests waiting in the server's queue at frame f (landed, no worker yet). */
+export const queuedAt = (s: Schedule, serverId: string, f: number): RequestOutcome[] =>
+  s.requests.filter((r) => r.server === serverId && r.queued && r.arrival <= f && f < (r.startedAt ?? r.arrival) && !(r.failed && (r.failedAt ?? Infinity) <= f));
+
+/** Direct mode: rejected (503) requests up to frame f, newest first. */
+export const rejectedBy = (s: Schedule, f: number): RequestOutcome[] =>
+  s.requests.filter((r) => r.failReason === 'overloaded' && (r.failedAt ?? Infinity) <= f).sort((a, b) => b.failedAt! - a.failedAt!);
+
+/** Is the server in the hash pool at f (S09)? */
+export const poolMemberAt = (s: Schedule, serverId: string, f: number): boolean => {
+  let inPool = true;
+  for (const e of s.poolEvents) { if (e.frame > f) break; if (e.nodeId === serverId) inPool = e.action === 'join'; }
+  return inPool;
+};
+
+/** Who holds the virtual IP at frame f (S12). */
+export const vipHolderAt = (s: Schedule, f: number): string | undefined => (s.failover ? (f < s.failover.claimAt ? s.failover.active : s.failover.standby) : undefined);
+
+export type CartEvent =
+  | { type: 'create'; client: string; server: string; at: number }
+  | { type: 'hit'; client: string; server: string; at: number }
+  | { type: 'miss'; client: string; server: string; from: string; at: number }
+  | { type: 'lost'; client: string; server: string; at: number };
+
+/**
+ * Session / cart story (S09, ipHash): a user's cart lives on the server that first served them.
+ * Landing on that server again = hit; landing elsewhere = miss (✗, a fresh empty cart there); the server leaving the pool = the cart is lost.
+ */
+export const cartEvents = (s: Schedule): CartEvent[] => {
+  const out: CartEvent[] = [];
+  const cart = new Map<string, { server: string; lost: boolean }>(); // client → server holding the cart
+  const timeline = [
+    ...s.requests.filter((r) => r.server && !r.failed).map((r) => ({ at: r.arrival, r })),
+    ...s.poolEvents.filter((e) => e.action === 'leave').map((e) => ({ at: e.frame, e })),
+  ].sort((a, b) => a.at - b.at);
+  for (const t of timeline) {
+    if ('e' in t) {
+      for (const [client, c] of [...cart]) if (c.server === t.e.nodeId && !c.lost) { out.push({ type: 'lost', client, server: c.server, at: t.at }); cart.set(client, { ...c, lost: true }); }
+    } else {
+      const { clientId: client, server } = t.r;
+      const held = cart.get(client);
+      if (held === undefined) out.push({ type: 'create', client, server: server!, at: t.at });
+      else if (held.server === server && !held.lost) out.push({ type: 'hit', client, server: server!, at: t.at });
+      else out.push({ type: 'miss', client, server: server!, from: held.server, at: t.at });
+      cart.set(client, { server: server!, lost: false });
+    }
+  }
+  return out;
+};
+
+/** Carts that exist at frame f: client → server (a cart ends when it is lost or the user moves to another server). */
+export const cartsAt = (s: Schedule, f: number): Array<{ client: string; server: string; since: number }> => {
+  const m = new Map<string, { client: string; server: string; since: number }>();
+  for (const e of cartEvents(s)) {
+    if (e.at > f) break;
+    if (e.type === 'create' || e.type === 'miss') m.set(e.client, { client: e.client, server: e.server, since: e.at });
+    else if (e.type === 'lost') m.delete(e.client);
+  }
+  return [...m.values()];
+};
 
 export const activeAt = (s: Schedule, serverId: string, f: number): number => inServiceAt(s, serverId, f).length;
 

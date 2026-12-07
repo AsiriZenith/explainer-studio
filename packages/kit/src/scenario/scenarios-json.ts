@@ -7,8 +7,8 @@ import type { CameraKey } from '../camera/GraphCamera';
 
 export type ScenarioWord = { w: string; f: number };
 
-export type SfxId = 'pop' | 'tick' | 'whoosh' | 'pen' | 'swell';
-export type SfxCue = { sound: SfxId; at: number | 'demote' | 'landings'; vol: number; first?: number };
+export type SfxId = 'pop' | 'tick' | 'whoosh' | 'pen' | 'swell' | 'thud';
+export type SfxCue = { sound: SfxId; at: number | 'demote' | 'landings' | 'failures'; vol: number; first?: number };
 
 export type SceneVo = {
   /** file under public/, e.g. "vo/ep01-S04.wav" */
