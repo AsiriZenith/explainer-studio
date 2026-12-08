@@ -414,6 +414,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
         const g = 10; // TASK-012: pips 34 → 48 px (×1.4)
         streakEls.push(
           <g key={`st-${sid}-${k.sent}`} transform={`translate(${x} ${y}) scale(${mix(0.5, 1, pop).toFixed(3)})`} opacity={ramp(f, k.resultAt, 4, EASE.linear)}>
+            <rect x={-24} y={-24} width={48} height={48} rx={8} fill={COLORS.bg[1]} />
             <rect x={-24} y={-24} width={48} height={48} rx={8} fill={alpha(col, 0.14)} stroke={col} strokeWidth={3} />
             {k.ok
               ? <path d="M -9 0.7 L -2.1 7 L 9.1 -6.3" fill="none" stroke={col} strokeWidth={4.2} strokeLinecap="round" strokeLinejoin="round" />
@@ -603,8 +604,8 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
           const miss = evs.filter((c) => c.type === 'miss' && c.server === n.id && f >= c.at && f < c.at + 90);
           const chip = (key: string, letter: string, i: number, col: string, op: number, scale: number) => (
             <div key={key} style={{
-              position: 'absolute', left: (-base.w / 2) * s + i * 128, top: (base.h / 2) * s + 12, height: 68, padding: '0 18px', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 10, boxSizing: 'border-box',
-              background: alpha(col, 0.16), border: `2.5px solid ${col}`, opacity: op * e.op, transform: `scale(${scale.toFixed(3)})`, transformOrigin: '0% 0%',
+              position: 'absolute', right: (base.w / 2) * s + 14 + i * 128, top: -34, height: 68, padding: '0 18px', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 10, boxSizing: 'border-box',
+              background: alpha(col, 0.16), border: `2.5px solid ${col}`, opacity: op * e.op, transform: `scale(${scale.toFixed(3)})`, transformOrigin: '100% 50%',
               fontFamily: FONT.mono, fontSize: 50, fontWeight: 700, color: COLORS.ink, whiteSpace: 'nowrap',
             }}>
               <svg width={40} height={40} viewBox="0 0 26 26" fill="none" stroke={col} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M2 4h4l3 12h11l3-8H7" /><circle cx={10} cy={21} r={1.6} fill={col} /><circle cx={19} cy={21} r={1.6} fill={col} /></svg>
@@ -617,10 +618,10 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
               {lost.map((c, i) => chip(`lost-${c.client}`, clientLetter(c.client), here.length + i, COLORS.coral, 1 - ramp(f, c.at + 30, 22, EASE.out), 1))}
               {miss.map((c, mi) => (
                 <div key={`miss-${c.client}-${c.at}`} style={{
-                  // in the cart row, after this server's own carts (never above the node: that is the previous server's cart row)
-                  position: 'absolute', left: (-base.w / 2) * s + (here.length + lost.length + mi) * 128, top: (base.h / 2) * s + 12, height: 68, padding: '0 18px', borderRadius: 14, display: 'flex', alignItems: 'center', gap: 12, boxSizing: 'border-box',
+                  // in the cart row, after this server's own carts. The row sits LEFT of the node, growing leftwards (TASK-012: the ×1.4 chips no longer fit between servers)
+                  position: 'absolute', right: (base.w / 2) * s + 14 + (here.length + lost.length + mi) * 128, top: -34, height: 68, padding: '0 18px', borderRadius: 14, display: 'flex', alignItems: 'center', gap: 12, boxSizing: 'border-box',
                   background: alpha(COLORS.coral, 0.16), border: `2.5px solid ${COLORS.coral}`, opacity: e.op * ramp(f, c.at, 6, EASE.linear) * (1 - ramp(f, c.at + 68, 18, EASE.out)),
-                  transform: `scale(${mix(0.7, 1, ramp(f, c.at, 8, EASE.overshoot)).toFixed(3)})`, transformOrigin: '0% 0%', fontFamily: FONT.mono, fontSize: 50, fontWeight: 700, color: COLORS.coral, whiteSpace: 'nowrap',
+                  transform: `scale(${mix(0.7, 1, ramp(f, c.at, 8, EASE.overshoot)).toFixed(3)})`, transformOrigin: '100% 50%', fontFamily: FONT.mono, fontSize: 50, fontWeight: 700, color: COLORS.coral, whiteSpace: 'nowrap',
                 }}>
                   <svg width={30} height={30} viewBox="-10 -10 20 20"><path d="M -7 -7 L 7 7 M 7 -7 L -7 7" stroke={COLORS.coral} strokeWidth={3.6} strokeLinecap="round" /></svg>
                   {clientLetter(c.client)}
@@ -748,7 +749,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
         const appear = Math.max(fo.failAt - 24, fo.claimAt - 40); // on screen just before the takeover it names, not 1 s ahead of the word
         const k = ramp(f, fo.claimAt, 18, EASE.smooth);
         const cx = mix(ra.cx, rb.cx, k) - 110;
-        const top = mix(ra.y, rb.y, k) - 92;
+        const top = mix(ra.y - 108, rb.y - 92, k); // higher over the active LB: clears its DOWN badge
         const op = ramp(f, appear, 10, EASE.out) * Math.max(dimOf(fo.active), dimOf(fo.standby));
         if (op > 0.01) vipEl = (
           <div style={{

@@ -19,8 +19,13 @@ export type DuckingConfig = {
 };
 
 // v4 (TASK-012, REPORT-011-feedback P0.3): targets are now on the FINAL mix (after the ~+8.6 dB loudness master gain, VO ≈ −14 LUFS):
-//   bed without VO ≈ −30 LUFS → 0.075 (v3 rested at −22 in the shipped file)   ·   bed under VO ≈ −42 LUFS → 0.0165 (margin ≥ 28 dB)
-export const BED: DuckingConfig = { restVolume: 0.075, duckedVolume: 0.0165, attackFrames: 12, releaseFrames: 24, fadeInFrames: 60, fadeOutFrames: 90 };
+//   bed without VO ≈ −30 LUFS → 0.0825 (v3 rested at −22 in the shipped file)   ·   bed under VO → 0.01804 (≈ −43.3 LUFS: 1.3 dB under the −42 target so the
+//   ≥ 28 dB margin also holds in the quietest-voiced scene, S13)
+export const BED: DuckingConfig = { restVolume: 0.0825, duckedVolume: 0.01804, attackFrames: 12, releaseFrames: 24, fadeInFrames: 60, fadeOutFrames: 90 };
+// Remotion rounds a per-frame volume to steps of 1/97 (≈ 6 dB apart at this level). So the staged bed file (`bedSrc`, written by
+// tools/studio/stage.mjs) is attenuated by 1/BED_PREGAIN and the playback volume multiplied by it: the steps become BED_PREGAIN× finer.
+export const BED_PREGAIN = 8;
+export const bedSrc = (src: string): string => src.replace(/\.[a-z0-9]+$/i, '.bed.wav');
 /** The v3 bed (rested at −22 LUFS in the final file), kept for the v2-vs-v3 comparison. */
 export const BED_V3: DuckingConfig = { restVolume: 0.186, duckedVolume: 0.033, attackFrames: 12, releaseFrames: 24, fadeInFrames: 60, fadeOutFrames: 90 };
 /** The v2 bed, kept only so the report can compare v2 vs v3 numerically. */

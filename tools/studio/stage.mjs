@@ -4,6 +4,7 @@
 //   build/scenes.json      written by `studio build` (webpack alias @episode); VO copied from build/audio to public/vo/
 // Deterministic and idempotent: the folder is rebuilt from scratch every run.
 // Usage: node tools/studio/stage.mjs <episode id>      (or env EPISODE)
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +19,13 @@ export function stage(episode) {
 
   const kitPublic = path.join(REPO, 'packages', 'kit', 'public');
   for (const d of ['fonts', 'audio']) fs.cpSync(path.join(kitPublic, d), path.join(pub, d), { recursive: true });
+
+  // BGM beds at 1/8 level (kit BED_PREGAIN, see audio/ducking.ts: Remotion's 1/97 volume steps)
+  const bgmDir = path.join(pub, 'audio', 'bgm');
+  for (const f of fs.readdirSync(bgmDir).filter((n) => /\.(mp3|wav)$/i.test(n))) {
+    const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(bgmDir, f), '-af', 'volume=0.125', '-c:a', 'pcm_s24le', path.join(bgmDir, f.replace(/\.[a-z0-9]+$/i, '.bed.wav'))], { encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`staging bed ${f} failed: ${r.stderr}`);
+  }
 
   const voFiles = [];
 

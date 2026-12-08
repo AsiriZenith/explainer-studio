@@ -4,7 +4,7 @@
 // start in the body (episode.yaml `bgm.loop_start`, seconds) so a quiet intro is not repeated.
 import React from 'react';
 import { Audio, Sequence, staticFile } from 'remotion';
-import { BED, bedVolume, buildDuckingKeyframes, type NarrationSpan } from './ducking';
+import { BED, BED_PREGAIN, bedSrc, bedVolume, buildDuckingKeyframes, type NarrationSpan } from './ducking';
 import { planBgmLoop, segmentGain } from './bgmLoop';
 
 export const BgmBed: React.FC<{ src: string; total: number; spans: NarrationSpan[]; durationFrames?: number; loopStartFrames?: number }> = ({ src, total, spans, durationFrames = 0, loopStartFrames = 0 }) => {
@@ -13,7 +13,7 @@ export const BgmBed: React.FC<{ src: string; total: number; spans: NarrationSpan
     <>
       {planBgmLoop(durationFrames, total, undefined, loopStartFrames).map((seg) => (
         <Sequence key={seg.from} from={seg.from} durationInFrames={seg.frames} layout="none" name={`BGM ${seg.from}`}>
-          <Audio src={staticFile(src)} trimBefore={seg.offset || undefined} volume={(f) => bedVolume(f + seg.from, total, kf, BED) * segmentGain(seg, f)} />
+          <Audio src={staticFile(bedSrc(src))} trimBefore={seg.offset || undefined} volume={(f) => BED_PREGAIN * bedVolume(f + seg.from, total, kf, BED) * segmentGain(seg, f)} />
         </Sequence>
       ))}
     </>

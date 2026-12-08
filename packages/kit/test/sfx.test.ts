@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveSfx } from '../src/audio/sfx';
-import { BED, BED_V2, DUCK_PREROLL, bedVolume, buildDuckingKeyframes, gainToLufs, mergeVoSpans } from '../src/audio/ducking';
+import { BED, BED_PREGAIN, BED_V2, DUCK_PREROLL, bedVolume, buildDuckingKeyframes, gainToLufs, mergeVoSpans } from '../src/audio/ducking';
 import { simulate } from '../src/network/simulate';
 import { BASE_NODES, DEV_RR } from '../src/dev/scenarios';
 
@@ -34,8 +34,13 @@ describe('BGM ducking', () => {
     const G = 8.6;
     expect(gainToLufs(BED.restVolume) + G).toBeGreaterThan(-31.5);
     expect(gainToLufs(BED.restVolume) + G).toBeLessThan(-28.5);
-    expect(gainToLufs(BED.duckedVolume) + G).toBeLessThanOrEqual(-41.5);
-    expect(-14 - (gainToLufs(BED.duckedVolume) + G)).toBeGreaterThanOrEqual(28);
+    // what Remotion actually plays: per-frame volumes are rounded to 1/97, applied to the 1/BED_PREGAIN bed file
+    const played = (v: number) => Math.round(v * BED_PREGAIN * 97) / 97 / BED_PREGAIN;
+    // calibrated on the rendered stems: an effective 2/97 measured −41.7 LUFS under VO on the final mix
+    const underVo = -41.7 + 20 * Math.log10(played(BED.duckedVolume) / (2 / 97));
+    expect(underVo).toBeLessThanOrEqual(-42.5);
+    expect(underVo).toBeGreaterThan(-44);
+    expect(BED.restVolume * BED_PREGAIN).toBeLessThanOrEqual(1);
     expect(gainToLufs(BED.restVolume)).toBeLessThan(gainToLufs(BED_V2.restVolume));
   });
   it('the duck is complete BEFORE the first word (pre-roll)', () => {
