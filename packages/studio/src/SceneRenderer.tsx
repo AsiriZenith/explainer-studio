@@ -72,7 +72,7 @@ const Picture: React.FC<{ scene: BuiltScene; next?: BuiltScene; frozen?: boolean
     const ex = g.extra;
     const stampDim = ex?.stamp?.dimGraph !== undefined ? 1 - (1 - ex.stamp.dimGraph) * ramp(frame, ex.stamp.at, 20, EASE.out) : 1;
     const grown = ch?.intro ? <GrowIn at={(ch.demoteAt ?? 0) + CHAPTER_CONTENT_DELAY}>{graphEl}</GrowIn> : graphEl;
-    const parked = ex?.park && ex.pills?.length ? <ParkFrame park={ex.park} startAt={parkStartFor(ex.pills[0].at)}>{grown}</ParkFrame> : grown;
+    const parked = ex?.park && ex.pills?.length ? <ParkFrame park={ex.park} startAt={parkStartFor(ex.pills[0].at)} leftEdge={Math.min(...g.nodes.map((n) => nodeRectAt(n, s.frames).x))}>{grown}</ParkFrame> : grown;
     const wipeNode = wipe ? nodes.get(wipe.target) : undefined;
     body = (
       <>

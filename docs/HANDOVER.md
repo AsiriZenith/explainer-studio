@@ -69,8 +69,12 @@ python tools/studio.py intake ep02-caching          # validate script + audio, c
 python tools/studio.py align  ep02-caching          # forced alignment: every script word gets start/end seconds
 python tools/studio.py build  ep02-caching          # (Claude runs this) storyboard specs + alignment -> build/scenes.json + timeline.md
 python tools/studio.py render ep02-caching          # (TASK-009) per-scene chunks + cache, audio master -14 LUFS, QA -> renders/
-python tools/studio.py export ep02-caching          # (TASK-009) renders/final/: <id>-vN.mp4 + .srt + chapters.txt + thumbnails + manifest.json
+python tools/studio.py export ep02-caching          # (TASK-009) renders/final/: <id>-vN.mp4 + chapters.txt + thumbnails + manifest.json; renders/final/youtube/captions-vN.en.srt
 ```
+
+**Captions.** Burned-in captions are in the video; the SRT (`renders/final/youtube/captions-vN.en.srt`) is only for YouTube. It deliberately does
+not share the MP4's base name, because players such as PotPlayer auto-load a same-named sidecar on top of the burned-in captions ("double subtitles").
+Never put an `.srt` / `.ass` / `.vtt` next to a video with the video's base name.
 
 **Approving scenes.** `storyboard/APPROVED` is yours: list the approved scene ids, one per line (or `all`; `#` starts a comment).
 `build` without `--draft` only accepts scenes listed there; edit a scene's spec and you re-approve it. `export` needs a real (non-draft) build.

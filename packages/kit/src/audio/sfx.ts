@@ -16,6 +16,9 @@ export const SFX_FILE: Record<SfxId, string> = {
 /** Sample length in frames at 30 fps (from audio-manifest.json); caps the <Sequence> so nothing hangs past its file. */
 export const SFX_FRAMES: Record<SfxId, number> = { pop: 15, tick: 3, whoosh: 19, pen: 25, swell: 92, thud: 6 };
 
+/** Per-sound trim on top of the cue's `vol` (TASK-012: the swell riser was −11.7 LUFS momentary on the final mix, louder than the VO → −10 dB). */
+export const SFX_TRIM: Partial<Record<SfxId, number>> = { swell: Math.pow(10, -10 / 20), whoosh: Math.pow(10, -3 / 20) };
+
 export type SfxPlacement = { frame: number; sound: SfxId; volume: number; rate: number };
 
 const DB3 = Math.pow(10, -3 / 20);

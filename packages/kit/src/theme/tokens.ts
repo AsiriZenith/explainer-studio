@@ -68,7 +68,7 @@ export const CHAPTER_HUES: Record<string, string> = {
   '03': '#8f7cf2', // Algorithms — violet
   '04': '#2fd08a', // Health checks — emerald
   '05': '#cfae4a', // L4 vs L7 — muted gold
-  '06': '#25c2cf', // Redundancy — cyan
+  '06': '#cf6bd6', // Redundancy — orchid (TASK-012: was cyan #25c2cf, too close to 02's sky #2fb8e6)
   '07': '#5a8cff', // Interview — blue
 };
 export const chapterHue = (no?: string): string => (no !== undefined ? CHAPTER_HUES[no] : undefined) ?? SERIES_HUE;

@@ -45,7 +45,7 @@ export type GraphEdge = {
 export const NODE_SIZE: Record<NodeKind, { w: number; h: number; r: number }> = {
   client: { w: 220, h: 84, r: 42 },
   loadBalancer: { w: 300, h: 130, r: 22 },
-  server: { w: 280, h: 124, r: 18 },
+  server: { w: 340, h: 136, r: 18 }, // TASK-012: wider/taller so the ×1.4 counter ("handled 12") fits
   database: { w: 240, h: 120, r: 18 },
   cache: { w: 240, h: 110, r: 14 },
 };

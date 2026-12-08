@@ -30,12 +30,13 @@ describe('BGM ducking', () => {
     expect(bedVolume(1999, 2000, kf)).toBeLessThan(0.01);
     expect(BED.duckedVolume).toBeLessThan(BED.restVolume);
   });
-  it('v3 levels: bed ≈ −31 LUFS, under VO ≈ −45…−46 LUFS (−5 dB vs v2), VO (−21.7) stays ≥ 22 dB above the duck', () => {
-    expect(gainToLufs(BED.restVolume)).toBeCloseTo(-31, 0);
-    expect(gainToLufs(BED.duckedVolume)).toBeLessThanOrEqual(-45);
-    expect(gainToLufs(BED.duckedVolume)).toBeGreaterThan(-47);
-    expect(-21.7 - gainToLufs(BED.duckedVolume)).toBeGreaterThanOrEqual(22);
-    expect(gainToLufs(BED.restVolume) - gainToLufs(BED_V2.restVolume)).toBeCloseTo(-5, 0);
+  it('v4 levels (final mix, master gain ≈ +8.6 dB): bed ≈ −30 LUFS, under VO ≈ −42 LUFS, VO −14 stays ≥ 28 dB above the duck', () => {
+    const G = 8.6;
+    expect(gainToLufs(BED.restVolume) + G).toBeGreaterThan(-31.5);
+    expect(gainToLufs(BED.restVolume) + G).toBeLessThan(-28.5);
+    expect(gainToLufs(BED.duckedVolume) + G).toBeLessThanOrEqual(-41.5);
+    expect(-14 - (gainToLufs(BED.duckedVolume) + G)).toBeGreaterThanOrEqual(28);
+    expect(gainToLufs(BED.restVolume)).toBeLessThan(gainToLufs(BED_V2.restVolume));
   });
   it('the duck is complete BEFORE the first word (pre-roll)', () => {
     expect(bedVolume(200 - DUCK_PREROLL, 2000, kf)).toBeCloseTo(BED.duckedVolume, 6);

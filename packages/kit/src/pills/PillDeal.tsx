@@ -23,21 +23,24 @@ const OUT_BACK = bezier(0.34, 1.56, 0.64, 1);
 export type ParkSpec = { scale: number; widthPct: number };
 
 /** Pure: the park transform at frame f. The anchor node (default: the server column x = 1620) lands at 72% of the parked width. */
-export const parkAt = (park: ParkSpec, startAt: number, f: number, anchorX = 1620) => {
+export const PARK_LEFT_MARGIN = 48;
+export const parkAt = (park: ParkSpec, startAt: number, f: number, anchorX = 1620, leftEdge?: number) => {
   const p = ramp(f, startAt, PARK_FRAMES, IN_OUT_CUBIC);
   const scale = mix(1, park.scale, p);
   const widthPx = (1920 * park.widthPct) / 100;
   const targetX = widthPx * 0.72;
-  const tx = mix(0, targetX - anchorX * park.scale, p);
+  // TASK-012: the parked graph must keep its leftmost node (the clients) on screen: never push it past PARK_LEFT_MARGIN from the frame's left side
+  const fit = leftEdge === undefined ? -Infinity : PARK_LEFT_MARGIN - leftEdge * park.scale;
+  const tx = mix(0, Math.max(targetX - anchorX * park.scale, fit), p);
   return { p, scale, tx };
 };
 
 /** Frame the park starts: it must be complete before the first pill. */
 export const parkStartFor = (firstPillAt: number) => Math.max(0, firstPillAt - PARK_FRAMES - 6);
 
-export const ParkFrame: React.FC<{ park: ParkSpec; startAt: number; children: React.ReactNode }> = ({ park, startAt, children }) => {
+export const ParkFrame: React.FC<{ park: ParkSpec; startAt: number; leftEdge?: number; children: React.ReactNode }> = ({ park, startAt, leftEdge, children }) => {
   const f = useCurrentFrame();
-  const { scale, tx, p } = parkAt(park, startAt, f);
+  const { scale, tx, p } = parkAt(park, startAt, f, 1620, leftEdge);
   if (p <= 0) return <>{children}</>;
   return (
     <div style={{ position: 'absolute', inset: 0, transformOrigin: '0% 50%', transform: `translateX(${tx.toFixed(2)}px) scale(${scale.toFixed(4)})` }}>{children}</div>

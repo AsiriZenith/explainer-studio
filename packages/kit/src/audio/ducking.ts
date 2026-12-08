@@ -18,7 +18,11 @@ export type DuckingConfig = {
   restVolume: number; duckedVolume: number; attackFrames: number; releaseFrames: number; fadeInFrames: number; fadeOutFrames: number;
 };
 
-export const BED: DuckingConfig = { restVolume: 0.186, duckedVolume: 0.033, attackFrames: 12, releaseFrames: 24, fadeInFrames: 60, fadeOutFrames: 90 };
+// v4 (TASK-012, REPORT-011-feedback P0.3): targets are now on the FINAL mix (after the ~+8.6 dB loudness master gain, VO ≈ −14 LUFS):
+//   bed without VO ≈ −30 LUFS → 0.075 (v3 rested at −22 in the shipped file)   ·   bed under VO ≈ −42 LUFS → 0.0165 (margin ≥ 28 dB)
+export const BED: DuckingConfig = { restVolume: 0.075, duckedVolume: 0.0165, attackFrames: 12, releaseFrames: 24, fadeInFrames: 60, fadeOutFrames: 90 };
+/** The v3 bed (rested at −22 LUFS in the final file), kept for the v2-vs-v3 comparison. */
+export const BED_V3: DuckingConfig = { restVolume: 0.186, duckedVolume: 0.033, attackFrames: 12, releaseFrames: 24, fadeInFrames: 60, fadeOutFrames: 90 };
 /** The v2 bed, kept only so the report can compare v2 vs v3 numerically. */
 export const BED_V2: DuckingConfig = { restVolume: 0.33, duckedVolume: 0.15, attackFrames: 9, releaseFrames: 24, fadeInFrames: 60, fadeOutFrames: 90 };
 

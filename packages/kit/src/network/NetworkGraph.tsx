@@ -407,17 +407,17 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       const last = done.slice(-nShow);
       last.forEach((k, i) => {
         const slot = last.length - 1 - i; // newest nearest the card
-        const x = rect.x - 34 - slot * 42;
-        const y = rect.y + 8;
+        const x = rect.x - 44 - slot * 56;
+        const y = rect.y + 12;
         const pop = ramp(f, k.resultAt, 8, EASE.overshoot);
         const col = k.ok ? COLORS.teal : COLORS.coral;
-        const g = 7;
+        const g = 10; // TASK-012: pips 34 → 48 px (×1.4)
         streakEls.push(
           <g key={`st-${sid}-${k.sent}`} transform={`translate(${x} ${y}) scale(${mix(0.5, 1, pop).toFixed(3)})`} opacity={ramp(f, k.resultAt, 4, EASE.linear)}>
-            <rect x={-17} y={-17} width={34} height={34} rx={6} fill={alpha(col, 0.14)} stroke={col} strokeWidth={2.5} />
+            <rect x={-24} y={-24} width={48} height={48} rx={8} fill={alpha(col, 0.14)} stroke={col} strokeWidth={3} />
             {k.ok
-              ? <path d="M -6 0.5 L -1.5 5 L 6.5 -4.5" fill="none" stroke={col} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" />
-              : <path d={`M ${-g + 1} ${-g + 1} L ${g - 1} ${g - 1} M ${g - 1} ${-g + 1} L ${-g + 1} ${g - 1}`} stroke={col} strokeWidth={3.2} strokeLinecap="round" />}
+              ? <path d="M -9 0.7 L -2.1 7 L 9.1 -6.3" fill="none" stroke={col} strokeWidth={4.2} strokeLinecap="round" strokeLinejoin="round" />
+              : <path d={`M ${-g + 1} ${-g + 1} L ${g - 1} ${g - 1} M ${g - 1} ${-g + 1} L ${-g + 1} ${g - 1}`} stroke={col} strokeWidth={4.2} strokeLinecap="round" />}
           </g>,
         );
       });
@@ -429,8 +429,8 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
         const lbRect = nodeRectAt(map.get(sched.lbId)!, f);
         pathLabel = (
           <div style={{
-            position: 'absolute', left: lbRect.cx - 200, width: 400, textAlign: 'center', top: lbRect.y - 66, whiteSpace: 'nowrap', opacity: op,
-            fontFamily: FONT.mono, fontSize: 34, fontWeight: 500, color: COLORS.ink2,
+            position: 'absolute', left: lbRect.cx - 260, width: 520, textAlign: 'center', top: lbRect.y - 78, whiteSpace: 'nowrap', opacity: op,
+            fontFamily: FONT.mono, fontSize: 46, fontWeight: 500, color: COLORS.ink2,
           }}>{show.healthPathLabel}</div>
         );
       }
@@ -554,7 +554,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
         </div>
         {/* client IP under the card (S09) */}
         {show.clientIps && n.kind === 'client' && n.ip && (
-          <div style={{ position: 'absolute', left: -130, width: 260, top: (base.h / 2) * s + 6, textAlign: 'center', whiteSpace: 'nowrap', opacity: e.op, fontFamily: FONT.mono, fontSize: 32, fontWeight: 500, color: COLORS.ink2 }}>{n.ip}</div>
+          <div style={{ position: 'absolute', left: -180, width: 360, top: (base.h / 2) * s + 6, textAlign: 'center', whiteSpace: 'nowrap', opacity: e.op, fontFamily: FONT.mono, fontSize: 44, fontWeight: 500, color: COLORS.ink2 }}>{n.ip}</div>
         )}
         {/* direct mode: queue readout + stack of rejected requests (newest nearest the card) */}
         {isDirect && n.kind === 'server' && sched && (() => {
@@ -565,13 +565,13 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
           return (
             <>
               {show.queue && (
-                <div style={{ position: 'absolute', left: -150, width: 300, top: (base.h / 2) * s + 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, opacity: e.op }}>
-                  <div style={{ display: 'flex', gap: 6 }}>
+                <div style={{ position: 'absolute', left: -220, width: 440, top: (base.h / 2) * s + 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, opacity: e.op }}>
+                  <div style={{ display: 'flex', gap: 7 }}>
                     {Array.from({ length: limit }, (_, i) => (
-                      <div key={i} style={{ width: 20, height: 30, borderRadius: 5, boxSizing: 'border-box', border: `2.5px solid ${i < q ? (q >= limit ? COLORS.coral : COLORS.teal) : alpha(COLORS.ink3, 0.8)}`, background: i < q ? alpha(q >= limit ? COLORS.coral : COLORS.teal, 0.55) : 'transparent' }} />
+                      <div key={i} style={{ width: 28, height: 42, borderRadius: 7, boxSizing: 'border-box', border: `2.5px solid ${i < q ? (q >= limit ? COLORS.coral : COLORS.teal) : alpha(COLORS.ink3, 0.8)}`, background: i < q ? alpha(q >= limit ? COLORS.coral : COLORS.teal, 0.55) : 'transparent' }} />
                     ))}
                   </div>
-                  <div style={{ fontFamily: FONT.mono, fontSize: 32, fontWeight: 600, color: q >= limit ? COLORS.coral : COLORS.ink2, whiteSpace: 'nowrap' }}>queue {q}/{limit}</div>
+                  <div style={{ fontFamily: FONT.mono, fontSize: 45, fontWeight: 600, color: q >= limit ? COLORS.coral : COLORS.ink2, whiteSpace: 'nowrap' }}>queue {q}/{limit}</div>
                 </div>
               )}
               {rej.map((r, k) => {
@@ -581,11 +581,11 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                 const pop = k === 0 ? mix(0.7, 1, ramp(f, r.failedAt!, 8, EASE.overshoot)) : 1;
                 return (
                   <div key={`rej-${r.id}`} style={{
-                    position: 'absolute', left: (-base.w / 2) * s, top: -(base.h / 2) * s - 14 - 46 - eff * 54, height: 46, padding: '0 16px 0 12px', borderRadius: 23, display: 'flex', alignItems: 'center', gap: 10, boxSizing: 'border-box',
+                    position: 'absolute', left: (-base.w / 2) * s, top: -(base.h / 2) * s - 14 - 64 - eff * 74, height: 64, padding: '0 22px 0 16px', borderRadius: 32, display: 'flex', alignItems: 'center', gap: 12, boxSizing: 'border-box',
                     background: alpha(COLORS.coral, 0.16), border: `2.5px solid ${COLORS.coral}`, opacity: op * e.op, transform: `scale(${pop.toFixed(3)})`, transformOrigin: '0% 100%',
-                    fontFamily: FONT.mono, fontSize: 32, fontWeight: 700, color: COLORS.coral, whiteSpace: 'nowrap',
+                    fontFamily: FONT.mono, fontSize: 45, fontWeight: 700, color: COLORS.coral, whiteSpace: 'nowrap',
                   }}>
-                    <svg width={20} height={20} viewBox="-10 -10 20 20"><path d="M -7 -7 L 7 7 M 7 -7 L -7 7" stroke={COLORS.coral} strokeWidth={3.6} strokeLinecap="round" /></svg>
+                    <svg width={28} height={28} viewBox="-10 -10 20 20"><path d="M -7 -7 L 7 7 M 7 -7 L -7 7" stroke={COLORS.coral} strokeWidth={3.6} strokeLinecap="round" /></svg>
                     {r.failReason === 'overloaded' ? '503' : 'no reply'}
                   </div>
                 );
@@ -603,11 +603,11 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
           const miss = evs.filter((c) => c.type === 'miss' && c.server === n.id && f >= c.at && f < c.at + 90);
           const chip = (key: string, letter: string, i: number, col: string, op: number, scale: number) => (
             <div key={key} style={{
-              position: 'absolute', left: (-base.w / 2) * s + i * 96, top: (base.h / 2) * s + 12, height: 50, padding: '0 14px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 8, boxSizing: 'border-box',
+              position: 'absolute', left: (-base.w / 2) * s + i * 128, top: (base.h / 2) * s + 12, height: 68, padding: '0 18px', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 10, boxSizing: 'border-box',
               background: alpha(col, 0.16), border: `2.5px solid ${col}`, opacity: op * e.op, transform: `scale(${scale.toFixed(3)})`, transformOrigin: '0% 0%',
-              fontFamily: FONT.mono, fontSize: 36, fontWeight: 700, color: COLORS.ink, whiteSpace: 'nowrap',
+              fontFamily: FONT.mono, fontSize: 50, fontWeight: 700, color: COLORS.ink, whiteSpace: 'nowrap',
             }}>
-              <svg width={28} height={28} viewBox="0 0 26 26" fill="none" stroke={col} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M2 4h4l3 12h11l3-8H7" /><circle cx={10} cy={21} r={1.6} fill={col} /><circle cx={19} cy={21} r={1.6} fill={col} /></svg>
+              <svg width={40} height={40} viewBox="0 0 26 26" fill="none" stroke={col} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M2 4h4l3 12h11l3-8H7" /><circle cx={10} cy={21} r={1.6} fill={col} /><circle cx={19} cy={21} r={1.6} fill={col} /></svg>
               {letter}
             </div>
           );
@@ -618,11 +618,11 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
               {miss.map((c, mi) => (
                 <div key={`miss-${c.client}-${c.at}`} style={{
                   // in the cart row, after this server's own carts (never above the node: that is the previous server's cart row)
-                  position: 'absolute', left: (-base.w / 2) * s + (here.length + lost.length + mi) * 96, top: (base.h / 2) * s + 12, height: 50, padding: '0 14px', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 10, boxSizing: 'border-box',
+                  position: 'absolute', left: (-base.w / 2) * s + (here.length + lost.length + mi) * 128, top: (base.h / 2) * s + 12, height: 68, padding: '0 18px', borderRadius: 14, display: 'flex', alignItems: 'center', gap: 12, boxSizing: 'border-box',
                   background: alpha(COLORS.coral, 0.16), border: `2.5px solid ${COLORS.coral}`, opacity: e.op * ramp(f, c.at, 6, EASE.linear) * (1 - ramp(f, c.at + 68, 18, EASE.out)),
-                  transform: `scale(${mix(0.7, 1, ramp(f, c.at, 8, EASE.overshoot)).toFixed(3)})`, transformOrigin: '0% 0%', fontFamily: FONT.mono, fontSize: 36, fontWeight: 700, color: COLORS.coral, whiteSpace: 'nowrap',
+                  transform: `scale(${mix(0.7, 1, ramp(f, c.at, 8, EASE.overshoot)).toFixed(3)})`, transformOrigin: '0% 0%', fontFamily: FONT.mono, fontSize: 50, fontWeight: 700, color: COLORS.coral, whiteSpace: 'nowrap',
                 }}>
-                  <svg width={22} height={22} viewBox="-10 -10 20 20"><path d="M -7 -7 L 7 7 M 7 -7 L -7 7" stroke={COLORS.coral} strokeWidth={3.6} strokeLinecap="round" /></svg>
+                  <svg width={30} height={30} viewBox="-10 -10 20 20"><path d="M -7 -7 L 7 7 M 7 -7 L -7 7" stroke={COLORS.coral} strokeWidth={3.6} strokeLinecap="round" /></svg>
                   {clientLetter(c.client)}
                 </div>
               ))}
@@ -631,10 +631,10 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
         })()}
         {status !== 'none' && (
           <div style={{
-            position: 'absolute', right: (-base.w / 2) * s - 14, top: (-base.h / 2) * s - 28, height: 50, padding: '0 16px', borderRadius: 25,
+            position: 'absolute', right: (-base.w / 2) * s - 14, top: (-base.h / 2) * s - 34, height: 60, padding: '0 18px', borderRadius: 30,
             display: 'flex', alignItems: 'center', boxSizing: 'border-box',
             background: mixHex(COLORS.bg[1], COLORS.coral, 0.22), border: `2.5px solid ${COLORS.coral}`,
-            fontFamily: FONT.mono, fontSize: 32, fontWeight: 700, color: COLORS.coral,
+            fontFamily: FONT.mono, fontSize: 42, fontWeight: 700, color: COLORS.coral,
             opacity: e.op * statusOp,
             transform: status === 'down' ? undefined : `scale(${mix(0.7, 1, ramp(f, lastAliveChange(sched!, n.id, f)!.frame, 10, EASE.out)).toFixed(3)})`,
             transformOrigin: '100% 100%',
@@ -660,18 +660,18 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       const wraps = lastDec && ptr < prevPtr;
       const y = wraps ? mix(prevPtr, prevPtr + 1, Math.min(1, k * 2)) : mix(prevPtr, ptr, k);
       const yy = wraps && k >= 0.5 ? ptr : y; // on wrap: slide off the bottom, re-enter at the top
-      const ROW = 46;
+      const ROW = 64; // TASK-012: ×1.4
       rrEl = (
-        <div style={{ position: 'absolute', left: rect.cx - 110, top: rect.y + rect.h + 30, width: 220, opacity: e.op * dimOf(sched.lbId) }}>
+        <div style={{ position: 'absolute', left: rect.cx - 150, top: rect.y + rect.h + 26, width: 300, opacity: e.op * dimOf(sched.lbId) }}>
           {sched.servers.map((sid, i) => (
             <div key={sid} style={{
-              height: ROW, display: 'flex', alignItems: 'center', paddingLeft: 44,
-              fontFamily: FONT.mono, fontSize: 32, fontWeight: 500, color: i === (k >= 0.5 ? ptr : prevPtr) ? COLORS.ink : COLORS.ink3,
+              height: ROW, display: 'flex', alignItems: 'center', paddingLeft: 60,
+              fontFamily: FONT.mono, fontSize: 45, fontWeight: 500, color: i === (k >= 0.5 ? ptr : prevPtr) ? COLORS.ink : COLORS.ink3,
             }}>{map.get(sid)!.label}</div>
           ))}
           <div style={{
-            position: 'absolute', left: 6, top: yy * ROW, height: ROW, display: 'flex', alignItems: 'center',
-            fontFamily: FONT.mono, fontSize: 32, fontWeight: 700, color: COLORS.teal,
+            position: 'absolute', left: 8, top: yy * ROW, height: ROW, display: 'flex', alignItems: 'center',
+            fontFamily: FONT.mono, fontSize: 45, fontWeight: 700, color: COLORS.teal,
             opacity: wraps && k < 0.5 ? 1 - k * 2 : wraps ? (k - 0.5) * 2 : 1,
           }}>▸</div>
         </div>
@@ -694,12 +694,12 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       if (op > 0.01) hashEl = (
         <div style={{
           position: 'absolute', left: rect.cx, top: rect.y + rect.h + 26, transform: `translateX(-50%) scale(${pop.toFixed(3)})`, transformOrigin: '50% 0%', opacity: op,
-          padding: '10px 22px 12px', borderRadius: 16, boxSizing: 'border-box', background: alpha(COLORS.surface, 0.94), border: `2.5px solid ${COLORS.blueSoft}`, textAlign: 'center', whiteSpace: 'nowrap',
+          padding: '12px 26px 14px', borderRadius: 18, boxSizing: 'border-box', background: alpha(COLORS.surface, 0.94), border: `2.5px solid ${COLORS.blueSoft}`, textAlign: 'center', whiteSpace: 'nowrap',
         }}>
-          <div style={{ fontFamily: FONT.mono, fontSize: 34, fontWeight: 600, color: COLORS.ink }}>
+          <div style={{ fontFamily: FONT.mono, fontSize: 44, fontWeight: 600, color: COLORS.ink }}>
             {h.sum} mod {h.poolSize} = {h.index} <span style={{ color: COLORS.ink3 }}>→</span> index {h.index} <span style={{ color: COLORS.ink3 }}>→</span> <span style={{ color: COLORS.teal }}>{target}</span>
           </div>
-          <div style={{ fontFamily: FONT.mono, fontSize: 32, fontWeight: 500, color: COLORS.ink2, marginTop: 2 }}>{map.get(last.clientId)?.label ?? last.clientId} · toy hash</div>
+          <div style={{ fontFamily: FONT.mono, fontSize: 40, fontWeight: 500, color: COLORS.ink2, marginTop: 2 }}>{map.get(last.clientId)?.label ?? last.clientId} · toy hash</div>
         </div>
       );
     }
@@ -741,19 +741,19 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
         const missed = fo.beats.filter((bt) => !bt.ok && bt.landAt <= f).length;
         const lab = missed > 0 ? `missed ${Math.min(missed, fo.missLimit)}/${fo.missLimit}` : 'heartbeat';
         hbText.push(
-          <div key="hb-lab" style={{ position: 'absolute', left: hbX + 22, top: (y0 + y1) / 2 - 24, height: 48, padding: '0 12px', borderRadius: 10, background: alpha(COLORS.surface, 0.9), display: 'flex', alignItems: 'center', whiteSpace: 'nowrap', opacity: linkOp * dimOf(fo.active), fontFamily: FONT.mono, fontSize: 32, fontWeight: 600, color: missed > 0 ? COLORS.coral : COLORS.ink2 }}>{lab}</div>,
+          <div key="hb-lab" style={{ position: 'absolute', left: hbX + 22, top: (y0 + y1) / 2 - 32, height: 64, padding: '0 16px', borderRadius: 12, background: alpha(COLORS.surface, 0.9), display: 'flex', alignItems: 'center', whiteSpace: 'nowrap', opacity: linkOp * dimOf(fo.active), fontFamily: FONT.mono, fontSize: 45, fontWeight: 600, color: missed > 0 ? COLORS.coral : COLORS.ink2 }}>{lab}</div>,
         );
       }
       if (show.vipChip) {
         const appear = Math.max(fo.failAt - 24, fo.claimAt - 40); // on screen just before the takeover it names, not 1 s ahead of the word
         const k = ramp(f, fo.claimAt, 18, EASE.smooth);
         const cx = mix(ra.cx, rb.cx, k) - 110;
-        const top = mix(ra.y, rb.y, k) - 76;
+        const top = mix(ra.y, rb.y, k) - 92;
         const op = ramp(f, appear, 10, EASE.out) * Math.max(dimOf(fo.active), dimOf(fo.standby));
         if (op > 0.01) vipEl = (
           <div style={{
-            position: 'absolute', left: cx, top, transform: `translateX(-50%) scale(${mix(0.8, 1, ramp(f, appear, 10, EASE.overshoot)).toFixed(3)})`, height: 50, padding: '0 18px', borderRadius: 25, display: 'flex', alignItems: 'center', boxSizing: 'border-box', whiteSpace: 'nowrap',
-            background: alpha(COLORS.surface, 0.94), border: `2.5px solid ${COLORS.teal}`, opacity: op, fontFamily: FONT.mono, fontSize: 32, fontWeight: 600, color: COLORS.ink,
+            position: 'absolute', left: cx, top, transform: `translateX(-50%) scale(${mix(0.8, 1, ramp(f, appear, 10, EASE.overshoot)).toFixed(3)})`, height: 66, padding: '0 22px', borderRadius: 33, display: 'flex', alignItems: 'center', boxSizing: 'border-box', whiteSpace: 'nowrap',
+            background: alpha(COLORS.surface, 0.94), border: `2.5px solid ${COLORS.teal}`, opacity: op, fontFamily: FONT.mono, fontSize: 44, fontWeight: 600, color: COLORS.ink,
           }}>
             <span style={{ color: COLORS.teal, marginRight: 10 }}>VIP</span>203.0.113.50
           </div>
@@ -772,7 +772,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     const op = ramp(f, b.at, 6, EASE.linear) * (b.until !== undefined ? 1 - ramp(f, b.until, 10, EASE.out) : 1) * dimOf(b.nodeId);
     if (op <= 0) return null;
     const place = b.placement ?? 'top';
-    const H = 50;
+    const H = 66; // TASK-012: ×1.35
     const G = b.gap ?? 16;
     const pos: React.CSSProperties =
       place === 'top' ? { left: rect.cx, top: rect.y - G - H, transform: `translateX(-50%) scale(${mix(0.7, 1, pop)})`, transformOrigin: '50% 100%' }
@@ -783,9 +783,9 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     const border = tone === 'teal' ? COLORS.teal : tone === 'ink' ? COLORS.ink3 : COLORS.blueSoft;
     return (
       <div key={`b-${b.id}`} style={{
-        position: 'absolute', ...pos, height: H, padding: '0 18px', borderRadius: H / 2, display: 'flex', alignItems: 'center', whiteSpace: 'nowrap',
+        position: 'absolute', ...pos, height: H, padding: '0 24px', borderRadius: H / 2, display: 'flex', alignItems: 'center', whiteSpace: 'nowrap',
         background: alpha(COLORS.surface, 0.92), border: `2.5px solid ${border}`, boxSizing: 'border-box', opacity: op,
-        fontFamily: FONT.mono, fontSize: 32, fontWeight: 600, color: COLORS.ink,
+        fontFamily: FONT.mono, fontSize: 44, fontWeight: 600, color: COLORS.ink,
       }}>{b.text}</div>
     );
   });
@@ -867,15 +867,15 @@ const NodeCard: React.FC<{
             <div style={{ fontFamily: FONT.sans, fontSize: labelSize, fontWeight: 600, color: COLORS.ink, letterSpacing: '-0.015em', lineHeight: 1.1, whiteSpace: 'nowrap' }}>{label}</div>
           </div>
           {counter && (
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, paddingLeft: 54, fontFamily: FONT.mono, fontSize: 34, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, paddingLeft: 52, fontFamily: FONT.mono, fontSize: 44, lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}>
               <span style={{ color: COLORS.ink2, fontWeight: 500 }}>{counter.label}</span>
               <span style={{
                 display: 'inline-block', fontWeight: 700,
                 color: counter.flash > 0.02 ? mixHex(COLORS.ink, COLORS.teal, counter.flash) : COLORS.ink,
-                transform: `scale(${(1 + 0.14 * counter.flash).toFixed(3)})`, transformOrigin: '0% 70%',
+                transform: `scale(${(1 + 0.14 * counter.flash).toFixed(3)})`, transformOrigin: '0% 70%', fontSize: 48,
               }}>{counter.value}</span>
               {underline > 0.01 && (
-                <div style={{ position: 'absolute', left: 74, bottom: 10, height: 3.5, borderRadius: 2, width: `${(150 * underline).toFixed(1)}px`, background: COLORS.teal }} />
+                <div style={{ position: 'absolute', left: 72, bottom: 8, height: 4, borderRadius: 2, width: `${(210 * underline).toFixed(1)}px`, background: COLORS.teal }} />
               )}
             </div>
           )}
@@ -893,9 +893,9 @@ const NodeCard: React.FC<{
 const Tag: React.FC<{ x: number; y: number; text: string; op: number; anchor: 'bottom' | 'bottom-left' }> = ({ x, y, text, op, anchor }) => (
   <div style={{
     position: 'absolute', left: x, top: y, transform: anchor === 'bottom' ? 'translate(-50%, -100%)' : 'translate(0, -100%)',
-    height: 46, padding: '0 14px', borderRadius: 10, display: 'flex', alignItems: 'center', whiteSpace: 'nowrap',
+    height: 62, padding: '0 18px', borderRadius: 12, display: 'flex', alignItems: 'center', whiteSpace: 'nowrap',
     background: alpha(COLORS.teal, 0.16), border: `2.5px solid ${COLORS.teal}`, boxSizing: 'border-box', opacity: op,
-    fontFamily: FONT.mono, fontSize: 32, fontWeight: 600, color: COLORS.ink,
+    fontFamily: FONT.mono, fontSize: 44, fontWeight: 600, color: COLORS.ink,
   }}>{text}</div>
 );
 

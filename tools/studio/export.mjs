@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // `studio export` (TASK-009): YouTube deliverables → <episode>/renders/final/
-//   <id>-vN.mp4 (H.264 High, 1080p30, AAC 192k; N auto-increments, nothing is overwritten) · <id>-vN.srt · chapters.txt ·
+//   <id>-vN.mp4 (H.264 High, 1080p30, AAC 192k; N auto-increments, nothing is overwritten) · youtube/captions-vN.en.srt (NOT next to the mp4) · chapters.txt ·
 //   thumbnail-*.png (3 candidates) · manifest.json
 // Runs the (cached) render first, then refuses when the build was a --draft build (unless --allow-draft, recorded in the manifest),
 // when QA failed, or when the encode is not what YouTube wants.
@@ -84,7 +84,11 @@ export async function exportEpisode(episode, { allowDraft = false } = {}) {
   }
   cues.forEach((c, i) => { if (cues[i + 1] && c.b > cues[i + 1].a) c.b = cues[i + 1].a; });
   const srt = cues.map((c, i) => `${i + 1}\n${ts(c.a)} --> ${ts(c.b)}\n${wrap2(c.text)}\n`).join('\n');
-  fs.writeFileSync(path.join(finalDir, `${base}.srt`), srt);
+  // the SRT must NOT share the MP4's base name (players like PotPlayer auto-load it on top of the burned-in captions)
+  const ytDir = path.join(finalDir, 'youtube');
+  fs.mkdirSync(ytDir, { recursive: true });
+  const srtName = `captions-v${n}.en.srt`;
+  fs.writeFileSync(path.join(ytDir, srtName), srt);
 
   // chapters.txt (YouTube: first 0:00, ≥3 chapters, each ≥10 s)
   const chap = [];
@@ -126,13 +130,13 @@ export async function exportEpisode(episode, { allowDraft = false } = {}) {
   const dirty = git(['status', '--porcelain', '--', 'packages', 'tools']).length > 0;
   const am = r.audioMeta;
   const manifest = {
-    episode: id, version: n, files: { video: `${base}.mp4`, srt: `${base}.srt`, chapters: 'chapters.txt', thumbnails: thumbs },
+    episode: id, version: n, files: { video: `${base}.mp4`, srt: `youtube/${srtName}`, chapters: 'chapters.txt', thumbnails: thumbs },
     createdBy: 'tools/studio/export.mjs', draftBuild: !!meta.draft, scenes: data.scenes.map((s) => s.id), totalFrames: data.totalFrames, durationS: +(data.totalFrames / fps).toFixed(3),
     engine: { gitCommit: git(['rev-parse', 'HEAD']), workingTreeDirty: dirty, kitHash: ver.kit, studioHash: ver.studio, remotion: JSON.parse(fs.readFileSync(path.join(REPO, 'packages', 'studio', 'package.json'), 'utf8')).dependencies?.remotion },
     renderSettings: { fps, size: `${data.episode.width}x${data.episode.height}`, video: 'h264 High, crf 18, yuv420p (per-scene chunks, stream-copy concat)', audio: 'aac 192k, 48 kHz', loudnorm: { targetLufs: am.targetLufs, targetTp: am.targetTp, measured: { in: am.in, out: am.out, gainDb: am.gainDb, type: am.type } }, bgm: data.bgm.src },
     qa: { offsetsFrames: qaSummary.offsets, marginsDb: qaSummary.margins.map(([sid, , , m]) => [sid, +m.toFixed(1)]) },
     chapterWarnings: warnings, inputHashes: inputs,
-    outputHashes: { [`${base}.mp4`]: sha(mp4), [`${base}.srt`]: sha(path.join(finalDir, `${base}.srt`)) },
+    outputHashes: { [`${base}.mp4`]: sha(mp4), [`youtube/${srtName}`]: sha(path.join(ytDir, srtName)) },
   };
   fs.writeFileSync(path.join(finalDir, `manifest-${base}.json`), JSON.stringify(manifest, null, 1) + '\n');
   fs.copyFileSync(path.join(finalDir, `manifest-${base}.json`), path.join(finalDir, 'manifest.json'));

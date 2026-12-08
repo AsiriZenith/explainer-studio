@@ -6,7 +6,7 @@
 // (~1.5% overshoot, just "latches" the landing frame); the number / tick follows 2f later; AND a second, unrelated layer: the whole list drifts
 // at a constant, very slow speed for the whole scene ("the picture breathes") — the two motions are an order of magnitude apart in speed.
 // ADAPTED: the card staggers items 10f apart on a clock; here each item lands on ITS NARRATION WORD (`at`), so the stagger is the narration's.
-// Before its word an item is a faint empty slot (number only) — the list's shape is visible, its content is not (no quiet stretches before
+// (list mode) Before its word an item is a faint empty slot (number only) — the list's shape is visible, its content is not (no quiet stretches before
 // "round robin" is spoken, and nothing is shown before it is said). The drift is 0.12 px/f (the card: 0.8) because scenes here run 15–30 s.
 // The newest item is outlined in teal, earlier ones settle to the blue structure colour.
 import React from 'react';
@@ -46,6 +46,7 @@ export const StepList: React.FC<{ sceneFrames: number; props: Record<string, unk
         const isNewest = i === newest;
         const col = isNewest ? COLORS.teal : COLORS.blueSoft;
         const ghost = !landed;
+        if (check && ghost) return null; // TASK-012: the recap has no empty checkbox rows; each row (box + text) appears when its sentence is spoken
         const tick = ramp(f, it.at + 6, 10, EASE.out);
         const box = ramp(f, it.at + 6, 6, EASE.out);
         const no = it.no ?? String(i + 1);

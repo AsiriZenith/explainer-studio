@@ -7,7 +7,7 @@ import type { SimInput, SimNode } from '../src/network/types';
 import { BASE_NODES } from '../src/dev/scenarios';
 import { rowFocusAt } from '../src/custom/CompareTable';
 import { flipAngleAt } from '../src/custom/FlipCards';
-import { parkAt, parkStartFor, PARK_FRAMES } from '../src/pills/PillDeal';
+import { parkAt, parkStartFor, PARK_FRAMES, PARK_LEFT_MARGIN } from '../src/pills/PillDeal';
 import { stampLandedAt } from '../src/stamp/TitleStamp';
 
 const clients: SimNode[] = [{ id: 'c1', kind: 'client', label: 'C1' }, { id: 'c2', kind: 'client', label: 'C2' }];
@@ -123,5 +123,17 @@ describe('new components: pure timing', () => {
   });
   it('TitleStamp lands later for more words', () => {
     expect(stampLandedAt('a b c', 10)).toBeGreaterThan(stampLandedAt('a', 10));
+  });
+});
+
+describe('TASK-012: parked graph keeps its leftmost node on screen', () => {
+  it('without a left edge the anchor rule decides (v2 behaviour); with one the graph never goes left of the margin', () => {
+    const park = { scale: 0.7, widthPct: 52 };
+    const end = 100 + PARK_FRAMES;
+    const plain = parkAt(park, 100, end);
+    const fit = parkAt(park, 100, end, 1620, 590);
+    expect(plain.tx + 0.7 * 590).toBeLessThan(PARK_LEFT_MARGIN); // cropped without the rule
+    expect(fit.tx + 0.7 * 590).toBeGreaterThanOrEqual(PARK_LEFT_MARGIN - 1e-6);
+    expect(parkAt(park, 100, 100, 1620, 590).tx).toBe(0); // not parked yet
   });
 });

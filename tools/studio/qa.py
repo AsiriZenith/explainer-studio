@@ -5,7 +5,9 @@
   vo-offset.md / audio-margins.md / summary.json
 Checks (exit 1 when one fails):
   * VO offset = 0 ± 1 frame: cross-correlation of the final MP4's audio with each scene's source VO at its expected position
-  * VO-vs-BGM margin >= 22 dB per scene (stems from the audio render; skipped in --draft, which renders no stems)
+  * TASK-012 audio checks on the FINAL mix levels (stem + master gain; skipped in --draft, which renders no stems):
+    (a) BGM-only windows -30 LUFS +-1.5 · (b) BGM under VO <= -40 and VO-BGM margin >= 28 dB per scene
+    (c) no window without VO louder than -20 LUFS momentary · (d) intro card section >= 8 dB below the VO loudness
 
   python tools/studio/qa.py <episode> [--draft] [--scenes S03,S07]
 """
@@ -25,7 +27,11 @@ import numpy as np  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 
 SR = 16000
-MARGIN_MIN_DB = 22.0
+MARGIN_MIN_DB = 28.0          # TASK-012: VO − BGM under VO, measured on the final mix levels (stems + master gain)
+BGM_ONLY_LUFS, BGM_ONLY_TOL = -30.0, 1.5
+BGM_UNDER_VO_MAX = -40.0       # target -42; louder than this fails
+NO_VO_MOMENTARY_MAX = -20.0    # no window without VO may be louder than this (400 ms momentary)
+INTRO_BELOW_VO_DB = 8.0
 OFFSET_MAX_FRAMES = 1.0
 
 
@@ -44,6 +50,15 @@ def lufs(path, a, b):
                        capture_output=True, text=True)
     m = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr.split("Summary:")[-1])
     return float(m[-1]) if m else None
+
+
+def momentary(path):
+    """[(t, M LUFS)] every 100 ms from ebur128 (400 ms momentary)."""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True)
+    out = []
+    for m in re.finditer(r"t:\s*([\d.]+)\s+TARGET:\S+ LUFS\s+M:\s*(-?[\d.]+|-inf)", r.stderr):
+        out.append((float(m.group(1)), float("-inf") if m.group(2) == "-inf" else float(m.group(2))))
+    return out
 
 
 def vo_offsets(ep, subset, audio_path, fps):
@@ -177,8 +192,37 @@ def main():
             if hi - lo >= 1.5:
                 rest.append((lo, hi))
             prev = sp["endFrame"] / fps
+        mj = json.load(open(os.path.join(adir, "master.json"), encoding="utf-8"))
+        gain = mj["gainDb"]
         rest_l = [lufs(bgm_s, lo, hi) for lo, hi in rest[:6]]
-        md = ["# Audio margins (final mix levels; a pure gain keeps them)", "",
+        # --- TASK-012 final-mix checks (stems carry the pre-master level; the master gain is one constant) ---
+        vo_all = (lufs(vo_s, 0, total) or -99) + gain
+        for (lo, hi), x in zip(rest, rest_l):
+            if x is not None and abs(x + gain - BGM_ONLY_LUFS) > BGM_ONLY_TOL:
+                failures.append(f"BGM-only {lo:.0f}-{hi:.0f}s: {x + gain:.1f} LUFS on the final mix (target {BGM_ONLY_LUFS:.0f} ±{BGM_ONLY_TOL})")
+        for i, v, g, m in margins:
+            if g + gain > BGM_UNDER_VO_MAX:
+                failures.append(f"BGM under VO {i}: {g + gain:.1f} LUFS on the final mix (> {BGM_UNDER_VO_MAX:.0f})")
+        master = os.path.join(adir, "master.wav")
+        mom = momentary(master)
+        spans = [(sp["startFrame"] / fps - 0.4, sp["endFrame"] / fps + 0.4) for sp in sc["voSpans"]]
+        quiet = [(t, m) for t, m in mom if t > 0.5 and not any(a <= t <= b for a, b in spans)]
+        worst = max(quiet, key=lambda x: x[1]) if quiet else (0, -99)
+        if worst[1] > NO_VO_MOMENTARY_MAX:
+            failures.append(f"momentary {worst[1]:.1f} LUFS at {worst[0]:.1f}s with no VO (limit {NO_VO_MOMENTARY_MAX:.0f})")
+        intro_rows = []
+        for s in sc["scenes"]:
+            if s["type"] == "intro":
+                a, b = s["start"] / fps, (s["start"] + s["frames"]) / fps
+                mx = max((m for t, m in mom if a + 0.4 <= t <= b), default=-99)
+                intro_rows.append((s["id"], mx))
+                if mx > vo_all - INTRO_BELOW_VO_DB:
+                    failures.append(f"intro {s['id']}: momentary max {mx:.1f} LUFS is not {INTRO_BELOW_VO_DB:.0f} dB below the VO ({vo_all:.1f})")
+        print(f"final mix: VO {vo_all:.1f} LUFS; BGM-only " + ", ".join(f"{x + gain:.1f}" for x in rest_l if x is not None) + "; BGM under VO mean "
+              f"{sum(g for _, _, g, _ in margins) / max(1, len(margins)) + gain:.1f}; no-VO momentary max {worst[1]:.1f} @ {worst[0]:.1f}s; intro " + ", ".join(f"{i} {m:.1f}" for i, m in intro_rows))
+        open(os.path.join(qa, "final-mix-levels.json"), "w").write(json.dumps({"gainDb": gain, "voLufs": vo_all, "bgmOnly": [(lo, hi, x + gain) for (lo, hi), x in zip(rest, rest_l) if x is not None],
+              "bgmUnderVo": [(i, g + gain) for i, _, g, _ in margins], "noVoMomentaryMax": worst, "intro": intro_rows}, indent=1))
+        md = ["# Audio margins (pre-master stem levels; add the master gain for the final mix)", "",
               "| Scene | VO (LUFS) | BGM under VO (LUFS) | margin (dB) |", "|---|---|---|---|"]
         md += [f"| {i} | {v:.1f} | {g:.1f} | {m:.1f} {'ok' if m >= MARGIN_MIN_DB else 'FAIL'} |" for i, v, g, m in margins]
         md += ["", "BGM-only windows (LUFS): " + ", ".join(f"{lo:.0f}-{hi:.0f}s {x:.1f}" for (lo, hi), x in zip(rest, rest_l) if x is not None)]
