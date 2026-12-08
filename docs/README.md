@@ -70,8 +70,8 @@ next task. One task per session is fine — everything needed is in the files, n
 | TASK-011 | EP01 complete: kit components, full build, first full cut + review + export | REPORT-011 | You watch the full cut (+ pick the bed A/B by ear) | **done** (feedback: fix first) |
 | TASK-012 | EP01 polish: subtitle sidecar, intro noise, BGM on final mix, legibility, small fixes → v3 | REPORT-012 | You watch v3 | **done** (awaiting your review of v3) |
 | TASK-012A | (parked → archive; merged into TASK-014) | — | — | archived |
-| TASK-013 | Local voice generation (Kokoro) + lexicon + speech check + voice audition | REPORT-013 | You pick the voice by ear | **done** (awaiting your pick) |
-| TASK-014 | EP01 v4: Kokoro voice, CTA outro, older fixes, cleanup | REPORT-014 | You watch v4 | todo |
+| TASK-013 | Local voice generation (Kokoro) + lexicon + speech check + voice audition | REPORT-013 | Voice: af_heart 1.0 | **done** |
+| TASK-014 | EP01 v4: Kokoro voice, CTA outro, older fixes, cleanup | REPORT-014 | You watch v4 | todo — **run next** |
 | EP02 | First 10–12 min episode via the handover workflow | — | — | planned |
 
 Decisions that override older docs: `reports/REPORT-001-feedback.md`, `reports/REPORT-002-feedback.md`, `reports/REPORT-002A-feedback.md`, `reports/REPORT-002B-feedback.md`, `reports/REPORT-003-feedback.md`, `reports/REPORT-004-feedback.md`, `reports/REPORT-004B-feedback.md`, `reports/REPORT-007-feedback.md`.
