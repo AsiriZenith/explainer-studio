@@ -15,7 +15,7 @@ This is what every "storyboard this episode" task follows. The user is the creat
 | Decisions | `docs/reports/REPORT-*-feedback.md` (newest wins), `<ep>/storyboard/decisions.md` | approved looks, levels, rules |
 | Craft manual | `vendor/video-shotcraft/references/` (read-only) | shot cards, aesthetic rules, sound design, final review |
 
-Run `studio intake` and `studio align` first. If either reports errors, stop and tell the user (regenerate audio / fix script) — never design on top of a mismatch.
+Run `studio intake` and `studio align` first. (generated audio: `studio voice` first, and its speech check must pass; see `docs/VOICE.md`). If either reports errors, stop and tell the user (regenerate audio / fix script) — never design on top of a mismatch.
 
 ## 2. Kit catalog: scene types and when to use each
 

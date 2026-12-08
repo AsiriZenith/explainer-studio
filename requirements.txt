@@ -1,0 +1,14 @@
+# Python 3.12 env for tools/studio.py (repo .venv):  .venv\Scripts\python -m pip install -r requirements.txt
+numpy==2.5.4
+PyYAML==6.0.3
+# align + speech check (we decode with ffmpeg, so the PyAV version does not matter to us)
+faster-whisper==1.2.1
+ctranslate2==4.9.2
+av==19.0.2
+# voice (Kokoro, offline). Model files: .cache/kokoro/ (see docs/VOICE.md)
+kokoro-onnx==0.6.1
+onnxruntime==1.31.1
+espeakng-loader==0.2.4
+phonemizer==3.6.0
+soundfile==0.14.0
+soxr==1.2.0

@@ -1,0 +1,8 @@
+# Series lexicon: written -> spoken. Voice only; captions keep the script text.
+# Case-sensitive, whole words. An episode adds or overrides entries in <episode>/lexicon.yaml. See docs/VOICE.md.
+# Do not spell a letter A on its own ("H A", "A P I"): espeak reads it as the article "a". Use dots or the acronym.
+"NGINX": "engine x"
+"HAProxy": "H.A. proxy"
+"H-A-Proxy": "H.A. proxy"   # EP01 S11 spells it this way
+"/api": "slash API"
+"/images": "slash images"

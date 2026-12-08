@@ -16,6 +16,7 @@ explainer-studio/                       (git: engine only)
 │   ├── README.md                       # this file
 │   ├── WORKFLOW.md                     # our explainer pipeline (overrides SKILL.md process)
 │   ├── HANDOVER.md                     # YOUR guide: what you write/provide per episode, commands
+│   ├── VOICE.md                        # local narration: settings, lexicon, speech check, audition — TASK-013
 │   ├── STORYBOARD-PLAYBOOK.md          # how Claude proposes a storyboard (spec, anchors, rules, gate) — TASK-008
 │   ├── tasks/                          # TASK-XXX.md — one executable spec per step
 │   └── reports/                        # REPORT-XXX.md — Claude Code's output per task (+ -feedback.md decisions)
@@ -69,7 +70,7 @@ next task. One task per session is fine — everything needed is in the files, n
 | TASK-011 | EP01 complete: kit components, full build, first full cut + review + export | REPORT-011 | You watch the full cut (+ pick the bed A/B by ear) | **done** (feedback: fix first) |
 | TASK-012 | EP01 polish: subtitle sidecar, intro noise, BGM on final mix, legibility, small fixes → v3 | REPORT-012 | You watch v3 | **done** (awaiting your review of v3) |
 | TASK-012A | (parked → archive; merged into TASK-014) | — | — | archived |
-| TASK-013 | Local voice generation (Kokoro) + lexicon + speech check + voice audition | REPORT-013 | You pick the voice by ear | todo — **run next** |
+| TASK-013 | Local voice generation (Kokoro) + lexicon + speech check + voice audition | REPORT-013 | You pick the voice by ear | **done** (awaiting your pick) |
 | TASK-014 | EP01 v4: Kokoro voice, CTA outro, older fixes, cleanup | REPORT-014 | You watch v4 | todo |
 | EP02 | First 10–12 min episode via the handover workflow | — | — | planned |
 

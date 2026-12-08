@@ -2,6 +2,7 @@
 """studio.py - episode scaffold, intake and forced alignment (TASK-007). Python 3.12.
 
   python tools/studio.py new <epNN-slug>
+  python tools/studio.py voice  <episode> [--scenes S04,S08] [--force] [--preview | --audition]   (TASK-013: Kokoro narration + speech check)
   python tools/studio.py intake <episode> [--allow-missing-audio]
   python tools/studio.py align  <episode> [--allow-missing-audio] [--model small.en] [--scenes S04,S08]
   python tools/studio.py build  <episode> [--draft] [--scenes S02,S04,S08] [--bgm NAME]   (TASK-008: specs + alignment -> build/scenes.json)
@@ -10,7 +11,7 @@
 
 <episode> is an episode id inside the episodes folder (env EXPLAINER_EPISODES_DIR, default ../explainer-episodes)
 or a path to an episode folder. Contract: docs/HANDOVER.md. Deterministic and re-runnable; the only network use is the
-one-time Whisper model download (align).
+one-time Whisper model download (align, voice).
 """
 import argparse, atexit, difflib, hashlib, json, os, re, shutil, subprocess, sys, tempfile, wave
 
@@ -33,6 +34,7 @@ def _clean_tmp():
 atexit.register(_clean_tmp)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 from episodes_dir import episode_dir, episodes_root  # noqa: E402
+from textnorm import norm_tokens  # noqa: E402
 
 import yaml  # noqa: E402
 
@@ -88,7 +90,7 @@ def cmd_new(a):
     os.makedirs(os.path.join(d, "audio", "source"), exist_ok=True)
     print(f"Created {d}")
     print("  episode.yaml  BRIEF.md  script/S01-hook.md  audio/")
-    print("Next: fill BRIEF.md + episode.yaml, write script/SNN-slug.md, drop audio/SNN.wav, then `studio.py intake`.")
+    print("Next: fill BRIEF.md + episode.yaml, write script/SNN-slug.md, then `studio.py voice` (or drop audio/SNN.wav) and `studio.py intake`.")
 
 
 # ---------------------------------------------------------------- script parsing
@@ -175,7 +177,8 @@ def load_episode(ed):
         if not audio_none and not words:
             errors.append(f"script/{f}: no narration text (use 'audio: none' for silent scenes)")
         scenes.append({"id": sid, "file": f, "title": fm.get("title"), "chapter": fm.get("chapter"),
-                       "audio_none": audio_none, "text": sc["text"], "words": words, "hints": sc["hints"]})
+                       "audio_none": audio_none, "text": sc["text"], "words": words, "hints": sc["hints"],
+                       "say": fm.get("say"), "asr": fm.get("asr")})
     return ep, scenes, errors, warns
 
 
@@ -226,6 +229,16 @@ def loudness(path):
     i = re.findall(r"I:\s+(-?[\d.]+) LUFS", summ)
     p = re.findall(r"Peak:\s+(-?[\d.]+) dBFS", summ)
     return (float(i[-1]) if i else None), (float(p[-1]) if p else None)
+
+
+def wav_seconds(path):
+    with wave.open(path, "rb") as w:
+        return w.getnframes() / w.getframerate()
+
+
+def cmd_voice(a):
+    import voice_cmd
+    voice_cmd.run(sys.modules[__name__], a)
 
 
 # ---------------------------------------------------------------- intake
@@ -324,37 +337,6 @@ def cmd_intake(a):
 
 
 # ---------------------------------------------------------------- forced alignment
-ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
-TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
-
-
-def num_words(n):
-    if n < 20:
-        return [ONES[n]]
-    if n < 100:
-        return [TENS[n // 10]] + ([ONES[n % 10]] if n % 10 else [])
-    if n < 1000:
-        return [ONES[n // 100], "hundred"] + (num_words(n % 100) if n % 100 else [])
-    if n < 1000000:
-        return num_words(n // 1000) + ["thousand"] + (num_words(n % 1000) if n % 1000 else [])
-    return [ONES[int(c)] for c in str(n)]
-
-
-def norm_tokens(word):
-    """One script/ASR word -> list of normalised tokens (lowercase, no punctuation, numbers spelled out)."""
-    w = word.lower().replace("\u2019", "'").replace("&", " and ").replace("%", " percent ")
-    out = []
-    for part in re.split(r"[\s\-\u2010-\u2015/:_]+", w):
-        part = re.sub(r"[^a-z0-9]", "", part)      # apostrophes dropped too: "balancer's" == "balancers"
-        if not part:
-            continue
-        if part.isdigit():
-            out += num_words(int(part))
-        else:
-            out.append(part)
-    return out
-
-
 def tokenize_script(text):
     words = text.split()
     toks = []   # (token, word index)
@@ -532,6 +514,24 @@ def transcribe(model, wav, cache_dir, model_name):
     return asr, False
 
 
+def load_whisper(name, threads, model_dir):
+    os.environ.setdefault("HF_HUB_DISABLE_XET", "1")   # the xet transfer path stalled on the first download (see REPORT-007)
+    try:
+        from faster_whisper import WhisperModel
+    except ImportError:
+        raise SystemExit("faster-whisper is not installed:  pip install -r requirements.txt")
+    try:
+        for attempt in range(4):
+            try:
+                return WhisperModel(name, device="cpu", compute_type="int8", cpu_threads=threads, download_root=model_dir)
+            except RuntimeError as e:
+                if "alloc" not in str(e) or attempt == 3:
+                    raise
+    except Exception as e:      # download blocked / offline / out of memory
+        raise SystemExit(f"Could not load Whisper model '{name}' (one-time download needs network): {e}\n"
+                         f"Ask the user how to proceed (offline model path via --model <dir>).")
+
+
 def cmd_align(a):
     ed = episode_dir(a.episode)
     r = run_intake(ed, a.allow_missing_audio, quiet=True)
@@ -540,24 +540,9 @@ def cmd_align(a):
         for e in r["errors"]:
             print("  -", e)
         sys.exit(1)
-    os.environ.setdefault("HF_HUB_DISABLE_XET", "1")   # the xet transfer path stalled on the first download (see REPORT-007)
-    try:
-        from faster_whisper import WhisperModel
-    except ImportError:
-        raise SystemExit("faster-whisper is not installed:  pip install faster-whisper")
     import time
     t0 = time.time()
-    try:
-        for attempt in range(4):
-            try:
-                model = WhisperModel(a.model, device="cpu", compute_type="int8", cpu_threads=a.threads, download_root=a.model_dir)
-                break
-            except RuntimeError as e:
-                if "alloc" not in str(e) or attempt == 3:
-                    raise
-    except Exception as e:      # download blocked / offline / out of memory
-        raise SystemExit(f"Could not load Whisper model '{a.model}' (one-time download needs network): {e}\n"
-                         f"Ask the user how to proceed (offline model path via --model <dir>).")
+    model = load_whisper(a.model, a.threads, a.model_dir)
     t_load = time.time() - t0
     _, scenes, _, _ = load_episode(ed)
     want = set(a.scenes.split(",")) if a.scenes else None
@@ -755,6 +740,9 @@ def cmd_export(a):
 
 # ---------------------------------------------------------------- main
 def main():
+    if not sys.flags.utf8_mode:      # engine rule (TASK-013): Python runs in UTF-8 mode on Windows
+        sys.exit(subprocess.run([sys.executable, "-X", "utf8", os.path.abspath(__file__), *sys.argv[1:]],
+                                env={**os.environ, "PYTHONUTF8": "1"}).returncode)
     ap = argparse.ArgumentParser(description="Explainer episode tooling")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("new", help="scaffold a new episode folder")
@@ -764,6 +752,17 @@ def main():
     p.add_argument("episode")
     p.add_argument("--allow-missing-audio", action="store_true")
     p.set_defaults(fn=cmd_intake)
+    p = sub.add_parser("voice", help="generate audio/SNN.wav with Kokoro (cached) and check it with Whisper")
+    p.add_argument("episode", nargs="?")
+    p.add_argument("--scenes", help="comma list, e.g. S04,S08")
+    p.add_argument("--force", action="store_true", help="regenerate, and replace audio this tool did not make")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--preview", action="store_true", help="generate into build/voice/preview/ only; audio/ is untouched")
+    mode.add_argument("--audition", nargs="?", const=True, metavar="EPISODE", help="candidate voices -> renders/audition/")
+    p.add_argument("--model", default="small.en", help="faster-whisper model for the speech check")
+    p.add_argument("--threads", type=int, default=2)
+    p.add_argument("--model-dir", default=os.environ.get("STUDIO_MODEL_DIR") or os.path.join(HERE, "..", ".cache", "whisper"))
+    p.set_defaults(fn=cmd_voice)
     p = sub.add_parser("align", help="forced alignment of script words to audio (faster-whisper)")
     p.add_argument("episode")
     p.add_argument("--allow-missing-audio", action="store_true")
@@ -791,6 +790,11 @@ def main():
     p.add_argument("--allow-draft", action="store_true", help="export from a --draft build (test only; recorded in the manifest)")
     p.set_defaults(fn=cmd_export)
     a = ap.parse_args()
+    if a.cmd == "voice":      # both `voice --audition <ep>` and `voice <ep> --audition`
+        if isinstance(a.audition, str):
+            a.episode = a.episode or a.audition
+        if not a.episode:
+            ap.error("voice: episode is required")
     a.fn(a)
 
 
