@@ -291,6 +291,8 @@ export const GraphSpecSchema = z.strictObject({
     client_ips: z.boolean().optional(),
     /** ipHash: the hash chip at the LB that computes "326 mod 3 = 2 → index 2 → Server 3" for each request (toy hash, labelled) */
     hash_chip: z.boolean().optional(),
+    /** …hidden for requests decided before this anchor */
+    hash_chip_from: AnchorSchema.optional(),
     /** ipHash: a cart marker appears on the server that first serves a user; ✗ when the user lands elsewhere */
     sessions: z.boolean().optional(),
     rr_pointer: z.boolean().optional(),
@@ -321,6 +323,8 @@ export const GraphSpecSchema = z.strictObject({
     fail_at: AnchorSchema,
     heartbeat: z.strictObject({ start: AnchorSchema, every: z.number().int().min(1), miss_limit: z.number().int().min(1), claim_delay: z.number().int().min(0) }),
   }).optional(),
+  /** DnsPhase (S12): the graph hands over to "DNS spreads users across several ACTIVE load balancers" */
+  dns_phase: z.strictObject({ at: AnchorSchema, lbs_at: AnchorSchema, dns_at: AnchorSchema, lookups_at: AnchorSchema }).optional(),
   /** TitleStamp (paper-title-card): a stamped line over the graph. S01 "What breaks first?" (dims the graph) · S09 takeaway note */
   stamp: z.strictObject({
     text: z.string().min(1),

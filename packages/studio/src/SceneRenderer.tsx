@@ -5,7 +5,7 @@ import React from 'react';
 import { Audio, Freeze, getInputProps, Sequence, Series, staticFile, useCurrentFrame } from 'remotion';
 import {
   BgmBed, CHAPTER_CONTENT_DELAY, ChapterTitle, CUSTOM_COMPONENTS, EASE, GlowOrbIntro, GraphCamera, GrowIn, MarkerKeyText, MaskWipe,
-  NetworkGraph, ParkFrame, PillDeal, SentenceCaptions, SeriesStage, SfxLayer, TitleStamp, TraceCallout, loadSeriesFonts, nodeMap, nodeRectAt, parkStartFor, ramp, simulate,
+  DnsPhase, NetworkGraph, ParkFrame, PillDeal, SentenceCaptions, SeriesStage, SfxLayer, TitleStamp, TraceCallout, loadSeriesFonts, nodeMap, nodeRectAt, parkStartFor, ramp, simulate,
   type BuiltScene, type ScenesJson,
 } from './kit';
 
@@ -79,7 +79,8 @@ const Picture: React.FC<{ scene: BuiltScene; next?: BuiltScene; frozen?: boolean
     const wipeNode = wipe ? nodes.get(wipe.target) : undefined;
     body = (
       <>
-        <div style={{ position: 'absolute', inset: 0, opacity: stampDim }}>{parked}</div>
+        <div style={{ position: 'absolute', inset: 0, opacity: stampDim * (ex?.dnsPhase ? 1 - ramp(frame, ex.dnsPhase.at, 12, EASE.out) : 1) }}>{parked}</div>
+        {ex?.dnsPhase && <DnsPhase spec={ex.dnsPhase} settleAt={g.settleAt} hue={s.hue} />}
         {ex?.pills && ex.park && <PillDeal pills={ex.pills} widthPct={ex.park.widthPct} />}
         {ex?.stamp && <TitleStamp text={ex.stamp.text} at={ex.stamp.at} accentWord={ex.stamp.accent?.word} tone={ex.stamp.accent?.tone} place={ex.stamp.place} size={ex.stamp.size} />}
         {g.keyText && <MarkerKeyText text={g.keyText.text} wordIndex={g.keyText.wordIndex} start={g.keyText.start} x={g.keyText.x} y={g.keyText.y} align={g.keyText.align} />}

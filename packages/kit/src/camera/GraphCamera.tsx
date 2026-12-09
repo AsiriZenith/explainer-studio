@@ -25,6 +25,8 @@ export { MAX_ZOOM, DEFAULT_CAMERA_FRAMES, DEFAULT_DIM, validateCameraKeys, type 
 export const SAFE_BOTTOM = 860;
 const W = 1920;
 const H = 1080;
+/** a node is never closer than this to a frame edge while the camera is zoomed (TASK-015) */
+export const NODE_MARGIN = 20;
 
 export type CameraState = { cx: number; cy: number; zoom: number; dim: Record<string, number> };
 
@@ -34,7 +36,7 @@ const clampCentre = (cx: number, cy: number, z: number) => ({
 });
 
 /** Camera framing + per-node dim level at frame f. Pure: unit-tested. */
-export const cameraStateAt = (keys: CameraKey[], nodes: GraphNode[], f: number, bottomExtra = 0): CameraState => {
+export const cameraStateAt = (keys: CameraKey[], nodes: GraphNode[], f: number, bottomExtra = 0, sideExtra = 0): CameraState => {
   validateCameraKeys(keys);
   const map = nodeMap(nodes);
   let s: CameraState = { cx: W / 2, cy: H / 2, zoom: 1, dim: Object.fromEntries(nodes.map((n) => [n.id, 1])) };
@@ -55,12 +57,22 @@ export const cameraStateAt = (keys: CameraKey[], nodes: GraphNode[], f: number, 
       const x1 = Math.max(...rects.map((r) => r.x + r.w));
       const y0 = Math.min(...rects.map((r) => r.y));
       const y1 = Math.max(...rects.map((r) => r.y + r.h));
-      const zoom = k.zoom ?? 1.25;
+      // TASK-015: NO node may be cropped by the frame, dimmed or not (a dimmed card cut in half still reads as a mistake):
+      // the zoom is capped so the whole graph fits, then the centre is kept inside the range that shows every node
+      const all = nodes.map((n) => nodeRectAt(n, f));
+      const m = NODE_MARGIN;
+      const left = Math.min(...all.map((r) => r.x)) - m - sideExtra;
+      const right = Math.max(...all.map((r) => r.x + r.w)) + m + sideExtra;
+      const top = Math.min(...all.map((r) => r.y)) - m;
+      const bottom = Math.max(...all.map((r) => r.y + r.h)) + m;
+      const zoom = Math.max(1, Math.min(k.zoom ?? 1.25, W / (right - left), H / (bottom - top)));
       // caption safe band: no node may end up below SAFE_BOTTOM on screen (captions live at y ≥ 880), so the view centre
       // is pushed down (content up) until the lowest node clears it
       const allBottom = Math.max(...nodes.map((n) => { const r = nodeRectAt(n, f); return r.y + r.h; })) + bottomExtra;
       const cyMin = allBottom - (SAFE_BOTTOM - H / 2) / zoom;
-      const c = clampCentre((x0 + x1) / 2, Math.max((y0 + y1) / 2, cyMin), zoom);
+      const framed = clampCentre((x0 + x1) / 2, Math.max((y0 + y1) / 2, cyMin), zoom);
+      const within = (v: number, lo: number, hi: number) => (lo > hi ? v : Math.min(hi, Math.max(lo, v)));
+      const c = { cx: within(framed.cx, right - W / 2 / zoom, left + W / 2 / zoom), cy: within(framed.cy, bottom - H / 2 / zoom, top + H / 2 / zoom) };
       const lo = k.dimOthers ?? DEFAULT_DIM;
       target = { ...c, zoom, dim: Object.fromEntries(nodes.map((n) => [n.id, ids.has(n.id) ? 1 : lo])) };
     }
@@ -83,7 +95,7 @@ export type GraphCameraProps = NetworkGraphProps & {
 export const GraphCamera: React.FC<GraphCameraProps> = ({ camera, overlay, ...graph }) => {
   const f = useCurrentFrame();
   // readouts under the cards (queue n/4, cart chips) must clear the caption band too
-  const st = cameraStateAt(camera, graph.nodes, f, graph.show?.queue || graph.show?.sessions ? 66 : 0);
+  const st = cameraStateAt(camera, graph.nodes, f, graph.show?.queue || graph.show?.sessions ? 66 : 0, graph.show?.clientIps ? 50 : 0);
   const identity = Math.abs(st.zoom - 1) < 1e-4 && Math.abs(st.cx - W / 2) < 0.01 && Math.abs(st.cy - H / 2) < 0.01;
   const graphEl = <><NetworkGraph {...graph} dim={(id) => st.dim[id] ?? 1} />{overlay}</>;
   if (identity) return graphEl;

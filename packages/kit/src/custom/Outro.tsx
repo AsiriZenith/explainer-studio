@@ -4,6 +4,6 @@ import React from 'react';
 import { GlowOrbIntro, type OutroAction } from '../intro/GlowOrbIntro';
 
 export const Outro: React.FC<{ sceneFrames: number; props: Record<string, unknown> }> = ({ props }) => {
-  const p = props as { series?: string; title: string; actions: OutroAction[] };
-  return <GlowOrbIntro outro series={p.series ?? ''} title={p.title} actions={p.actions} subtitle="" topics={[]} runtime="" />;
+  const p = props as { series?: string; title: string; actions: OutroAction[]; channel?: { name: string; handle: string } };
+  return <GlowOrbIntro outro series={p.series ?? ''} title={p.title} actions={p.actions} channel={p.channel} subtitle="" topics={[]} runtime="" />;
 };

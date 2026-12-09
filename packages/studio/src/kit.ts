@@ -1,5 +1,6 @@
 // Single import point for the shared kit (packages/kit/src). Reuse and extend there; never fork here.
 export * from '../../kit/src/network';
+export { DnsPhase } from '../../kit/src/network/DnsSpread';
 export { loadSeriesFonts } from '../../kit/src/theme/fonts';
 export { COLORS, LAYOUT, BASE_LAYOUT, TYPE_ROLES } from '../../kit/src/theme/tokens';
 export { SeriesStage } from '../../kit/src/stage/SeriesStage';

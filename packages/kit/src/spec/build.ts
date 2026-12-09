@@ -12,6 +12,7 @@ import type { SimInput, SimNode, SimRequest, StateEvent } from '../network/types
 import { BASE_LAYOUT, CHAPTER_HUES, SERIES_HUE } from '../theme/tokens';
 import { MASK_WIPE_FRAMES, MASK_WIPE_HOLD_AFTER } from '../transitions/timing';
 import { CUSTOM_COMPONENTS } from '../custom/registry';
+import { validateDnsPhase, type DnsPhaseSpec } from '../network/dnsPhase';
 import { findPhraseSpan, normToken, parseAnchor, resolveAnchor, type AnchorCtx, type SceneWord, type SimFact } from './anchors';
 import { resolveCustomProps } from './custom';
 import { FEATURES, SIM_FEATURES, graphFeaturesUsed, pendingGraphFeatures } from './features';
@@ -27,7 +28,7 @@ export const WORDS_PER_SECOND = 2.5;
 // ── input / output types ──────────────────────────────────────────────────────────────────────────────────
 export type BuildInput = {
   episode: {
-    id: string; title: string; series?: string; fps?: number; size?: { width: number; height: number };
+    id: string; title: string; series?: string; channel?: { name: string; handle: string }; fps?: number; size?: { width: number; height: number };
     chapters: Array<{ no: number | string; title: string }>;
     bgm?: { track?: string; durationS?: number; loop_start?: number; loop_end?: number };
   };
@@ -62,6 +63,7 @@ export type BuiltGraph = {
     failover?: { active: string; standby: string; vipChip: boolean; failAt: number; heartbeat: { start: number; every: number; missLimit: number; claimDelay: number } };
     stamp?: { text: string; at: number; accent?: { word: number; tone: 'coral' | 'teal' }; place: 'center' | 'top-right'; size?: number; dimGraph?: number };
     park?: { scale: number; widthPct: number };
+    dnsPhase?: DnsPhaseSpec;
     pills?: Array<{ text: string; at: number; tone: 'blue' | 'coral' }>;
     showExtra: { queue?: boolean; clientIps?: boolean; hashChip?: boolean; sessions?: boolean };
   };
@@ -288,6 +290,8 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
       } else if (spec.type === 'custom') {
         const cprops = resolveCustomProps(spec, (a, l) => R(a, l), fail);
         if (spec.custom === 'Outro' && !cprops.series) cprops.series = ep.series ?? '';
+        // channel branding comes from episode.yaml `channel` (docs/CHANNEL.md), never from the component
+        if (spec.custom === 'Outro' && ep.channel) cprops.channel = ep.channel;
         out.custom = { component: spec.custom, props: cprops };
         if (!CUSTOM_COMPONENTS[spec.custom]) pending.push(`component ${spec.custom} (kit/custom registry)`);
       } else {
@@ -485,7 +489,7 @@ const buildGraph = (
     ...(s.health !== undefined ? { health: s.health } : {}), ...(s.health_path_label ? { healthPathLabel: s.health_path_label } : {}),
     ...(s.service_rings !== undefined ? { serviceRings: s.service_rings } : {}), ...(s.request_tags !== undefined ? { requestTags: s.request_tags } : {}),
     ...(s.rr_pointer !== undefined ? { rrPointer: s.rr_pointer } : {}), orbs: s.orbs,
-    ...(s.queue ? { queue: true } : {}), ...(s.client_ips ? { clientIps: true } : {}), ...(s.hash_chip ? { hashChip: true } : {}), ...(s.sessions ? { sessions: true } : {}),
+    ...(s.queue ? { queue: true } : {}), ...(s.client_ips ? { clientIps: true } : {}), ...(s.hash_chip ? { hashChip: true } : {}), ...(s.hash_chip_from !== undefined ? { hashChipFrom: RS(s.hash_chip_from, 'show.hash_chip_from') } : {}), ...(s.sessions ? { sessions: true } : {}),
     ...(failoverRes?.vipChip ? { vipChip: true } : {}),
     ...(s.counter_highlight ? { counterHighlight: { at: RS(s.counter_highlight.at, 'show.counter_highlight'), ...(s.counter_highlight.dur ? { dur: s.counter_highlight.dur } : {}) } } : {}),
   };
@@ -513,7 +517,11 @@ const buildGraph = (
     ...(spec.pills ? { pills: spec.pills.map((p, i) => ({ text: p.text, at: at(p.at, `pill ${i + 1}`), tone: p.tone })) } : {}),
     showExtra: { ...(s.queue !== undefined ? { queue: s.queue } : {}), ...(s.client_ips !== undefined ? { clientIps: s.client_ips } : {}), ...(s.hash_chip !== undefined ? { hashChip: s.hash_chip } : {}), ...(s.sessions !== undefined ? { sessions: s.sessions } : {}) },
   };
-  if (spec.stamp) { /* anchors above are logged in timeline.md */ }
+  if (spec.dns_phase) {
+    const d = spec.dns_phase;
+    graph.extra.dnsPhase = { at: at(d.at, 'dns_phase.at'), lbsAt: at(d.lbs_at, 'dns_phase.lbs_at'), dnsAt: at(d.dns_at, 'dns_phase.dns_at'), lookupsAt: at(d.lookups_at, 'dns_phase.lookups_at') };
+    try { validateDnsPhase(graph.extra.dnsPhase, frames); } catch (e) { fail((e as Error).message); }
+  }
 
   // story checks: the build FAILS when the simulated story is not the one the narration tells --------------------
   const ex = spec.expect;

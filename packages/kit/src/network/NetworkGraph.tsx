@@ -44,6 +44,8 @@ export type GraphShow = {
   clientIps?: boolean;
   /** ipHash: the chip at the LB with the hash arithmetic of the latest decision */
   hashChip?: boolean;
+  /** ipHash: the chip stays hidden for decisions before this frame (the voice has not introduced hashing yet) */
+  hashChipFrom?: number;
   /** ipHash: cart markers on servers, ✗ when a user lands without their cart */
   sessions?: boolean;
   /** failover: the virtual-IP chip on the LB that holds it */
@@ -601,11 +603,11 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
         {/* ipHash sessions: carts live on the server that first served a user; ✗ when a user lands without theirs */}
         {show.sessions && n.kind === 'server' && sched && (() => {
           const evs = cartEvents(sched);
-          // while a user's "no cart" ✗ shows on this server, its fresh cart chip waits (✗ A beside a live A cart reads as a contradiction)
-          const missing = new Set(evs.filter((c) => c.type === 'miss' && c.server === n.id && f >= c.at && f < c.at + 90).map((c) => c.client));
+          // a user who lands without their cart has no cart: the "no cart" ✗ STAYS and no normal cart chip comes back for them (TASK-015)
+          const missing = new Set(evs.filter((c) => c.type === 'miss' && f >= c.at).map((c) => c.client));
           const here = cartsAt(sched, f).filter((c) => c.server === n.id && !missing.has(c.client));
           const lost = evs.filter((c) => c.type === 'lost' && c.server === n.id && f >= c.at && f < c.at + 54);
-          const miss = evs.filter((c) => c.type === 'miss' && c.server === n.id && f >= c.at && f < c.at + 90);
+          const miss = evs.filter((c) => c.type === 'miss' && c.server === n.id && f >= c.at);
           const chip = (key: string, letter: string, i: number, col: string, op: number, scale: number) => (
             <div key={key} style={{
               position: 'absolute', right: (base.w / 2) * s + 14 + i * 128, top: -34, height: 68, padding: '0 18px', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 10, boxSizing: 'border-box',
@@ -624,7 +626,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                 <div key={`miss-${c.client}-${c.at}`} style={{
                   // in the cart row, after this server's own carts. The row sits LEFT of the node, growing leftwards (TASK-012: the ×1.4 chips no longer fit between servers)
                   position: 'absolute', right: (base.w / 2) * s + 14 + (here.length + lost.length + mi) * 128, top: -34, height: 68, padding: '0 18px', borderRadius: 14, display: 'flex', alignItems: 'center', gap: 12, boxSizing: 'border-box',
-                  background: alpha(COLORS.coral, 0.16), border: `2.5px solid ${COLORS.coral}`, opacity: e.op * ramp(f, c.at, 6, EASE.linear) * (1 - ramp(f, c.at + 68, 18, EASE.out)),
+                  background: alpha(COLORS.coral, 0.16), border: `2.5px solid ${COLORS.coral}`, opacity: e.op * ramp(f, c.at, 6, EASE.linear),
                   transform: `scale(${mix(0.7, 1, ramp(f, c.at, 8, EASE.overshoot)).toFixed(3)})`, transformOrigin: '100% 50%', fontFamily: FONT.mono, fontSize: 50, fontWeight: 700, color: COLORS.coral, whiteSpace: 'nowrap',
                 }}>
                   <svg width={30} height={30} viewBox="-10 -10 20 20"><path d="M -7 -7 L 7 7 M 7 -7 L -7 7" stroke={COLORS.coral} strokeWidth={3.6} strokeLinecap="round" /></svg>
@@ -689,7 +691,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
   if (sched && show.hashChip && sched.lbId) {
     const lb = map.get(sched.lbId)!;
     const e = enterState(lb, f, fps);
-    const last = [...sched.requests].filter((r) => r.hash && r.decision <= f).pop();
+    const last = [...sched.requests].filter((r) => r.hash && r.decision <= f && r.decision >= (show.hashChipFrom ?? 0)).pop();
     if (last && e.visible) {
       const h = last.hash!;
       const rect = nodeRectAt(lb, f);
@@ -702,7 +704,9 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
           padding: '12px 26px 14px', borderRadius: 18, boxSizing: 'border-box', background: alpha(COLORS.surface, 0.94), border: `2.5px solid ${COLORS.blueSoft}`, textAlign: 'center', whiteSpace: 'nowrap',
         }}>
           <div style={{ fontFamily: FONT.mono, fontSize: 44, fontWeight: 600, color: COLORS.ink }}>
-            {h.sum} mod {h.poolSize} = {h.index} <span style={{ color: COLORS.ink3 }}>→</span> index {h.index} <span style={{ color: COLORS.ink3 }}>→</span> <span style={{ color: COLORS.teal }}>{target}</span>
+            {/* two lines: a one-line chip is wide enough to hide the cart chips left of the servers (TASK-015) */}
+            <div>{h.sum} mod {h.poolSize} = {h.index}</div>
+            <span style={{ color: COLORS.ink3 }}>→</span> index {h.index} <span style={{ color: COLORS.ink3 }}>→</span> <span style={{ color: COLORS.teal }}>{target}</span>
           </div>
           <div style={{ fontFamily: FONT.mono, fontSize: 40, fontWeight: 500, color: COLORS.ink2, marginTop: 2 }}>{map.get(last.clientId)?.label ?? last.clientId} · toy hash</div>
         </div>
@@ -752,12 +756,15 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       if (show.vipChip) {
         const appear = Math.max(fo.failAt - 24, fo.claimAt - 40); // on screen just before the takeover it names, not 1 s ahead of the word
         const k = ramp(f, fo.claimAt, 18, EASE.smooth);
-        const cx = mix(ra.cx, rb.cx, k) - 110;
-        const top = mix(ra.y - 108, rb.y - 92, k); // higher over the active LB: clears its DOWN badge
+        // the slide bows out to the left so the pill never crosses the dead LB's card and its "down" label
+        const bow = Math.min(1, Math.sin(Math.PI * k) * 2); // out to the side first, shrunk to fit between the client and LB cards
+        const v = Math.min(1, Math.max(0, (k - 0.1) / 0.7)); // the drop ends before the pill swings back in
+        const cx = mix(ra.cx, rb.cx, k) - 110 - bow * 240;
+        const top = mix(ra.y - 108, rb.y - 92, v); // higher over the active LB: clears its DOWN badge
         const op = ramp(f, appear, 10, EASE.out) * Math.max(dimOf(fo.active), dimOf(fo.standby));
         if (op > 0.01) vipEl = (
           <div style={{
-            position: 'absolute', left: cx, top, transform: `translateX(-50%) scale(${mix(0.8, 1, ramp(f, appear, 10, EASE.overshoot)).toFixed(3)})`, height: 66, padding: '0 22px', borderRadius: 33, display: 'flex', alignItems: 'center', boxSizing: 'border-box', whiteSpace: 'nowrap',
+            position: 'absolute', left: cx, top, transform: `translateX(-50%) scale(${(mix(0.8, 1, ramp(f, appear, 10, EASE.overshoot)) * (1 - 0.25 * bow)).toFixed(3)})`, height: 66, padding: '0 22px', borderRadius: 33, display: 'flex', alignItems: 'center', boxSizing: 'border-box', whiteSpace: 'nowrap',
             background: alpha(COLORS.surface, 0.94), border: `2.5px solid ${COLORS.teal}`, opacity: op, fontFamily: FONT.mono, fontSize: 44, fontWeight: 600, color: COLORS.ink,
           }}>
             <span style={{ color: COLORS.teal, marginRight: 10 }}>VIP</span>203.0.113.50

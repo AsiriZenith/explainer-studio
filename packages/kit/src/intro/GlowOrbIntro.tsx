@@ -101,7 +101,16 @@ export type GlowOrbIntroProps = {
   outro?: boolean;
   /** outro: the call-to-action pills, each landing on its own frame */
   actions?: OutroAction[];
+  /** outro: channel name + handle under the title */
+  channel?: { name: string; handle: string };
 };
+
+/**
+ * Outro card box. It sits LEFT so YouTube end-screen elements have the right part of the frame (x ≥ OUTRO_END_SCREEN_ZONE.x)
+ * for the last 5–20 s without covering the name or the pills.
+ */
+export const OUTRO_CARD = { x: 80, w: 1060 } as const;
+export const OUTRO_END_SCREEN_ZONE = { x: 1200, y: 120, w: 660, h: 740 } as const;
 
 export const GLOW_ORB_INTRO_DEFAULTS: GlowOrbIntroProps = {
   series: 'System Design · Interview Prep',
@@ -120,6 +129,8 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
   const f = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const outro = !!p.outro;
+  const cardW = outro ? OUTRO_CARD.w : CARD_W;
+  const cx = outro ? OUTRO_CARD.x + OUTRO_CARD.w / 2 : CX;
   // outro: converge late (the card is still for the last 25f before the fade), and fade to black over the last 15f
   const t = tide(f, outro ? Math.max(T0, durationInFrames - 15 - 25 - TS - 30) : T0);
   const fadeOut = outro ? 1 - ramp(f, durationInFrames - 15, 15, EASE.linear) : 1;
@@ -132,21 +143,21 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
 
   let glowK = 0, lead = 0;
   ORBS.forEach((o, i) => {
-    const d = Math.hypot(pos[i].x - CX, pos[i].y - CY);
+    const d = Math.hypot(pos[i].x - cx, pos[i].y - CY);
     const pr = Math.min(1, Math.max(0, (760 - d) / 520));
     const g = pr * (o.peak / 0.55);
     if (g > glowK) { glowK = g; lead = i; }
   });
   const leadC = ORBS[lead].c;
   const lp = pos[lead];
-  const ang = (Math.atan2(lp.x - CX, -(lp.y - CY)) * 180) / Math.PI;
+  const ang = (Math.atan2(lp.x - cx, -(lp.y - CY)) * 180) / Math.PI;
   const gAng = (ang + 180).toFixed(1);
 
   const tSize = titleSize(p.title);
 
   return (
     <AbsoluteFill style={{ background: `linear-gradient(180deg, ${C.bg[0]} 0%, ${C.bg[1]} 55%, ${C.bg[2]} 100%)`, overflow: 'hidden', opacity: fadeOut }}>
-      <AbsoluteFill style={{ transform: `scale(${cam})`, transformOrigin: `${CX}px ${CY}px` }}>
+      <AbsoluteFill style={{ transform: `scale(${cam})`, transformOrigin: `${cx}px ${CY}px` }}>
         {ORBS.map((o, i) => (
           <div key={i} style={{
             position: 'absolute', left: pos[i].x - o.size / 2, top: pos[i].y - o.size / 2, width: o.size, height: o.size, borderRadius: '50%',
@@ -162,7 +173,7 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
 
         {/* glass card — ancestors must not carry filter / opacity<1 */}
         <div style={{
-          position: 'absolute', left: CX - CARD_W / 2, top: CY - CARD_H / 2, width: CARD_W, height: CARD_H, borderRadius: 44,
+          position: 'absolute', left: cx - cardW / 2, top: CY - CARD_H / 2, width: cardW, height: CARD_H, borderRadius: 44,
           transform: `translateY(${(1 - cardIn) * 48}px) scale(${0.96 + 0.04 * cardIn})`,
           boxShadow: `0 0 ${(90 * glowK).toFixed(1)}px ${(8 * glowK).toFixed(1)}px ${alpha(leadC, 0.32 * glowK)}, 0 50px 120px -30px rgba(0,0,0,0.85)`,
         }}>
@@ -187,14 +198,18 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
             </div>
 
             {/* title + subtitle */}
-            <div style={outro ? { position: 'absolute', left: 0, right: 0, top: 182, display: 'flex', justifyContent: 'center', whiteSpace: 'nowrap' } : { position: 'absolute', left: 60, top: 150 }}>
+            <div style={outro ? { position: 'absolute', left: 0, right: 0, top: 140, display: 'flex', justifyContent: 'center', whiteSpace: 'nowrap' } : { position: 'absolute', left: 60, top: 150 }}>
               <TextReveal text={p.title} by="char" variant="blur" start={18} each={20} gap={2.2} style={{ ...type(tSize, 650), letterSpacing: '-0.045em', color: C.ink }} />
             </div>
             {!outro && <div style={{ position: 'absolute', left: 66, top: 334 }}>
               <TextReveal text={p.subtitle} by="word" variant="blur" start={32} each={16} gap={2.5} style={{ ...type(36, 450), color: C.ink2 }} />
             </div>}
 
-            {outro && <div style={{ position: 'absolute', left: 0, right: 0, bottom: 104, display: 'flex', justifyContent: 'center', gap: 32 }}>
+            {outro && p.channel && <div style={{ position: 'absolute', left: 0, right: 0, top: 306, display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: 28, whiteSpace: 'nowrap', opacity: ramp(f, 30, 16, EASE.out) }}>
+              <div style={{ ...type(64, 650), letterSpacing: '-0.02em', color: C.ink }}>{p.channel.name}</div>
+              <div style={{ fontFamily: FONT.mono, fontSize: 48, fontWeight: 500, color: C.teal }}>{p.channel.handle}</div>
+            </div>}
+            {outro && <div style={{ position: 'absolute', left: 0, right: 0, bottom: 70, display: 'flex', justifyContent: 'center', gap: 32 }}>
               {(p.actions ?? []).map((a) => {
                 const k = ramp(f, a.at, 14, EASE.snappy);
                 // one soft swell after landing (not a slam)

@@ -31,7 +31,7 @@ describe('GraphCamera state', () => {
     const end = cameraStateAt(keys, nodes, 126);
     expect(mid.zoom).toBeGreaterThan(1);
     expect(mid.zoom).toBeLessThan(1.3);
-    expect(end.zoom).toBeCloseTo(1.3, 6);
+    expect(end.zoom).toBeCloseTo(1920 / 1640, 6); // TASK-015: the asked 1.3 is capped so no node leaves the frame (graph 1600px + 2x20 margin)
     expect(end.dim.s1).toBe(1);
     expect(end.dim.s2).toBeCloseTo(0.35, 6);
     expect(end.dim.lb).toBeCloseTo(0.35, 6);

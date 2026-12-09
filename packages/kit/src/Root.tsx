@@ -6,12 +6,15 @@ import {
   DevEp01S04, DevEp01S08, DevHealthCheck, DevLeastConnections, DevRoundRobin,
 } from './dev/compositions';
 
+import { Thumbnail, THUMBNAIL_DEFAULTS } from './thumbnail/Thumbnail';
+
 loadSeriesFonts();
 
 const V = { fps: 30, width: 1920, height: 1080 } as const;
 
 export const Root: React.FC = () => (
   <>
+    <Composition id="Thumbnail" component={Thumbnail} defaultProps={THUMBNAIL_DEFAULTS} durationInFrames={1} {...V} />
     <Composition id="Dev-RoundRobin" component={DevRoundRobin} durationInFrames={DEV_RR_FRAMES} {...V} />
     <Composition id="Dev-LeastConnections" component={DevLeastConnections} durationInFrames={DEV_LC_FRAMES} {...V} />
     <Composition id="Dev-HealthCheck" component={DevHealthCheck} durationInFrames={DEV_HC_FRAMES} {...V} />
