@@ -21,6 +21,7 @@ export type StepListProps = { mode: 'list' | 'checklist'; items: StepListItem[] 
 const SOFT_BACK = bezier(0.3, 1.18, 0.5, 1);
 export const STEP_ENTER = 24;
 const DRIFT_PX_PER_FRAME = 0.12;
+export const CHECKLIST_MAX_RISE = 24;
 
 const Tick: React.FC<{ k: number }> = ({ k }) => (
   <svg width={34} height={34} viewBox="0 0 34 34"><path d="M 7 17.5 L 14 24.5 L 27 9.5" fill="none" stroke={COLORS.bg[1]} strokeWidth={4.4} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - k} /></svg>
@@ -32,9 +33,10 @@ export const StepList: React.FC<{ sceneFrames: number; props: Record<string, unk
   const check = mode === 'checklist';
   const rowH = check ? 96 : 120;
   const gap = check ? 16 : 24;
-  const top = check ? 168 : 232;
+  const top = check ? 190 : 232;
   const width = check ? 1560 : 1380;
-  const drift = 10 - DRIFT_PX_PER_FRAME * Math.min(f, sceneFrames);
+  // the recap's rows start right under the "Recap" label: its drift stops before row 1 can reach the header (TASK-014)
+  const drift = Math.max(check ? -CHECKLIST_MAX_RISE : -Infinity, 10 - DRIFT_PX_PER_FRAME * Math.min(f, sceneFrames));
   const newest = items.reduce((n, it, i) => (it.at <= f ? i : n), -1);
   return (
     <div style={{ position: 'absolute', left: (1920 - width) / 2, top, width, transform: `translateY(${drift.toFixed(2)}px)` }}>

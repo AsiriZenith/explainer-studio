@@ -78,6 +78,15 @@ const T0 = 115, TS = 30;
 const tide = (f: number, t0 = T0) => (f <= t0 ? f : t0 + (2 * TS / Math.PI) * Math.sin((Math.PI / 2) * Math.min(1, (f - t0) / TS)));
 
 
+export type OutroAction = { icon: 'like' | 'share' | 'bell'; label: string; at: number; pulse?: boolean };
+
+/** Generic line icons (24×24). No platform logos or brand colours. */
+const ACTION_ICONS: Record<OutroAction['icon'], string> = {
+  like: 'M7 10v11H3V10h4zm0 0l4-7c1.7 0 2.7 1.2 2.4 2.8L12.8 9H19c1.4 0 2.3 1.2 2 2.5l-1.8 7.8c-.3 1-1.1 1.7-2.2 1.7H7',
+  share: 'M13 5l8 7-8 7v-4C8 15 5 16.500 3 20c0-6 3-10.500 10-11V5z',
+  bell: 'M6 17V11a6 6 0 0 1 12 0v6l2 2H4l2-2zm4 4.500a2.200 2.200 0 0 0 4 0',
+};
+
 export type GlowOrbIntroProps = {
   series: string;       // e.g. "System Design · Interview Prep"
   episode: string;      // e.g. "Episode 01"
@@ -86,12 +95,12 @@ export type GlowOrbIntroProps = {
   topics: string[];     // 2–4 short chips
   runtime: string;      // e.g. "14:20"
   /**
-   * OUTRO variant (S15 "Next episode", TASK-011): no topic chips, no runtime; the subtitle is typed in at `subtitleAt`; the orbs converge so the
+   * OUTRO variant (S15, TASK-014): no episode pill, subtitle, chips or runtime; `actions` pills land on their frames; the orbs converge so the
    * card is TRUE STILL for the last ~25 frames and the last 15 frames fade to black.
    */
   outro?: boolean;
-  /** outro: frame the subtitle starts */
-  subtitleAt?: number;
+  /** outro: the call-to-action pills, each landing on its own frame */
+  actions?: OutroAction[];
 };
 
 export const GLOW_ORB_INTRO_DEFAULTS: GlowOrbIntroProps = {
@@ -168,22 +177,41 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
             {/* top bar: series + episode pill */}
             <div style={{ position: 'absolute', left: 64, right: 64, top: 56, display: 'flex', alignItems: 'center', gap: 18, opacity: ramp(f, 14, 14, EASE.out) }}>
               <div style={{ ...type(32, 600, { caps: true }), letterSpacing: '0.1em', color: C.ink2 }}>{p.series}</div>
-              <div style={{
+              {!outro && <div style={{
                 marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 22px', borderRadius: 40,
                 background: 'rgba(255,255,255,0.07)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.1)', ...type(32, 550), color: C.ink2,
               }}>
                 <div style={{ width: 12, height: 12, borderRadius: 6, background: C.teal, boxShadow: `0 0 12px ${C.teal}` }} />
                 {p.episode}
-              </div>
+              </div>}
             </div>
 
             {/* title + subtitle */}
-            <div style={{ position: 'absolute', left: 60, top: 150 }}>
+            <div style={outro ? { position: 'absolute', left: 0, right: 0, top: 182, display: 'flex', justifyContent: 'center', whiteSpace: 'nowrap' } : { position: 'absolute', left: 60, top: 150 }}>
               <TextReveal text={p.title} by="char" variant="blur" start={18} each={20} gap={2.2} style={{ ...type(tSize, 650), letterSpacing: '-0.045em', color: C.ink }} />
             </div>
-            <div style={{ position: 'absolute', left: 66, top: 334 }}>
-              <TextReveal text={p.subtitle} by="word" variant="blur" start={outro ? (p.subtitleAt ?? 32) : 32} each={16} gap={2.5} style={{ ...type(outro ? 44 : 36, 450), color: C.ink2 }} />
-            </div>
+            {!outro && <div style={{ position: 'absolute', left: 66, top: 334 }}>
+              <TextReveal text={p.subtitle} by="word" variant="blur" start={32} each={16} gap={2.5} style={{ ...type(36, 450), color: C.ink2 }} />
+            </div>}
+
+            {outro && <div style={{ position: 'absolute', left: 0, right: 0, bottom: 104, display: 'flex', justifyContent: 'center', gap: 32 }}>
+              {(p.actions ?? []).map((a) => {
+                const k = ramp(f, a.at, 14, EASE.snappy);
+                // one soft swell after landing (not a slam)
+                const swell = a.pulse ? Math.sin(Math.PI * ramp(f, a.at + 14, 30, EASE.linear)) : 0;
+                return (
+                  <div key={a.label} style={{
+                    display: 'flex', alignItems: 'center', gap: 18, padding: '22px 40px', borderRadius: 999, ...type(48, 600), color: C.ink, whiteSpace: 'nowrap',
+                    background: alpha(C.teal, 0.10 + 0.10 * swell),
+                    boxShadow: `inset 0 0 0 2px ${alpha(C.teal, 0.55 + 0.35 * swell)}, 0 0 ${(40 * swell).toFixed(1)}px ${alpha(C.teal, 0.45 * swell)}`,
+                    opacity: k, transform: `translateY(${((1 - k) * 22).toFixed(2)}px) scale(${(1 + 0.05 * swell).toFixed(4)})`,
+                  }}>
+                    <svg width={52} height={52} viewBox="0 0 24 24" fill="none" stroke={C.teal} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><path d={ACTION_ICONS[a.icon]} /></svg>
+                    {a.label}
+                  </div>
+                );
+              })}
+            </div>}
 
             {/* "in this episode" chips (not in the outro) */}
             {!outro && <div style={{ position: 'absolute', left: 66, bottom: 64 }}>

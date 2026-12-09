@@ -149,13 +149,12 @@ export const FlipCardsPropsSchema = z.strictObject({
   cue_text: z.string().default('Pause & think'),
 });
 
-/** Outro (GlowOrbIntro variant): "Next episode" card; no chips, no runtime; true still to the end, last 15f fade to black. */
+/** Outro (GlowOrbIntro variant): closing call to action. Three pills land on their words; true still to the end, last 15f fade to black. */
 export const OutroPropsSchema = z.strictObject({
   series: z.string().optional(),
-  episode: z.string().default('Next episode'),
   title: z.string().min(1),
-  subtitle: z.string().min(1),
-  subtitle_at: AnchorSchema,
+  actions: z.array(z.strictObject({ icon: z.enum(['like', 'share', 'bell']), label: z.string().min(1), at: AnchorSchema, pulse: z.boolean().default(false) }))
+    .length(3).refine((a) => a.filter((x) => x.pulse).length <= 1, 'at most one pill pulses'),
 });
 
 export const CustomSpecSchema = z.discriminatedUnion('custom', [

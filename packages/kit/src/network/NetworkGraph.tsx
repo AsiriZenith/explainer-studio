@@ -76,6 +76,8 @@ export type NetworkGraphProps = {
   settleAt?: number;
   /** Chapter hue for the ambient orbs (background layer only; WORKFLOW "Chapter tint"). Default: the node-kind colours. */
   hue?: string;
+  /** Enlarges the small readouts (queue n/4, badges) when the whole graph is shown scaled down (ParkFrame). Default 1. */
+  readoutScale?: number;
   /** Camera focus: opacity multiplier 0..1 per node id (GraphCamera). Edges/requests take max of their two ends. Default 1. */
   dim?: (nodeId: string) => number;
 };
@@ -90,6 +92,8 @@ const RING_FRAMES = 16;
 const TAIL_SPAN = 0.32; // short flyline tail (fraction of the hop path)
 const N = 60; // samples per hop path
 const MARK_R = 21;
+/** with cart chips (half-height 34px, level with the server's port) a flying tag rides higher so it never covers one */
+const SESSION_TAG_LIFT = 58;
 
 const lastAtOrBefore = (arr: number[], f: number) => {
   let b = -Infinity;
@@ -181,7 +185,7 @@ export const FAIL_MARK_RADIUS = MARK_R;
 // ───────────────────────── component ─────────────────────────
 
 export const NetworkGraph: React.FC<NetworkGraphProps> = ({
-  nodes, edges, schedule, show = {}, badges = [], capacity = 4, failMarkHold = 300, settleAt, hue, dim,
+  nodes, edges, schedule, show = {}, badges = [], capacity = 4, failMarkHold = 300, settleAt, hue, dim, readoutScale = 1,
 }) => {
   const f = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
@@ -327,7 +331,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     const comet = pts.slice(Math.max(0, pts.length - 9)).map(pt).join(' ');
     // request tag rides above the head while in flight
     if (show.requestTags && r.tag && growing) {
-      tagEls.push(<Tag key={`tag-fly-${r.id}-${h.kind}`} x={head.x} y={head.y - 34} text={r.tag} op={dimEdge(h.from, h.to)} anchor="bottom" />);
+      tagEls.push(<Tag key={`tag-fly-${r.id}-${h.kind}`} x={head.x} y={head.y - (show.sessions ? SESSION_TAG_LIFT : 34)} text={r.tag} op={dimEdge(h.from, h.to)} anchor="bottom" />);
     }
     return (
       <g key={`h-${h.ref}-${h.kind}`} opacity={dimEdge(h.from, h.to)}>
@@ -566,7 +570,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
           return (
             <>
               {show.queue && (
-                <div style={{ position: 'absolute', left: -220, width: 440, top: (base.h / 2) * s + 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, opacity: e.op }}>
+                <div style={{ position: 'absolute', left: -220, width: 440, top: (base.h / 2) * s + 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, opacity: e.op, transform: `scale(${readoutScale})`, transformOrigin: '50% 0%' }}>
                   <div style={{ display: 'flex', gap: 7 }}>
                     {Array.from({ length: limit }, (_, i) => (
                       <div key={i} style={{ width: 28, height: 42, borderRadius: 7, boxSizing: 'border-box', border: `2.5px solid ${i < q ? (q >= limit ? COLORS.coral : COLORS.teal) : alpha(COLORS.ink3, 0.8)}`, background: i < q ? alpha(q >= limit ? COLORS.coral : COLORS.teal, 0.55) : 'transparent' }} />
@@ -776,10 +780,10 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     const H = 66; // TASK-012: ×1.35
     const G = b.gap ?? 16;
     const pos: React.CSSProperties =
-      place === 'top' ? { left: rect.cx, top: rect.y - G - H, transform: `translateX(-50%) scale(${mix(0.7, 1, pop)})`, transformOrigin: '50% 100%' }
-        : place === 'bottom' ? { left: rect.cx, top: rect.y + rect.h + G, transform: `translateX(-50%) scale(${mix(0.7, 1, pop)})`, transformOrigin: '50% 0%' }
-          : place === 'left' ? { left: rect.x - G, top: rect.cy - H / 2, transform: `translateX(-100%) scale(${mix(0.7, 1, pop)})`, transformOrigin: '100% 50%' }
-            : { left: rect.x + rect.w + G, top: rect.cy - H / 2, transform: `scale(${mix(0.7, 1, pop)})`, transformOrigin: '0% 50%' };
+      place === 'top' ? { left: rect.cx, top: rect.y - G - H, transform: `translateX(-50%) scale(${mix(0.7, 1, pop) * readoutScale})`, transformOrigin: '50% 100%' }
+        : place === 'bottom' ? { left: rect.cx, top: rect.y + rect.h + G, transform: `translateX(-50%) scale(${mix(0.7, 1, pop) * readoutScale})`, transformOrigin: '50% 0%' }
+          : place === 'left' ? { left: rect.x - G, top: rect.cy - H / 2, transform: `translateX(-100%) scale(${mix(0.7, 1, pop) * readoutScale})`, transformOrigin: '100% 50%' }
+            : { left: rect.x + rect.w + G, top: rect.cy - H / 2, transform: `scale(${mix(0.7, 1, pop) * readoutScale})`, transformOrigin: '0% 50%' };
     const tone = b.tone ?? 'blue';
     const border = tone === 'teal' ? COLORS.teal : tone === 'ink' ? COLORS.ink3 : COLORS.blueSoft;
     return (

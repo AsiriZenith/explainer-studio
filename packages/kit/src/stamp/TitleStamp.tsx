@@ -33,6 +33,9 @@ export const TitleStamp: React.FC<TitleStampProps> = ({ text, at, accentWord, to
   const f = useCurrentFrame();
   if (f < at) return null;
   const words = text.split(/\s+/);
+  // a newline in `text` forces a line break (no orphan word); word indices and timing are unchanged
+  const breaks = new Set<number>();
+  text.split('\n').reduce((n, line) => { const m = n + line.trim().split(/\s+/).length; breaks.add(m); return m; }, 0);
   const toneCol = tone === 'coral' ? COLORS.coral : COLORS.teal;
   const landed = stampLandedAt(text, at);
   const underline = ramp(f, landed - 6, 18, bezier(0.3, 0, 0.2, 1));
@@ -52,10 +55,13 @@ export const TitleStamp: React.FC<TitleStampProps> = ({ text, at, accentWord, to
             const t = ramp(f, at + 4 + STAMP_WORD_STEP * i, STAMP_WORD_FRAMES, PRESS);
             const accent = i === accentWord;
             return (
-              <span key={i} style={{
+              <React.Fragment key={i}>
+              <span style={{
                 display: 'inline-block', opacity: t, transform: `scale(${(1.28 - 0.28 * t).toFixed(4)})`, filter: t < 1 ? `blur(${((1 - t) * 7).toFixed(2)}px)` : undefined,
                 fontStyle: accent ? 'italic' : 'normal', color: accent ? toneCol : undefined,
               }}>{w}</span>
+              {breaks.has(i + 1) && i + 1 < words.length && <span style={{ flexBasis: '100%', height: 0 }} />}
+              </React.Fragment>
             );
           })}
         </div>

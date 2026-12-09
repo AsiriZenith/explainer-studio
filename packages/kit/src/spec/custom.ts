@@ -39,7 +39,9 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
     }
     case 'Outro': {
       const p = spec.props;
-      return { ...(p.series ? { series: p.series } : {}), episode: p.episode, title: p.title, subtitle: p.subtitle, subtitleAt: R(p.subtitle_at, 'Outro subtitle') };
+      const actions = p.actions.map((a) => ({ icon: a.icon, label: a.label, pulse: a.pulse, at: R(a.at, `Outro pill "${a.label}"`) }));
+      actions.forEach((a, i) => { if (i && a.at <= actions[i - 1].at) fail(`Outro: pill "${a.label}" lands at f${a.at}, not after "${actions[i - 1].label}" (f${actions[i - 1].at})`); });
+      return { ...(p.series ? { series: p.series } : {}), title: p.title, actions };
     }
   }
 };

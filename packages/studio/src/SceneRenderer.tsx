@@ -9,6 +9,9 @@ import {
   type BuiltScene, type ScenesJson,
 } from './kit';
 
+/** a parked graph is drawn at ~0.68: its queue readout and badges are enlarged to stay legible on a phone */
+const PARKED_READOUT_SCALE = 1.35;
+
 loadSeriesFonts({ skip: Boolean((getInputProps() as { audioOnly?: boolean }).audioOnly) });
 
 /** Which audio the render contains (stems are rendered separately for the level measurements; `all` is the product). */
@@ -66,7 +69,7 @@ const Picture: React.FC<{ scene: BuiltScene; next?: BuiltScene; frozen?: boolean
     const nodes = nodeMap(g.nodes);
     const traceNode = g.trace ? nodes.get(g.trace.node) : undefined;
     const graphEl = (
-      <GraphCamera camera={g.camera} nodes={g.nodes} edges={g.edges} schedule={schedule} show={g.show} badges={g.badges} settleAt={g.settleAt} hue={s.hue} capacity={g.capacity ?? 4}
+      <GraphCamera camera={g.camera} nodes={g.nodes} edges={g.edges} schedule={schedule} show={g.show} badges={g.badges} settleAt={g.settleAt} hue={s.hue} readoutScale={g.extra?.park ? PARKED_READOUT_SCALE : 1} capacity={g.capacity ?? 4}
         overlay={g.trace && traceNode ? <TraceCallout target={nodeRectAt(traceNode, wipe ? wipe.at : s.frames)} start={g.trace.start} pad={g.trace.pad} fadeAt={g.trace.until ?? wipe?.at} /> : undefined} />
     );
     const ex = g.extra;
