@@ -14,6 +14,7 @@ import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, bezier, ramp } from '../fixtures/Polish';
 import { alpha } from '../fixtures/Look';
 import { COLORS } from '../theme/tokens';
+import type { CustomTimeline } from './timeline';
 
 export type StepListItem = { no?: string; title: string; gist?: string; at: number };
 export type StepListProps = { mode: 'list' | 'checklist'; items: StepListItem[] };
@@ -26,6 +27,12 @@ export const CHECKLIST_MAX_RISE = 24;
 const Tick: React.FC<{ k: number }> = ({ k }) => (
   <svg width={34} height={34} viewBox="0 0 34 34"><path d="M 7 17.5 L 14 24.5 L 27 9.5" fill="none" stroke={COLORS.bg[1]} strokeWidth={4.4} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - k} /></svg>
 );
+
+/** Activity windows (TASK-018, lint): each item's landing (24f + number) and, in checklist mode, its box + tick. The slow drift does not count as activity. */
+export const timeline: CustomTimeline = (props) => {
+  const { mode, items } = props as unknown as StepListProps;
+  return items.map((it) => ({ from: it.at, to: it.at + STEP_ENTER + (mode === 'checklist' ? 16 : 2) }));
+};
 
 export const StepList: React.FC<{ sceneFrames: number; props: Record<string, unknown> }> = ({ sceneFrames, props }) => {
   const f = useCurrentFrame();

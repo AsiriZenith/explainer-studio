@@ -6,7 +6,7 @@
 // nothing and stays inside the canvas. If none is free the preferred spot is kept and the BUILD warns (scene, label, frame range): it never fails.
 // Flying tags change side as the packet moves, so the position is averaged over the last SMOOTH frames: no popping, same result every render.
 import { bezier } from '../fixtures/Polish';
-import { cartsAt } from './queries';
+import { cartEvents, cartsAt } from './queries';
 import { bez, curveBetween, nodeMap, nodeRectAt, type GraphNode } from './graph';
 import type { Schedule } from './types';
 
@@ -17,8 +17,9 @@ const EDGE_MARGIN = 16;
 const SMOOTH = 4;
 
 export type Box = { x: number; y: number; w: number; h: number };
-export type LabelSide = 'above' | 'right' | 'below' | 'left';
-export const SIDE_ORDER: LabelSide[] = ['above', 'right', 'below', 'left'];
+export type LabelSide = 'above' | 'right' | 'below' | 'left' | 'aboveLeft' | 'aboveRight' | 'belowLeft' | 'belowRight';
+/** the four straight sides first; the shifted corners (TASK-018) are last resorts, e.g. a tag landing on a server whose cart chips sit left of the card */
+export const SIDE_ORDER: LabelSide[] = ['above', 'right', 'below', 'left', 'aboveLeft', 'aboveRight', 'belowLeft', 'belowRight'];
 
 /** request tag geometry (NetworkGraph Tag: mono 44 px, 62 px high, 18 px side padding, 2.5 px border) */
 export const TAG_H = 62;
@@ -53,6 +54,10 @@ const candidate = (l: LabelReq, side: LabelSide): Box => {
     case 'below': return { x: l.align === 'center' ? cx - l.w / 2 : a.x + (l.inset ?? 0), y: a.y + a.h + l.gap, w: l.w, h: l.h };
     case 'right': return { x: a.x + a.w + (l.sideGap ?? l.gap), y: cy - l.h / 2, w: l.w, h: l.h };
     case 'left': return { x: a.x - (l.sideGap ?? l.gap) - l.w, y: cy - l.h / 2, w: l.w, h: l.h };
+    case 'aboveLeft': return { x: cx - (l.sideGap ?? l.gap) - l.w, y: a.y - l.gap - l.h, w: l.w, h: l.h };
+    case 'aboveRight': return { x: cx + (l.sideGap ?? l.gap), y: a.y - l.gap - l.h, w: l.w, h: l.h };
+    case 'belowLeft': return { x: cx - (l.sideGap ?? l.gap) - l.w, y: a.y + a.h + l.gap, w: l.w, h: l.h };
+    case 'belowRight': return { x: cx + (l.sideGap ?? l.gap), y: a.y + a.h + l.gap, w: l.w, h: l.h };
   }
 };
 
@@ -82,7 +87,7 @@ export function placeLabels(reqs: LabelReq[], obstacles: Obstacle[]): Placed[] {
 export type LabelContext = {
   nodes: GraphNode[];
   schedule?: Schedule;
-  show: { requestTags?: boolean; sessions?: boolean; serviceRings?: boolean; rrPointer?: boolean; clientIps?: boolean };
+  show: { requestTags?: boolean; sessions?: boolean; serviceRings?: boolean; rrPointer?: boolean; clientIps?: boolean; hashChip?: boolean; hashChipFrom?: number };
 };
 
 const HOP_EASE = bezier(0.45, 0, 0.2, 1); // same as NetworkGraph's request hops
@@ -137,14 +142,37 @@ export function labelObstacles(ctx: LabelContext, f: number): Obstacle[] {
   }
   const sched = ctx.schedule;
   if (sched && ctx.show.sessions) {
-    const here = new Map<string, number>();
-    for (const c of cartsAt(sched, f)) {
-      const n = map.get(c.server);
-      if (!n) continue;
-      const i = here.get(c.server) ?? 0;
-      here.set(c.server, i + 1);
+    // same rows as NetworkGraph: this server's carts, then the ✗ "lost" chips (54 f), then the "no cart" ✗ chips; chips grow leftwards from the card
+    const evs = cartEvents(sched);
+    const missing = new Set(evs.filter((c) => c.type === 'miss' && f >= c.at).map((c) => c.client));
+    const row = (server: string, ids: string[]) => {
+      const n = map.get(server);
+      if (!n) return;
       const r = nodeRectAt(n, f);
-      out.push({ id: `cart ${c.client}`, box: { x: r.x - 14 - 120 - i * 128, y: r.cy - 34, w: 120, h: 68 } });
+      ids.forEach((id, i) => out.push({ id, box: { x: r.x - 14 - 120 - i * 128, y: r.cy - 34, w: 120, h: 68 } }));
+    };
+    for (const sid of sched.servers) {
+      const ids = [
+        ...cartsAt(sched, f).filter((c) => c.server === sid && !missing.has(c.client)).map((c) => `cart ${c.client}`),
+        ...evs.filter((c) => c.type === 'lost' && c.server === sid && f >= c.at && f < c.at + 54).map((c) => `lost cart ${c.client}`),
+        ...evs.filter((c) => c.type === 'miss' && c.server === sid && f >= c.at).map((c) => `no-cart ${c.client}`),
+      ];
+      row(sid, ids);
+    }
+  }
+  // ipHash: the chip under the LB with the arithmetic of the latest decision (NetworkGraph: two mono lines + a caption, visible decision … decision + 90)
+  if (sched && ctx.show.hashChip && sched.lbId) {
+    const lb = map.get(sched.lbId);
+    const last = [...sched.requests].filter((r) => r.hash && r.decision <= f && r.decision >= (ctx.show.hashChipFrom ?? 0)).pop();
+    if (lb && last && f < last.decision + 90 && !(lb.enter && f < lb.enter.at)) {
+      const h = last.hash!;
+      const target = map.get(last.server ?? '')?.label ?? '—';
+      const l1 = `${h.sum} mod ${h.poolSize} = ${h.index}`;
+      const l2 = `→ index ${h.index} → ${target}`;
+      const l3 = `${map.get(last.clientId)?.label ?? last.clientId} · toy hash`;
+      const w = Math.ceil(Math.max(l1.length * 26.4, l2.length * 26.4, l3.length * 24) + 52 + 5);
+      const r = nodeRectAt(lb, f);
+      out.push({ id: 'hash chip', box: { x: r.cx - w / 2, y: r.y + r.h + 26, w, h: 200 } });
     }
   }
   if (sched && ctx.show.rrPointer) {

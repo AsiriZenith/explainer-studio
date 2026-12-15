@@ -33,7 +33,7 @@ export const ChannelProfile: React.FC = () => (
 
 /** faint system-diagram lines: nodes + curved links, drawn only OUTSIDE the safe area (desktop/TV show them, phones don't) */
 const Diagram: React.FC = () => {
-  const node = (x: number, y: number, w: number, h: number, c = COLORS.blueSoft) => (
+  const node = (x: number, y: number, w: number, h: number, c: string = COLORS.blueSoft) => (
     <rect key={`${x}-${y}`} x={x - w / 2} y={y - h / 2} width={w} height={h} rx={22} fill="none" stroke={c} strokeWidth={4} />
   );
   const link = (a: [number, number], b: [number, number]) => (

@@ -8,6 +8,7 @@ import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, ramp } from '../fixtures/Polish';
 import { alpha } from '../fixtures/Look';
 import { COLORS } from '../theme/tokens';
+import type { CustomTimeline } from './timeline';
 
 export type CompareTableProps = {
   columns: [{ head: string; at: number }, { head: string; at: number }];
@@ -18,6 +19,20 @@ export type CompareTableProps = {
 };
 
 export const FOCUS_DIM = 0.45;
+
+/** Activity windows (TASK-018, lint): column heads, cells, marker underlines, the row-focus change when the next row starts, the footer. */
+export const timeline: CustomTimeline = (props) => {
+  const { columns, rows, underlines, footer } = props as unknown as CompareTableProps;
+  const w: Array<{ from: number; to: number }> = [];
+  for (const c of columns) w.push({ from: c.at, to: c.at + 12 });
+  for (const r of rows) {
+    for (const c of r.cells) w.push({ from: c.at, to: c.at + 18 });
+    w.push({ from: Math.min(r.cells[0].at, r.cells[1].at), to: Math.min(r.cells[0].at, r.cells[1].at) + 12 });
+  }
+  for (const u of underlines) w.push({ from: u.at, to: u.at + 14 });
+  if (footer) w.push({ from: footer.at, to: footer.at + 16 + 12 });
+  return w;
+};
 
 /** Row focus level (0..1 → dim..bright) for row i at frame f: bright while narrated, dim after, all bright once the footer is up. Pure (tested). */
 export const rowFocusAt = (rows: CompareTableProps['rows'], footerAt: number | undefined, i: number, f: number): number => {

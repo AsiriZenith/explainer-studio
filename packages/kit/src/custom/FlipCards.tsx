@@ -14,6 +14,7 @@ import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, bezier, mix, ramp } from '../fixtures/Polish';
 import { alpha, springAt } from '../fixtures/Look';
 import { COLORS } from '../theme/tokens';
+import type { CustomTimeline } from './timeline';
 
 export type FlipCardsProps = {
   cards: Array<{ eyebrow: string; question: string; answer: string; focus: number; flip: number }>;
@@ -44,6 +45,16 @@ const FaceLight: React.FC<{ angle: number }> = ({ angle }) => {
       {band > 0.01 && <div style={{ position: 'absolute', inset: 0, opacity: band * 0.45, background: `linear-gradient(100deg, rgba(255,255,255,0) ${pos - 12}%, rgba(255,255,255,0.9) ${pos}%, rgba(255,255,255,0) ${pos + 12}%)` }} />}
     </>
   );
+};
+
+/** Activity windows (TASK-018, lint): card entrance, "asked" focus, the flip with its spring settle and answer fade-in. Think-holds come from the scene's `holds`. */
+export const timeline: CustomTimeline = (props) => {
+  const { cards } = props as unknown as FlipCardsProps;
+  return cards.flatMap((c, i) => [
+    { from: i * 6, to: i * 6 + 16 },
+    { from: c.focus, to: c.focus + 14 },
+    { from: c.flip, to: c.flip + PRE + FLIP + 26 },
+  ]);
 };
 
 export const FlipCards: React.FC<{ sceneFrames: number; props: Record<string, unknown>; holds?: SceneHold[] }> = ({ props, holds = [] }) => {

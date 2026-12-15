@@ -3,6 +3,8 @@
 //   labelWarnings       a request tag has no free position (labelLayout.ts: above → right → below → left, 12 px gap)
 import { simulate } from '../network/simulate';
 import { lintLabels } from '../network/labelLayout';
+import { CUSTOM_TIMELINES } from '../custom/registry';
+import { timeline as traceTimeline } from '../network/TraceCallout';
 import type { BuiltScene } from './build';
 
 export const DEFAULT_EMPTY_STAGE_S = 3.0;
@@ -12,7 +14,7 @@ const t = (frames: number, fps: number) => {
 };
 
 /** [from, to] frame intervals in which something appears, moves or changes on screen (scene frames) */
-const activity = (s: BuiltScene): Array<[number, number]> => {
+const activity = (s: BuiltScene, fps: number): Array<[number, number]> => {
   const iv: Array<[number, number]> = [];
   const add = (a: unknown, len = 14) => { if (typeof a === 'number' && Number.isFinite(a)) iv.push([a, a + len]); };
   iv.push([0, 20]); // the scene's own entrance
@@ -27,7 +29,7 @@ const activity = (s: BuiltScene): Array<[number, number]> => {
     for (const k of g.camera) add(k.at, (k as { dur?: number }).dur ?? 26);
     for (const b of g.badges as Array<{ at?: number }>) add(b.at, 20);
     if (g.keyText) add(g.keyText.start, 30);
-    if (g.trace) add(g.trace.start, 30);
+    if (g.trace) for (const w of traceTimeline({ start: g.trace.start, ...(g.trace.until !== undefined ? { fadeAt: g.trace.until } : {}) })) iv.push([w.from, w.to]);
     if (g.sub) add(g.sub.at, 20);
     const ex = g.extra;
     if (ex?.stamp) add(ex.stamp.at, 24);
@@ -44,7 +46,9 @@ const activity = (s: BuiltScene): Array<[number, number]> => {
       for (const e of sch.stateEvents as Array<{ at?: number; frame?: number }>) add(e.at ?? e.frame, 30);
     }
   }
-  // custom components: any numeric `at`-like prop is a reveal frame
+  // custom components: the component's own `timeline()` export (TASK-018) when it has one, else any numeric `at`-like prop is a reveal frame
+  const tl = s.custom ? CUSTOM_TIMELINES[s.custom.component] : undefined;
+  if (s.custom && tl) { for (const w of tl(s.custom.props, fps, s.frames)) iv.push([w.from, w.to]); return iv; }
   const walk = (o: unknown) => {
     if (Array.isArray(o)) o.forEach(walk);
     else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (typeof v === 'number' && /^(at|start|reveal|appear)$|At$/.test(k)) add(v, 20); else walk(v); }
@@ -58,7 +62,7 @@ export function emptyStageWarnings(s: BuiltScene, fps: number, thresholdS = DEFA
   const limit = Math.round(thresholdS * fps);
   const first = s.words[0].f;
   const last = s.words[s.words.length - 1].f;
-  const iv = activity(s).sort((a, b) => a[0] - b[0]);
+  const iv = activity(s, fps).sort((a, b) => a[0] - b[0]);
   // merge, then look at the gaps that overlap the narration
   const merged: Array<[number, number]> = [];
   for (const x of iv) { const m = merged[merged.length - 1]; if (m && x[0] <= m[1]) m[1] = Math.max(m[1], x[1]); else merged.push([x[0], x[1]]); }

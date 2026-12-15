@@ -61,6 +61,14 @@ The storyboard states what the picture must *show*, and the build verifies it ag
 `request_to` (r8 ends up on s1), `no_request_to` (nothing reaches s1 between the slow request's decision and its completion), `no_failures`.
 Write one `expect` per scene that has a claim ("new requests go to two and three"). A violated check **fails the build** — fix the traffic, the algorithm or the narration timing, never the check.
 
+### New custom component → add `timeline()` (TASK-018)
+
+The empty-stage lint (warns when narration runs and nothing on screen changes for > `lint.empty_stage_s`, default 3.0 s) cannot see inside a custom component.
+So a component in `packages/kit/src/custom/` exports `timeline(props, fps, sceneFrames) → Array<{ from, to }>` (type `CustomTimeline`, `custom/timeline.ts`):
+the scene-relative frame windows in which something appears, moves or changes (an entrance, a flip, a tick, a focus change; not a slow drift).
+Register it in `CUSTOM_TIMELINES` (`custom/registry.ts`). Without it the lint falls back to reading `at`-like numeric props, which misses `focus` / `flip`-style names
+and over-reports quiet stretches. The kit test `timeline.test.ts` fails if a registered component has no `timeline`. Graph overlays export their own (e.g. `TraceCallout`).
+
 ## 6. Sequence of work
 
 1. `studio intake` / `studio align` clean? (else stop, report.)

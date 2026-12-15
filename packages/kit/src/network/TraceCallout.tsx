@@ -19,6 +19,12 @@ export const TRACE_CALLOUT_FRAMES = 58; // until the close flash is over (with c
 /** Frames from `start` until the close flash is over. */
 export const traceCalloutFrames = (cropMarks = false) => (cropMarks ? 58 : 48);
 
+/** Activity window (TASK-018, lint): from `start` until the close flash is over (+ the fade if there is one). */
+export const timeline = (p: { start: number; fadeAt?: number; cropMarks?: boolean }): Array<{ from: number; to: number }> => [
+  { from: p.start, to: p.start + traceCalloutFrames(p.cropMarks) },
+  ...(p.fadeAt !== undefined ? [{ from: p.fadeAt, to: p.fadeAt + 10 }] : []),
+];
+
 export type TraceTarget = { x: number; y: number; w: number; h: number; r: number };
 
 export type TraceCalloutProps = {

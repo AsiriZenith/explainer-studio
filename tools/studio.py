@@ -655,8 +655,29 @@ def read_approved(ed):
     return {"all"} if "all" in toks else toks
 
 
+def typecheck(quiet=False):
+    """TASK-018: `tsc --noEmit` in packages/kit and packages/studio. Returns the list of error lines."""
+    errs = []
+    for pkg in ("kit", "studio"):
+        cwd = os.path.join(HERE, "..", "packages", pkg)
+        r = subprocess.run("npx tsc --noEmit", cwd=cwd, shell=True, capture_output=True, text=True, encoding="utf-8")
+        if r.returncode != 0:
+            errs += [f"packages/{pkg}: {l}" for l in (r.stdout + r.stderr).splitlines() if l.strip()]
+    if not quiet:
+        print("typecheck: " + (f"{len(errs)} error line(s)" if errs else "0 errors (kit, studio)"))
+    return errs
+
+
+def cmd_typecheck(a):
+    sys.exit(1 if typecheck() else 0)
+
+
 def cmd_build(a):
     ed = episode_dir(a.episode)
+    if not getattr(a, "skip_typecheck", False):
+        te = typecheck()
+        if te:
+            raise SystemExit("TypeScript errors (fix them, or pass --skip-typecheck for a one-off):\n  " + "\n  ".join(te))
     ep, scenes, errors, warns = load_episode(ed)
     if errors:
         raise SystemExit("episode/script errors (run `intake`):\n  " + "\n  ".join(errors))
@@ -779,7 +800,10 @@ def main():
     p.add_argument("--draft", action="store_true", help="build without storyboard/APPROVED")
     p.add_argument("--scenes", help="build only these scenes, in this order (a slice), e.g. S02,S04,S08")
     p.add_argument("--bgm", help="override episode.yaml's bed for this build (file in packages/kit/public/audio/bgm, e.g. calm-ambient-piano)")
+    p.add_argument("--skip-typecheck", action="store_true", help="do not run `tsc --noEmit` first (build runs it by default; TASK-018)")
     p.set_defaults(fn=cmd_build)
+    p = sub.add_parser("typecheck", help="tsc --noEmit in packages/kit and packages/studio (also run by `build`)")
+    p.set_defaults(fn=cmd_typecheck)
     p = sub.add_parser("render", help="chunked, cached render (tools/studio/render.mjs): renders/scenes/SNN.mp4 + audio master + QA")
     p.add_argument("episode")
     p.add_argument("--scenes", help="render/concat only these scenes, e.g. S03,S07")

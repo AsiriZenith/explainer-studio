@@ -19,6 +19,7 @@ explainer-studio/                       (git: engine only)
 │   ├── CHANNEL.md                      # channel brief + branding switches (TASK-016)
 │   ├── VOICE.md                        # local narration: settings, lexicon, speech check, audition — TASK-013
 │   ├── STORYBOARD-PLAYBOOK.md          # how Claude proposes a storyboard (spec, anchors, rules, gate) — TASK-008
+│   ├── claude-project/                 # knowledge pack for the claude.ai Project "UncodeDev" (TASK-018): instructions, context, capabilities, lessons, kickoff, upload list
 │   ├── tasks/episode-N/                # TASK-XXX.md — one executable spec per step (per episode folder)
 │   └── reports/episode-N/              # REPORT-XXX.md — Claude Code's output per task (+ -feedback.md decisions); reports/README.md = template
 ├── packages/
@@ -75,8 +76,9 @@ next task. One task per session is fine — everything needed is in the files, n
 | TASK-014 | EP01 v4: Kokoro voice, CTA outro, older fixes, cleanup | REPORT-014 | Approved (watched) | **done** |
 | TASK-015 | EP01 final: UncodeDev branding, last fixes, music original, YouTube upload package → v5 | REPORT-015 | Accepted as baseline (see feedback) | **done** |
 | TASK-016 | UncodeDev branding pass: logo assets, intro sting, outro logo, bug (off), thumbnails, channel art → v6 | REPORT-016 | Approved (v6 watched) | **done** |
-| TASK-017 | Engine hardening: docs restructure (episode folders), render-cache granularity, intro/outro orb fix, label collisions, empty-stage lint → v7 candidate | REPORT-017 | You compare v6 vs v7 | **done** (awaiting your v6 vs v7 comparison) |
-| EP02 | Next episode (tasks/reports in `episode-2/`, numbering continues from TASK-018) | — | — | planned |
+| TASK-017 | Engine hardening: docs restructure (episode folders), render-cache granularity, intro/outro orb fix, label collisions, empty-stage lint → v7 | REPORT-017 | Approved (see feedback) | **done** |
+| TASK-018 | EP01 close-out: tsc clean (+ `typecheck` in `build`), label obstacles (hash/cart chips), lint `timeline()` hook, v8, upload.md refresh, Claude Project knowledge pack | REPORT-018 | You review the pack + create the Project | **done** (awaiting your review) |
+| EP02 | Next episode. **Starts at TASK-019**; its tasks/reports go in `docs/tasks/episode-2/` and `docs/reports/episode-2/` | — | — | planned |
 
 Decisions that override older docs: `reports/episode-1/REPORT-001-feedback.md`, `reports/episode-1/REPORT-002-feedback.md`, `reports/episode-1/REPORT-002A-feedback.md`, `reports/episode-1/REPORT-002B-feedback.md`, `reports/episode-1/REPORT-003-feedback.md`, `reports/episode-1/REPORT-004-feedback.md`, `reports/episode-1/REPORT-004B-feedback.md`, `reports/episode-1/REPORT-007-feedback.md`, `reports/episode-1/REPORT-015-feedback.md`.
 
@@ -90,7 +92,7 @@ Decisions that override older docs: `reports/episode-1/REPORT-001-feedback.md`, 
 ## Naming conventions
 
 - Tasks: `TASK-001.md` (number only). Reports: `REPORT-001.md` (same number as its task).
-- **Task numbers stay global and sequential** across episodes. EP02's first task is TASK-018, not TASK-001.
+- **Task numbers stay global and sequential** across episodes. EP02's first task is TASK-019, not TASK-001.
 - A task and its report go in the `episode-N/` folder of the episode that was in production when the task ran
   (engine-only tasks too). A report sits in the same `episode-N/` folder as its task.
 - Feedback files (`REPORT-XXX-feedback.md`) are found with the recursive glob `docs/reports/**/REPORT-*-feedback.md`; newest wins.
