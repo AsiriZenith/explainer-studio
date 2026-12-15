@@ -72,10 +72,11 @@ next task. One task per session is fine — everything needed is in the files, n
 | TASK-012A | (parked → archive; merged into TASK-014) | — | — | archived |
 | TASK-013 | Local voice generation (Kokoro) + lexicon + speech check + voice audition | REPORT-013 | Voice: af_heart 1.0 | **done** |
 | TASK-014 | EP01 v4: Kokoro voice, CTA outro, older fixes, cleanup | REPORT-014 | Approved (watched) | **done** |
-| TASK-015 | EP01 final: UncodeDev branding, last fixes, music original, YouTube upload package → v5 | REPORT-015 | You upload | **done** (awaiting your upload) |
+| TASK-015 | EP01 final: UncodeDev branding, last fixes, music original, YouTube upload package → v5 | REPORT-015 | Accepted as baseline (see feedback) | **done** |
+| TASK-016 | UncodeDev branding pass: logo assets, intro sting/card, outro logo, bug (off), thumbnails, channel art → v6 | REPORT-016 | You watch v6 + check channel art, then upload | **todo — run next** |
 | EP02 | First 10–12 min episode via the handover workflow | — | — | planned |
 
-Decisions that override older docs: `reports/REPORT-001-feedback.md`, `reports/REPORT-002-feedback.md`, `reports/REPORT-002A-feedback.md`, `reports/REPORT-002B-feedback.md`, `reports/REPORT-003-feedback.md`, `reports/REPORT-004-feedback.md`, `reports/REPORT-004B-feedback.md`, `reports/REPORT-007-feedback.md`.
+Decisions that override older docs: `reports/REPORT-001-feedback.md`, `reports/REPORT-002-feedback.md`, `reports/REPORT-002A-feedback.md`, `reports/REPORT-002B-feedback.md`, `reports/REPORT-003-feedback.md`, `reports/REPORT-004-feedback.md`, `reports/REPORT-004B-feedback.md`, `reports/REPORT-007-feedback.md`, `reports/REPORT-015-feedback.md`.
 
 ## Repo
 
