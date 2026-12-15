@@ -14,7 +14,7 @@ import { MASK_WIPE_FRAMES, MASK_WIPE_HOLD_AFTER } from '../transitions/timing';
 import { CUSTOM_COMPONENTS } from '../custom/registry';
 import { validateDnsPhase, type DnsPhaseSpec } from '../network/dnsPhase';
 import { findPhraseSpan, normToken, parseAnchor, resolveAnchor, type AnchorCtx, type SceneWord, type SimFact } from './anchors';
-import { resolveCustomProps } from './custom';
+import { resolveCustomProps, ringStoryChecks } from './custom';
 import { DEFAULT_EMPTY_STAGE_S, emptyStageWarnings, labelWarnings } from './lint';
 import { FEATURES, SIM_FEATURES, graphFeaturesUsed, pendingGraphFeatures } from './features';
 import { BASE_EDGE_PAIRS, BASE_NODES, baseNode } from './base';
@@ -303,6 +303,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
         if (spec.custom === 'Outro' && !cprops.series) cprops.series = ep.series ?? '';
         // channel branding comes from episode.yaml `channel` (docs/CHANNEL.md), never from the component
         if (spec.custom === 'Outro') cprops.channel = channel;
+        if (spec.custom === 'HashRing') { cprops.hue = hue; ringStoryChecks(spec, cprops, tm.frames, (a, l) => R(a, l), fail); }
         out.custom = { component: spec.custom, props: cprops };
         if (!CUSTOM_COMPONENTS[spec.custom]) pending.push(`component ${spec.custom} (kit/custom registry)`);
       } else {

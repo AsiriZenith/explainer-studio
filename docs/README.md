@@ -79,7 +79,8 @@ next task. One task per session is fine — everything needed is in the files, n
 | TASK-017 | Engine hardening: docs restructure (episode folders), render-cache granularity, intro/outro orb fix, label collisions, empty-stage lint → v7 | REPORT-017 | Approved (see feedback) | **done** |
 | TASK-018 | EP01 close-out: tsc clean (+ `typecheck` in `build`), label obstacles (hash/cart chips), lint `timeline()` hook, v8, upload.md refresh, Claude Project knowledge pack | REPORT-018 | You review the pack + create the Project | **done** (awaiting your review) |
 | TASK-019 | EP02 Consistent Hashing: scaffold, BRIEF, episode.yaml, script drafts S01–S13 (no voice/engine) | REPORT-019 | You review the scripts | **done** (awaiting your review) |
-| EP02 | Consistent Hashing (`ep02-consistent-hashing`, ≈ 8 min). Tasks/reports in `docs/tasks/episode-2/` and `docs/reports/episode-2/`. Next: TASK-020 = HashRing component spike | — | — | in progress |
+| TASK-020 | EP02: HashRing component (ring simulation + view + story checks) + script number fixes | REPORT-020 | You watch the preview and approve the look | **done** (awaiting your review) |
+| EP02 | Consistent Hashing (`ep02-consistent-hashing`, ≈ 8 min). Tasks/reports in `docs/tasks/episode-2/` and `docs/reports/episode-2/`. Next: TASK-021 = moved-keys counter for NetworkGraph (S01/S03), then voice / intake / align / storyboard | — | — | in progress |
 
 Decisions that override older docs: `reports/episode-1/REPORT-001-feedback.md`, `reports/episode-1/REPORT-002-feedback.md`, `reports/episode-1/REPORT-002A-feedback.md`, `reports/episode-1/REPORT-002B-feedback.md`, `reports/episode-1/REPORT-003-feedback.md`, `reports/episode-1/REPORT-004-feedback.md`, `reports/episode-1/REPORT-004B-feedback.md`, `reports/episode-1/REPORT-007-feedback.md`, `reports/episode-1/REPORT-015-feedback.md`.
 

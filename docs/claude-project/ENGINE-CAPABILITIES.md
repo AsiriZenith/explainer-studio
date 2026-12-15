@@ -23,6 +23,7 @@ Every scene: `transition_in/out` (`cut`, `crossfade`, `mask-wipe` out of a node)
 - **Overlays:** `badges` (text on a node, tone ink/blue/teal), `key_text` (marker stroke under one word), `trace` (ink ring around a node), `sub` (chapter sub-label), `stamp` (TitleStamp line, may dim the graph), `pills` (exactly three, graph parks left; PillDeal).
 - **GraphCamera:** `camera: [{at, focus: all | [nodes], zoom ≤ 1.35, dim, dur ≥ 12}]`.
 - **Story checks (`expect:`)** — fail the build if the picture would teach something wrong: `request_to`, `no_request_to` (window), `no_failures`, `failures{min,max}`, `first_failure` (window), `vip_claim` (window).
+- **HashRing story checks** (`expect:` beside `props:` of a `HashRing` scene, TASK-020): `keys_moved{event, min, max}` (ring), `mod_n_moved{event, min, max}` (the same keys under `hash mod N`), `owner_of{key, server, window}`, `arc_share{server, min, max, window}` (percent of the ring; a window is `[from, to]` anchors and every ring state on screen in it must hold).
 - **Label layout:** request tags avoid cards, IP lines, cart chips, hash chip and the round-robin list automatically.
 
 ## `custom` components (registered in `custom/registry.ts`)
@@ -32,6 +33,7 @@ Every scene: `transition_in/out` (`cut`, `crossfade`, `mask-wipe` out of a node)
 | `CompareTable` | `columns[2]`, `rows[1–5]{label, cells[2]{text, at}}`, `mono[]`, `underlines[]`, `footer` | A vs B with a focus row following the narration |
 | `FlipCards` | `cards[1–4]{eyebrow, question, answer, focus, flip}`, `cue_text`; scene `holds` for the think pause | interview corner |
 | `Outro` | `title`, `series?`, `actions[3]{icon like\|share\|bell, label, at, pulse}` | call-to-action card with logo lockup; right side stays free for end-screen elements |
+| `HashRing` (TASK-020) | `servers[]{id, label, hash_name, vnodes, weight, active, at}` (1–6), `keys` (names or `{prefix, count}`, ≤ 24), `keys_at`, `key_labels`, `events[]{id, at, kind: crash\|leave\|join\|setVnodes, server (one or a list), vnodes?, weight?}` (≥ 90 f apart), `curl{at}`, `arcs` (true \| false \| `{at}`), `lookups[]{key, at}`, `resolve_all`, `bars{at, metric: keys\|share}`, `moved{at}`, `mod_n{at, event}`, `expect` | consistent-hash ring on a toy hash 0–99: number line curls into the ring, server points land, owner tint (chapter hue, different strength per server + shape glyph), clockwise lookup sweep, crash / join / virtual-node events with moved keys gliding clockwise and "stay" pulses, per-server bars (also the legend), "moved N / total" counter, ring vs `mod N` strip on the same keys. Servers are told apart by **shape + name** (circle, square, triangle, diamond, hexagon), never by hue; coral = crashed only. All counts come from `ring/simulate.ts` |
 Needs a new visual? New component in `packages/kit/src/custom/` with schema entry, `resolveCustomProps`, **`timeline()`** (lint hook), tests.
 
 ## Other kit pieces (used automatically)

@@ -61,6 +61,16 @@ The storyboard states what the picture must *show*, and the build verifies it ag
 `request_to` (r8 ends up on s1), `no_request_to` (nothing reaches s1 between the slow request's decision and its completion), `no_failures`.
 Write one `expect` per scene that has a claim ("new requests go to two and three"). A violated check **fails the build** — fix the traffic, the algorithm or the narration timing, never the check.
 
+### HashRing scenes (TASK-020)
+
+A `type: custom` / `custom: HashRing` scene draws a consistent-hash ring from a simulation (`packages/kit/src/ring/simulate.ts`): you describe the servers, keys and **events**, never positions or counts.
+- **Toy hash:** 0–99, `toyHash(name)` (FNV-1a + murmur finalizer, mod 100). The centre of the ring says "toy hash" (EP01 D7). A server's *shown* label may differ from the string that is hashed (`hash_name`).
+- **Owner rule:** first point clockwise from the key's hash; a key on a point belongs to it; 99 wraps to 0. `mod N` is computed on the same keys for the comparison strip.
+- **Beats** (each anchored to a word): `curl` (line → ring), per-server `at` (point lands), `keys_at`, `arcs: {at}` (owner tint), `lookups` (sweep, then the key is tagged), `resolve_all`, `events` (crash: coral ✕ + fade + recolor wave + gliding tokens + "stay" pulses; join: pop + split; setVnodes: points pop; keep events ≥ 90 f apart), `bars`, `moved`, `mod_n`.
+- **Rules:** identity is **shape + name** (never hue); coral only for a crashed server; keep ≤ 12 keys with labels (use `key_labels: false` for denser rings); with vnodes ≥ 8 per server only the first point is named.
+- **Numbers in the script must come from the sim.** Write the claim as an `expect:` (`keys_moved`, `mod_n_moved`, `owner_of`, `arc_share`): a wrong sentence fails the build. `ring-scenario-report.mts` (kit scripts) prints the numbers.
+- **Free layout:** the ring sits left (centre x 620); the right half (x ≥ 1210) holds the bars / counter / mod N strip; nothing below y 860; the right 700 px of the last scenes stay free of end-screen elements.
+
 ### New custom component → add `timeline()` (TASK-018)
 
 The empty-stage lint (warns when narration runs and nothing on screen changes for > `lint.empty_stage_s`, default 3.0 s) cannot see inside a custom component.

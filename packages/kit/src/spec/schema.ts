@@ -128,8 +128,8 @@ export const ChapterSpecSchema = z.strictObject({
 // ── custom (kit components that are not a graph) ──────────────────────────────────────────────────────────
 // One entry per kit component: props are validated here, so a spec for a component that is not built yet still validates
 // (the build reports it as "component pending" until it is in packages/kit/src/custom/registry.ts — see spec/features.ts).
-const custom = <N extends string, P extends z.ZodType>(name: N, props: P) =>
-  z.strictObject({ ...commonShape, type: z.literal('custom'), custom: z.literal(name), props });
+const custom = <N extends string, P extends z.ZodType, E extends z.ZodRawShape = {}>(name: N, props: P, extra?: E) =>
+  z.strictObject({ ...commonShape, type: z.literal('custom'), custom: z.literal(name), props, ...((extra ?? {}) as E) });
 
 /** StepList (list-reveal): the chapter overview (`list`, S05) and the recap checklist (`checklist`, S14). Each item lands on its anchor word. */
 export const StepListPropsSchema = z.strictObject({
@@ -182,13 +182,68 @@ export const OutroPropsSchema = z.strictObject({
     .length(3).refine((a) => a.filter((x) => x.pulse).length <= 1, 'at most one pill pulses'),
 });
 
+// ── HashRing (TASK-020): consistent-hash ring drawn from ring/simulate.ts ──────────────────────────────────
+const RingId = z.string().regex(/^[A-Za-z][A-Za-z0-9_]*$/, 'id');
+const RingWindow = z.tuple([AnchorSchema, AnchorSchema]);
+const RingRange = { min: z.number().int().min(0).optional(), max: z.number().int().min(0).optional() };
+/** HashRing story checks (`expect:` beside `props:`): fail the build when the ring would teach something wrong. Windows are [from, to] anchors. */
+export const RingExpectSchema = z.strictObject({
+  /** keys whose owner changes on that event (ring) */
+  keys_moved: z.array(z.strictObject({ event: RingId, ...RingRange })).optional(),
+  /** keys `hash mod N` would move on the SAME event and keys */
+  mod_n_moved: z.array(z.strictObject({ event: RingId, ...RingRange })).optional(),
+  /** in every ring state on screen during the window, `key` belongs to `server` */
+  owner_of: z.array(z.strictObject({ key: z.string(), server: RingId, window: RingWindow.optional() })).optional(),
+  /** in every ring state on screen during the window, `server` owns min..max percent of the ring */
+  arc_share: z.array(z.strictObject({ server: RingId, min: z.number().min(0).max(100).optional(), max: z.number().min(0).max(100).optional(), window: RingWindow.optional() })).optional(),
+});
+/** HashRing: toy hash 0-99 ring. Servers land on `at`; keys land on `keys_at`; `events` crash / leave / join / setVnodes happen on their words; panels are optional. */
+export const HashRingPropsSchema = z.strictObject({
+  servers: z.array(z.strictObject({
+    id: RingId,
+    /** shown name (default: the id) */
+    label: z.string().min(1).optional(),
+    /** the string that is hashed (a host id; default: the label) */
+    hash_name: z.string().min(1).optional(),
+    vnodes: z.number().int().min(1).max(12).default(1),
+    weight: z.number().min(0.5).max(4).default(1),
+    /** false = not on the ring until a `join` event */
+    active: z.boolean().default(true),
+    /** the server's point lands here (default: scene start) */
+    at: AnchorSchema.optional(),
+  })).min(1).max(6),
+  /** key names, or a generated set a1..a12 */
+  keys: z.union([z.array(z.string().min(1)).max(24), z.strictObject({ prefix: z.string().min(1), count: z.number().int().min(1).max(24) })]).default([]),
+  /** the keys land one after another from here (default: scene start) */
+  keys_at: AnchorSchema.optional(),
+  key_labels: z.boolean().default(true),
+  events: z.array(z.strictObject({
+    id: RingId, at: AnchorSchema, kind: z.enum(['crash', 'leave', 'join', 'setVnodes']),
+    server: z.union([RingId, z.array(RingId).min(1)]),
+    vnodes: z.number().int().min(1).max(12).optional(), weight: z.number().min(0.5).max(4).optional(),
+  })).default([]),
+  /** S04 intro beat: the number line 0-99 curls into the ring */
+  curl: z.strictObject({ at: AnchorSchema }).optional(),
+  /** the owner tint comes on (false = never) */
+  arcs: z.union([z.boolean(), z.strictObject({ at: AnchorSchema })]).default(true),
+  /** a clockwise sweep from the key to its owner; the key is then tagged with the owner's shape */
+  lookups: z.array(z.strictObject({ key: z.string(), at: AnchorSchema })).default([]),
+  /** every key not looked up is tagged with its owner here */
+  resolve_all: AnchorSchema.optional(),
+  bars: z.strictObject({ at: AnchorSchema, metric: z.enum(['keys', 'share']).default('keys') }).optional(),
+  moved: z.strictObject({ at: AnchorSchema }).optional(),
+  /** ring vs mod N on the same keys, for the named event */
+  mod_n: z.strictObject({ at: AnchorSchema, event: RingId }).optional(),
+});
+
 export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('StepList', StepListPropsSchema),
   custom('CompareTable', CompareTablePropsSchema),
   custom('FlipCards', FlipCardsPropsSchema),
   custom('Outro', OutroPropsSchema),
+  custom('HashRing', HashRingPropsSchema, { expect: RingExpectSchema.optional() }),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });
