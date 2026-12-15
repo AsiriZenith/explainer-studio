@@ -1,7 +1,7 @@
 // Thumbnail (TASK-015) — a still in the series look: very large short text + one simple diagram, readable at 160 px wide.
 // Props-driven: the words come from the episode's thumbnails.json (tools/studio/thumbnails.mjs).
 import React from 'react';
-import { AbsoluteFill } from 'remotion';
+import { AbsoluteFill, Img, staticFile } from 'remotion';
 import { FONT } from '../fixtures/Polish';
 import { alpha } from '../fixtures/Look';
 import { NodeIcon } from '../network/icons';
@@ -14,6 +14,8 @@ export type ThumbnailProps = {
   size: number;
   /** fan = one load balancer → three servers · down = same, one server failed · overload = many requests → one failing server */
   diagram: 'fan' | 'down' | 'overload';
+  /** TASK-016: small UncodeDev mark top-left (≈100 px on the 1280×720 export). Default on. */
+  brand?: boolean;
 };
 
 export const THUMBNAIL_DEFAULTS: ThumbnailProps = { lines: ['LOAD', 'BALANCER'], accent: 1, size: 200, diagram: 'fan' };
@@ -51,6 +53,7 @@ export const Thumbnail: React.FC<Partial<ThumbnailProps>> = (props) => {
           <Card x={hub.x} y={hub.y} w={250} h={250} kind="loadBalancer" />
           {servers.map((y, i) => <Card key={y} x={1720} y={y} w={260} h={220} kind="server" bad={p.diagram === 'down' && i === 1} />)}
         </>}
+      {p.brand !== false && <Img src={staticFile('brand/mark-noring.png')} style={{ position: 'absolute', left: 64, top: 52, width: 150, height: 150, opacity: 0.9 }} />}
       <div style={{ position: 'absolute', left: 80, top: 0, bottom: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
         {p.lines.map((l, i) => (
           <div key={i} style={{

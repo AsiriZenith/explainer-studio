@@ -17,18 +17,21 @@ import { findPhraseSpan, normToken, parseAnchor, resolveAnchor, type AnchorCtx, 
 import { resolveCustomProps } from './custom';
 import { FEATURES, SIM_FEATURES, graphFeaturesUsed, pendingGraphFeatures } from './features';
 import { BASE_EDGE_PAIRS, BASE_NODES, baseNode } from './base';
-import { SceneSpecSchema, formatIssues, type GraphSpec, type SceneSpec } from './schema';
+import { ChannelSchema, SceneSpecSchema, formatIssues, type Channel, type GraphSpec, type SceneSpec } from './schema';
 
 export const DEFAULT_LEAD = 15;
 export const DEFAULT_TAIL = 30;
 export const INTRO_FRAMES = 170;
+/** brand sting: the logo reveal is part of the card's entrance, so the card runs 10 frames (0.33 s) longer (TASK-016: ≤ +1.0 s) */
+export const INTRO_STING_FRAMES = 180;
+export const introFrames = (v: 'sting' | 'card' | 'classic'): number => (v === 'sting' ? INTRO_STING_FRAMES : INTRO_FRAMES);
 export const CHAPTER_CARD_FRAMES = 120;
 export const WORDS_PER_SECOND = 2.5;
 
 // ── input / output types ──────────────────────────────────────────────────────────────────────────────────
 export type BuildInput = {
   episode: {
-    id: string; title: string; series?: string; channel?: { name: string; handle: string }; fps?: number; size?: { width: number; height: number };
+    id: string; title: string; series?: string; channel?: unknown; fps?: number; size?: { width: number; height: number };
     chapters: Array<{ no: number | string; title: string }>;
     bgm?: { track?: string; durationS?: number; loop_start?: number; loop_end?: number };
   };
@@ -93,7 +96,7 @@ export type BuiltScene = {
   karaoke: string[];
   words: Array<{ w: string; f: number }>;
   sfx: SfxPlacement[];
-  intro?: { series: string; episode: string; title: string; subtitle: string; topics: string[]; runtime: string };
+  intro?: { series: string; episode: string; title: string; subtitle: string; topics: string[]; runtime: string; brand: 'sting' | 'card' | 'classic' };
   chapterCard?: { title: string; sub?: string };
   custom?: { component: string; props: Record<string, unknown> };
   graph?: BuiltGraph;
@@ -101,6 +104,8 @@ export type BuiltScene = {
 
 export type ScenesJson = {
   episode: { id: string; title: string; series: string; fps: number; width: number; height: number };
+  /** resolved episode.yaml `channel` (defaults filled in): name, handle, tagline, branding */
+  channel: Channel;
   slice: boolean;
   totalFrames: number;
   /** bed file (relative to the public dir) + its length in frames (0 = unknown → played once); looped with a crossfade when shorter than the episode */
@@ -135,6 +140,9 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
   const errors: string[] = [];
   const warnings: string[] = [];
   const ep = input.episode;
+  const chParsed = ChannelSchema.safeParse(ep.channel ?? {});
+  if (!chParsed.success) return { ok: false, errors: [`episode.yaml channel: ${formatIssues(chParsed.error).join('; ')}`], warnings };
+  const channel = chParsed.data;
   const fps = ep.fps ?? 30;
   const size = ep.size ?? { width: 1920, height: 1080 };
   const chapters = new Map(ep.chapters.map((c) => [Number(c.no), c.title]));
@@ -173,7 +181,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
     const sc = scriptById.get(id)!;
     if (!spec) continue;
     if (sc.audioNone) {
-      const dur = spec.duration ?? (spec.type === 'intro' ? INTRO_FRAMES : spec.type === 'chapter' ? CHAPTER_CARD_FRAMES : undefined);
+      const dur = spec.duration ?? (spec.type === 'intro' ? introFrames(channel.branding.intro) : spec.type === 'chapter' ? CHAPTER_CARD_FRAMES : undefined);
       if (dur === undefined) { errors.push(`${id}: a silent ${spec.type} scene needs \`duration:\` (frames)`); continue; }
       timing.set(id, { lead: 0, tail: 0, frames: dur, words: [], vo: null, audioNone: true });
       continue;
@@ -224,7 +232,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
     if (t) return n + t.frames;
     const al = alignById.get(s.id);
     if (al) return n + DEFAULT_LEAD + Math.ceil(al.duration * fps) + DEFAULT_TAIL;
-    return n + (s.audioNone ? INTRO_FRAMES : DEFAULT_LEAD + Math.round((s.words / WORDS_PER_SECOND) * fps) + DEFAULT_TAIL);
+    return n + (s.audioNone ? introFrames(channel.branding.intro) : DEFAULT_LEAD + Math.round((s.words / WORDS_PER_SECOND) * fps) + DEFAULT_TAIL);
   }, 0);
   const runtimeText = `${Math.floor(Math.round(estFrames / fps) / 60)}:${String(Math.round(estFrames / fps) % 60).padStart(2, '0')}`;
 
@@ -282,7 +290,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
           series: spec.props.series ?? ep.series ?? '',
           episode: spec.props.episode ?? `Episode ${ep.id.match(/^ep(\d+)/)?.[1] ?? ''}`.trim(),
           title: spec.props.title ?? ep.title,
-          subtitle: spec.props.subtitle, topics: spec.props.topics, runtime: spec.props.runtime ?? runtimeText,
+          subtitle: spec.props.subtitle, topics: spec.props.topics, runtime: spec.props.runtime ?? runtimeText, brand: channel.branding.intro,
         };
       } else if (spec.type === 'chapter') {
         if (chNo == null) fail('a chapter scene needs a chapter');
@@ -291,7 +299,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
         const cprops = resolveCustomProps(spec, (a, l) => R(a, l), fail);
         if (spec.custom === 'Outro' && !cprops.series) cprops.series = ep.series ?? '';
         // channel branding comes from episode.yaml `channel` (docs/CHANNEL.md), never from the component
-        if (spec.custom === 'Outro' && ep.channel) cprops.channel = ep.channel;
+        if (spec.custom === 'Outro') cprops.channel = channel;
         out.custom = { component: spec.custom, props: cprops };
         if (!CUSTOM_COMPONENTS[spec.custom]) pending.push(`component ${spec.custom} (kit/custom registry)`);
       } else {
@@ -336,6 +344,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
 
   const scenes: ScenesJson = {
     episode: { id: ep.id, title: ep.title, series: ep.series ?? '', fps, width: size.width, height: size.height },
+    channel,
     slice, totalFrames: at,
     bgm: { src: ep.bgm?.track ?? 'audio/bgm/g-eazy-nba-type.mp3', durationFrames: Math.round((ep.bgm?.loop_end !== undefined ? Math.min(ep.bgm.loop_end, ep.bgm.durationS ?? ep.bgm.loop_end) : (ep.bgm?.durationS ?? 0)) * fps), loopStartFrames: Math.round((ep.bgm?.loop_start ?? 0) * fps) },
     voSpans: mergeVoSpans(spans), scenes: built,

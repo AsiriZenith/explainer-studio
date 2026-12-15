@@ -163,7 +163,9 @@ export function render(a) {
   const sceneHash = (s) => {
     const i = all.indexOf(s);
     const wipesIntoNext = s.transitionOut?.type === 'mask-wipe' && all[i + 1];
-    return sha(JSON.stringify([strip(s), wipesIntoNext ? frameZero(all[i + 1]) : null, ver.kit, ver.studio, settingsKey]));
+    // TASK-016: the optional burned-in bug depends on the scene's absolute start and the other scenes' types; when it is off nothing changes
+    const bug = data.channel?.branding?.bug?.enabled ? [data.channel.branding.bug, s.start, all.map((x) => [x.type, x.start, x.frames, x.chapter?.intro, x.chapter?.demoteAt, x.custom?.component])] : null;
+    return sha(JSON.stringify([strip(s), wipesIntoNext ? frameZero(all[i + 1]) : null, ver.kit, ver.studio, settingsKey, bug]));
   };
   const chunkFile = (s) => path.join(chunkDir, `${s.id}.mp4`);
   const stale = subset.filter((s) => a.force || !fs.existsSync(chunkFile(s)) || cache[s.id]?.hash !== sceneHash(s));

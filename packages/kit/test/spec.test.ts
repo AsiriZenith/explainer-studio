@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { findPhrase, normTokens, parseAnchor, resolveAnchor, type AnchorCtx, type SceneWord } from '../src/spec/anchors';
-import { buildEpisode, INTRO_FRAMES, type BuildInput } from '../src/spec/build';
+import { buildEpisode, INTRO_FRAMES, INTRO_STING_FRAMES, type BuildInput } from '../src/spec/build';
 import { SceneSpecSchema, specJsonSchema } from '../src/spec/schema';
 import { GLOW_ORB_INTRO_DURATION } from '../src/intro/GlowOrbIntro';
 import { MASK_WIPE_FRAMES } from '../src/transitions/MaskWipe';
@@ -139,7 +139,7 @@ describe('buildEpisode', () => {
       specs: { S01: { id: 'S01', type: 'intro', props: { subtitle: 'sub', topics: ['a'] } } }, alignment: null, options: { draft: true },
     });
     expect(r.errors).toEqual([]);
-    expect(r.scenes!.scenes[0].frames).toBe(INTRO_FRAMES);
+    expect(r.scenes!.scenes[0].frames).toBe(INTRO_STING_FRAMES); // TASK-016: no `channel` → branding defaults (sting)
     expect(r.scenes!.scenes[0].intro!.title).toBe('Test');
     expect(r.scenes!.scenes[0].intro!.episode).toBe('Episode 99');
   });

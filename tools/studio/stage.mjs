@@ -19,6 +19,8 @@ export function stage(episode) {
 
   const kitPublic = path.join(REPO, 'packages', 'kit', 'public');
   for (const d of ['fonts', 'audio']) fs.cpSync(path.join(kitPublic, d), path.join(pub, d), { recursive: true });
+  // logo layers (TASK-016); the 1254 px source stays in git only
+  fs.cpSync(path.join(kitPublic, 'brand'), path.join(pub, 'brand'), { recursive: true, filter: (s) => !/[\\/]source([\\/]|$)/.test(s) });
 
   // BGM beds at 1/8 level (kit BED_PREGAIN, see audio/ducking.ts: Remotion's 1/97 volume steps)
   const bgmDir = path.join(pub, 'audio', 'bgm');

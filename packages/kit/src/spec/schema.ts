@@ -77,6 +77,31 @@ const commonShape = {
   label: z.string().min(1).optional(),
 };
 
+// ── channel branding (TASK-016) ───────────────────────────────────────────────────────────────────────────
+/** episode.yaml `channel:` — name/handle/tagline for the outro + upload package, `branding` for intro card, outro logo and the optional burned-in bug.
+ *  Every key has a default, so an episode without `branding` (or without `channel`) still builds. */
+export const BrandingSchema = z.strictObject({
+  /** sting = logo reveal is the card's own entrance (option B) · card = static brand card (option A) · classic = no logo (pre-TASK-016) */
+  intro: z.enum(['sting', 'card', 'classic']).default('sting'),
+  outro_logo: z.boolean().default(true),
+  /** burned-in corner mark — FALLBACK to YouTube's own video watermark; off by default */
+  bug: z.strictObject({
+    enabled: z.boolean().default(false),
+    corner: z.enum(['top-right', 'top-left', 'bottom-left', 'bottom-right']).default('top-right'),
+    size_px: z.number().int().min(24).max(240).default(72),
+    opacity: z.number().min(0).max(1).default(0.35),
+    hide_during: z.array(z.enum(['intro', 'outro', 'chapter_title'])).default(['intro', 'outro', 'chapter_title']),
+  }).prefault({}),
+});
+export const ChannelSchema = z.strictObject({
+  name: z.string().min(1).default('UncodeDev'),
+  handle: z.string().min(1).default('@uncodedev'),
+  tagline: z.string().default('The systems behind the code.'),
+  branding: BrandingSchema.prefault({}),
+});
+export type Channel = z.infer<typeof ChannelSchema>;
+export type Branding = Channel['branding'];
+
 // ── intro ─────────────────────────────────────────────────────────────────────────────────────────────────
 export const IntroSpecSchema = z.strictObject({
   ...commonShape,

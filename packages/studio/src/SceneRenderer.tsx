@@ -4,7 +4,7 @@
 import React from 'react';
 import { Audio, Freeze, getInputProps, Sequence, Series, staticFile, useCurrentFrame } from 'remotion';
 import {
-  BgmBed, CHAPTER_CONTENT_DELAY, ChapterTitle, CUSTOM_COMPONENTS, EASE, GlowOrbIntro, GraphCamera, GrowIn, MarkerKeyText, MaskWipe,
+  BgmBed, BrandBug, bugHiddenIntervals, CHAPTER_CONTENT_DELAY, ChapterTitle, CUSTOM_COMPONENTS, EASE, GlowOrbIntro, GraphCamera, GrowIn, MarkerKeyText, MaskWipe,
   DnsPhase, NetworkGraph, ParkFrame, PillDeal, SentenceCaptions, SeriesStage, SfxLayer, TitleStamp, TraceCallout, loadSeriesFonts, nodeMap, nodeRectAt, parkStartFor, ramp, simulate,
   type BuiltScene, type ScenesJson,
 } from './kit';
@@ -102,10 +102,17 @@ const Picture: React.FC<{ scene: BuiltScene; next?: BuiltScene; frozen?: boolean
   return <SeriesStage hue={s.hue}><div style={{ opacity: fade, position: 'absolute', inset: 0 }}>{body}{captions}</div>{vo}{sfx}</SeriesStage>;
 };
 
+/** TASK-016: optional burned-in corner mark (channel.branding.bug) — off by default; positioned by absolute episode frame so chunks agree */
+const Bug: React.FC<{ data: ScenesJson; offset: number }> = ({ data, offset }) => {
+  const bug = data.channel?.branding?.bug;
+  const hidden = React.useMemo(() => (bug?.enabled ? bugHiddenIntervals(data.scenes, bug.hide_during) : []), [data, bug]);
+  return bug?.enabled ? <BrandBug bug={bug} hidden={hidden} offset={offset} /> : null;
+};
+
 export const SceneView: React.FC<{ data: ScenesJson; id: string; stem?: Stem }> = ({ data, id, stem = 'all' }) => {
   const i = data.scenes.findIndex((s) => s.id === id);
   if (i < 0) throw new Error(`scenes.json has no scene ${id}`);
-  return <Picture scene={data.scenes[i]} next={data.scenes[i + 1]} stem={stem} />;
+  return <><Picture scene={data.scenes[i]} next={data.scenes[i + 1]} stem={stem} /><Bug data={data} offset={data.scenes[i].start} /></>;
 };
 
 /** The whole built episode (or slice): scenes in sequence + the BGM bed (ducked under the merged narration spans). */
@@ -118,6 +125,7 @@ export const EpisodeView: React.FC<{ data: ScenesJson } & EpisodeViewProps> = ({
         </Series.Sequence>
       ))}
     </Series>
+    <Bug data={data} offset={0} />
     {(stem === 'all' || stem === 'bgm') && <BgmBed src={data.bgm.src} total={data.totalFrames} spans={data.voSpans} durationFrames={data.bgm.durationFrames} loopStartFrames={data.bgm.loopStartFrames ?? 0} />}
   </>
 );

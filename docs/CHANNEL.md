@@ -70,5 +70,24 @@ A good name for this channel should:
 ## 10. Decision
 **UncodeDev — @uncodedev** (chosen by the user 2026-12-09; display name changed from "Uncode" because an unrelated
 channel named "Uncode" (@uncdxx, gaming, terminal-style `>_uncode<` logo) exists — display names are not unique on YouTube). Meaning: *un-code* — unpack the systems underneath the code.
-Shown on the outro card only (intro keeps the series line "System Design · Interview Prep").
+Shown on the intro card (logo + wordmark, TASK-016) and the outro card.
 Channel icon/logo (later task): must **not** use a terminal-prompt `>_` motif, to stay distinct from that channel.
+
+## 11. Branding (TASK-016)
+
+Logo: `packages/kit/public/brand/source/UncodeDev.png` (the AI-generated raster original, never edited). Everything else is derived by
+`python packages/kit/scripts/brand-extract.py` (re-runnable): `mark.png` (U + `</>` + ring), `mark-noring.png` (small sizes), `wordmark.png`,
+`lockup.png`, and the animation layers `ring.png` / `u.png` / `code.png`. Brand tokens: `BRAND.violet #563bfe` (the "Dev" blue), `BRAND.white`
+— not a chapter hue; only used in brand moments.
+
+Per-episode switches live in `episode.yaml` → `channel.branding` (all optional, defaults in `spec/schema.ts`):
+
+| key | values | default |
+|---|---|---|
+| `intro` | `sting` (logo reveal is the card's entrance, +20 f) · `card` (static brand card) · `classic` (no logo) | `sting` |
+| `outro_logo` | mark + wordmark + handle + tagline on the outro card | `true` |
+| `bug.enabled` | burned-in corner mark — fallback to YouTube's own video watermark | `false` |
+| `bug.corner / size_px / opacity / hide_during` | `top-right` · 72 · 0.35 · `[intro, outro, chapter_title]` | |
+
+Channel art (profile, banner, watermark): `python tools/studio/channel_art.py <episode>` → `<episodes dir>/_channel/`. Thumbnails carry the
+mark top-left (`brand: false` in `thumbnails.json` to omit). Raster limits: the mark is ≈ 825 px; use ≤ 1.25× upscale. Anything bigger needs a vector (SVG) logo.

@@ -38,9 +38,14 @@ import React from 'react';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import { EASE, FONT, Grain, Vignette, ramp } from '../fixtures/Polish';
 import { TextReveal, alpha, type } from '../fixtures/Look';
-import { COLORS } from '../theme/tokens';
+import { BRAND, COLORS } from '../theme/tokens';
+import { BrandMark, Wordmark } from '../brand/BrandMark';
+import { mixHex } from '../brand/color';
 
-export const GLOW_ORB_INTRO_DURATION = 170; // ~5.7s：亮起 → 漂移 → 115–145f 收敛 → 末 25f 真静止
+export const GLOW_ORB_INTRO_DURATION = 170;
+/** brand sting: the logo reveal is the card's entrance → 10 frames (0.33 s) longer (TASK-016) */
+export const GLOW_ORB_STING_DURATION = 180;
+const STING_SHIFT = 40; // frames the card's text waits for the logo reveal // ~5.7s：亮起 → 漂移 → 115–145f 收敛 → 末 25f 真静止
 
 // 自定义 look「abyss」：深海青黑 + 潮青 / 深海蓝 / 珊瑚
 const C = COLORS; // same abyss palette as the trial (tokens were taken from it)
@@ -102,7 +107,12 @@ export type GlowOrbIntroProps = {
   /** outro: the call-to-action pills, each landing on its own frame */
   actions?: OutroAction[];
   /** outro: channel name + handle under the title */
-  channel?: { name: string; handle: string };
+  channel?: { name: string; handle: string; tagline?: string; branding?: { outro_logo?: boolean } };
+  /**
+   * TASK-016 logo on the card. 'sting' = the ring draws, the U fades in, the </> pops, the mark settles left and the wordmark + title follow (option B);
+   * 'card' = static brand card, same entrance as before (option A); 'classic' (default) = the pre-brand card, kept for comparison.
+   */
+  brand?: 'sting' | 'card' | 'classic';
 };
 
 /**
@@ -129,39 +139,55 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
   const f = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const outro = !!p.outro;
+  const brandIntro = !outro && (p.brand === 'sting' || p.brand === 'card');
+  const sting = brandIntro && p.brand === 'sting';
+  const logoOutro = outro && !!p.channel?.branding?.outro_logo;
+  const D = sting ? STING_SHIFT : 0;                 // text waits for the reveal
   const cardW = outro ? OUTRO_CARD.w : CARD_W;
+  const cardH = brandIntro ? 680 : logoOutro ? 670 : CARD_H;
   const cx = outro ? OUTRO_CARD.x + OUTRO_CARD.w / 2 : CX;
+  const cy = outro && logoOutro ? 535 : CY;
   // outro: converge late (the card is still for the last 25f before the fade), and fade to black over the last 15f
-  const t = tide(f, outro ? Math.max(T0, durationInFrames - 15 - 25 - TS - 30) : T0);
+  const t = tide(f, outro ? Math.max(T0, durationInFrames - 15 - 25 - TS - 30) : T0 + (sting ? 10 : 0));
   const fadeOut = outro ? 1 - ramp(f, durationInFrames - 15, 15, EASE.linear) : 1;
 
   const orbIn = 0.35 + 0.65 * ramp(f, 0, 24, EASE.out);
   const cardIn = ramp(f, 8, 26, EASE.snappy);
-  const cam = 1 + 0.03 * ramp(f, 0, 145, EASE.smooth);
+  const cam = 1 + 0.03 * ramp(f, 0, 145 + (sting ? 10 : 0), EASE.smooth);
 
   const pos = ORBS.map((o) => orbPos(o, t));
+  // sting: the blue and coral orbs drift towards the brand violet while the ring draws (the card's glow follows)
+  const shift = sting ? ramp(f, 8, 50, EASE.smooth) : 0;
+  const orbC = ORBS.map((o, i) => (i === 0 ? o.c : mixHex(o.c, BRAND.violet, shift)));
 
   let glowK = 0, lead = 0;
   ORBS.forEach((o, i) => {
-    const d = Math.hypot(pos[i].x - cx, pos[i].y - CY);
+    const d = Math.hypot(pos[i].x - cx, pos[i].y - cy);
     const pr = Math.min(1, Math.max(0, (760 - d) / 520));
     const g = pr * (o.peak / 0.55);
     if (g > glowK) { glowK = g; lead = i; }
   });
-  const leadC = ORBS[lead].c;
+  const leadC = orbC[lead];
   const lp = pos[lead];
-  const ang = (Math.atan2(lp.x - cx, -(lp.y - CY)) * 180) / Math.PI;
+  const ang = (Math.atan2(lp.x - cx, -(lp.y - cy)) * 180) / Math.PI;
   const gAng = (ang + 180).toFixed(1);
 
   const tSize = titleSize(p.title);
+  // logo mark position: sting = starts big in the card's centre, settles top-left (f50–76); card = fixed top-left
+  const slot = { x: 56, y: 44, s: 210 };
+  const mv = sting ? ramp(f, 40, 24, EASE.smooth) : 1;
+  const markS = sting ? 330 + (slot.s - 330) * mv : slot.s;
+  const markX = sting ? (cardW / 2 - 165) + (slot.x - (cardW / 2 - 165)) * mv : slot.x;
+  const markY = sting ? (cardH / 2 - 190) + (slot.y - (cardH / 2 - 190)) * mv : slot.y;
+  const wordK = sting ? ramp(f, 58, 16, EASE.out) : ramp(f, 14, 14, EASE.out);
 
   return (
     <AbsoluteFill style={{ background: `linear-gradient(180deg, ${C.bg[0]} 0%, ${C.bg[1]} 55%, ${C.bg[2]} 100%)`, overflow: 'hidden', opacity: fadeOut }}>
-      <AbsoluteFill style={{ transform: `scale(${cam})`, transformOrigin: `${cx}px ${CY}px` }}>
+      <AbsoluteFill style={{ transform: `scale(${cam})`, transformOrigin: `${cx}px ${cy}px` }}>
         {ORBS.map((o, i) => (
           <div key={i} style={{
             position: 'absolute', left: pos[i].x - o.size / 2, top: pos[i].y - o.size / 2, width: o.size, height: o.size, borderRadius: '50%',
-            background: `radial-gradient(circle closest-side, ${alpha(o.c, o.peak)} 0%, ${alpha(o.c, o.peak * 0.62)} 22%, ${alpha(o.c, o.peak * 0.3)} 48%, ${alpha(o.c, o.peak * 0.1)} 72%, ${alpha(o.c, 0)} 100%)`,
+            background: `radial-gradient(circle closest-side, ${alpha(orbC[i], o.peak)} 0%, ${alpha(orbC[i], o.peak * 0.62)} 22%, ${alpha(orbC[i], o.peak * 0.3)} 48%, ${alpha(orbC[i], o.peak * 0.1)} 72%, ${alpha(orbC[i], 0)} 100%)`,
             opacity: orbIn, mixBlendMode: 'screen',
           }} />
         ))}
@@ -173,7 +199,7 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
 
         {/* glass card — ancestors must not carry filter / opacity<1 */}
         <div style={{
-          position: 'absolute', left: cx - cardW / 2, top: CY - CARD_H / 2, width: cardW, height: CARD_H, borderRadius: 44,
+          position: 'absolute', left: cx - cardW / 2, top: cy - cardH / 2, width: cardW, height: cardH, borderRadius: 44,
           transform: `translateY(${(1 - cardIn) * 48}px) scale(${0.96 + 0.04 * cardIn})`,
           boxShadow: `0 0 ${(90 * glowK).toFixed(1)}px ${(8 * glowK).toFixed(1)}px ${alpha(leadC, 0.32 * glowK)}, 0 50px 120px -30px rgba(0,0,0,0.85)`,
         }}>
@@ -187,9 +213,9 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
 
             {/* top bar: series + episode pill */}
             <div style={{ position: 'absolute', left: 64, right: 64, top: 56, display: 'flex', alignItems: 'center', gap: 18, opacity: ramp(f, 14, 14, EASE.out) }}>
-              <div style={{ ...type(32, 600, { caps: true }), letterSpacing: '0.1em', color: C.ink2 }}>{p.series}</div>
+              {!brandIntro && <div style={{ ...type(32, 600, { caps: true }), letterSpacing: '0.1em', color: C.ink2 }}>{p.series}</div>}
               {!outro && <div style={{
-                marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 22px', borderRadius: 40,
+                marginLeft: 'auto', opacity: ramp(f, 14 + D + (sting ? 14 : 0), 14, EASE.out), display: 'flex', alignItems: 'center', gap: 12, padding: '10px 22px', borderRadius: 40,
                 background: 'rgba(255,255,255,0.07)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.1)', ...type(32, 550), color: C.ink2,
               }}>
                 <div style={{ width: 12, height: 12, borderRadius: 6, background: C.teal, boxShadow: `0 0 12px ${C.teal}` }} />
@@ -198,18 +224,38 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
             </div>
 
             {/* title + subtitle */}
-            <div style={outro ? { position: 'absolute', left: 0, right: 0, top: 140, display: 'flex', justifyContent: 'center', whiteSpace: 'nowrap' } : { position: 'absolute', left: 60, top: 150 }}>
-              <TextReveal text={p.title} by="char" variant="blur" start={18} each={20} gap={2.2} style={{ ...type(tSize, 650), letterSpacing: '-0.045em', color: C.ink }} />
+            {brandIntro && <>
+              {/* logo: the mark sits top-left (the sting starts it big in the card's centre and settles it there); wordmark + series line beside it */}
+              <div style={{ position: 'absolute', left: markX, top: markY }}>
+                <BrandMark size={markS} ringAt={sting ? 12 : undefined} uAt={sting ? 20 : undefined} codeAt={sting ? 32 : undefined}
+                  style={sting ? undefined : { opacity: ramp(f, 14, 14, EASE.out) }} />
+              </div>
+              <div style={{ position: 'absolute', left: 296, top: 92, clipPath: `inset(-20px ${((1 - wordK) * 100).toFixed(2)}% -20px 0)`, transform: `translateX(${((1 - wordK) * -14).toFixed(2)}px)`, opacity: Math.min(1, wordK * 2) }}>
+                <Wordmark width={440} style={{ filter: 'drop-shadow(0 0 12px rgba(2,9,11,0.7)) drop-shadow(0 2px 3px rgba(2,9,11,0.6))' }} />
+              </div>
+              <div style={{ position: 'absolute', left: 300, top: 178, ...type(32, 600, { caps: true }), letterSpacing: '0.1em', color: C.ink2, whiteSpace: 'nowrap', opacity: ramp(f, 14 + D + (sting ? 6 : 0), 14, EASE.out) }}>{p.series}</div>
+            </>}
+            <div style={outro ? { position: 'absolute', left: 0, right: 0, top: logoOutro ? 128 : 140, display: 'flex', justifyContent: 'center', whiteSpace: 'nowrap' } : { position: 'absolute', left: 60, top: brandIntro ? 268 : 150 }}>
+              <TextReveal text={p.title} by="char" variant="blur" start={18 + D} each={20} gap={2.2} style={{ ...type(tSize, 650), letterSpacing: '-0.045em', color: C.ink }} />
             </div>
-            {!outro && <div style={{ position: 'absolute', left: 66, top: 334 }}>
-              <TextReveal text={p.subtitle} by="word" variant="blur" start={32} each={16} gap={2.5} style={{ ...type(36, 450), color: C.ink2 }} />
+            {!outro && <div style={{ position: 'absolute', left: 66, top: brandIntro ? 420 : 334 }}>
+              <TextReveal text={p.subtitle} by="word" variant="blur" start={32 + D} each={16} gap={2.5} style={{ ...type(36, 450), color: C.ink2 }} />
             </div>}
 
-            {outro && p.channel && <div style={{ position: 'absolute', left: 0, right: 0, top: 306, display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: 28, whiteSpace: 'nowrap', opacity: ramp(f, 30, 16, EASE.out) }}>
+            {outro && p.channel && !logoOutro && <div style={{ position: 'absolute', left: 0, right: 0, top: 306, display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: 28, whiteSpace: 'nowrap', opacity: ramp(f, 30, 16, EASE.out) }}>
               <div style={{ ...type(64, 650), letterSpacing: '-0.02em', color: C.ink }}>{p.channel.name}</div>
               <div style={{ fontFamily: FONT.mono, fontSize: 48, fontWeight: 500, color: C.teal }}>{p.channel.handle}</div>
             </div>}
-            {outro && <div style={{ position: 'absolute', left: 0, right: 0, bottom: 70, display: 'flex', justifyContent: 'center', gap: 32 }}>
+            {/* TASK-016 outro lockup: mark + wordmark + handle (+ tagline). Inside the card, so it stays left of the end-screen zone (x ≥ 1200). */}
+            {logoOutro && p.channel && <div style={{ position: 'absolute', left: 0, right: 0, top: 246, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 28, whiteSpace: 'nowrap' }}>
+              <BrandMark size={150} ringAt={14} uAt={22} codeAt={32} />
+              <div>
+                <div style={{ opacity: ramp(f, 30, 16, EASE.out), transform: `translateX(${((1 - ramp(f, 30, 16, EASE.out)) * -16).toFixed(2)}px)` }}><Wordmark width={400} /></div>
+                <div style={{ fontFamily: FONT.mono, fontSize: 44, fontWeight: 500, color: C.teal, marginTop: 14, opacity: ramp(f, 40, 16, EASE.out) }}>{p.channel.handle}</div>
+              </div>
+            </div>}
+            {logoOutro && p.channel?.tagline && <div style={{ position: 'absolute', left: 0, right: 0, top: 414, textAlign: 'center', ...type(36, 450), color: C.ink2, opacity: ramp(f, 48, 16, EASE.out) }}>{p.channel.tagline}</div>}
+            {outro && <div style={{ position: 'absolute', left: 0, right: 0, bottom: logoOutro ? 56 : 70, display: 'flex', justifyContent: 'center', gap: 32 }}>
               {(p.actions ?? []).map((a) => {
                 const k = ramp(f, a.at, 14, EASE.snappy);
                 // one soft swell after landing (not a slam)
@@ -230,10 +276,10 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
 
             {/* "in this episode" chips (not in the outro) */}
             {!outro && <div style={{ position: 'absolute', left: 66, bottom: 64 }}>
-              <div style={{ ...type(32, 600, { caps: true }), letterSpacing: '0.12em', color: C.ink2, marginBottom: 16, opacity: ramp(f, 36, 14, EASE.out) }}>In this episode</div>
+              <div style={{ ...type(32, 600, { caps: true }), letterSpacing: '0.12em', color: C.ink2, marginBottom: 16, opacity: ramp(f, 36 + D, 14, EASE.out) }}>In this episode</div>
               <div style={{ display: 'flex', gap: 12 }}>
                 {p.topics.slice(0, 4).map((tp, i) => {
-                  const k = ramp(f, 40 + i * 5, 14, EASE.snappy);
+                  const k = ramp(f, 40 + D + i * 5, 14, EASE.snappy);
                   return (
                     <div key={i} style={{
                       padding: '10px 22px', borderRadius: 999, ...type(32, 500), color: C.ink, whiteSpace: 'nowrap',
@@ -245,7 +291,7 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
               </div>
             </div>}
             {/* TASK-004: lifted above the chip row — with ≥32px chips, four topics reach under the bottom-right corner */}
-            {!outro && <div style={{ position: 'absolute', right: 64, bottom: 146, textAlign: 'right', opacity: ramp(f, 40, 16, EASE.out) }}>
+            {!outro && <div style={{ position: 'absolute', right: 64, bottom: 146, textAlign: 'right', opacity: ramp(f, 40 + D, 16, EASE.out) }}>
               <div style={{ fontFamily: FONT.mono, fontSize: 64, fontWeight: 500, color: C.ink, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
                 {p.runtime}
               </div>

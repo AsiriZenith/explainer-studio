@@ -18,6 +18,10 @@ export const COLORS = {
   shadow: '#010506',
 } as const;
 
+/** UncodeDev brand (TASK-016). violet = sampled from "Dev" in the logo; white = the "Uncode" half. NOT a chapter hue: it is
+ *  deeper and more saturated than ch.03 violet (#8f7cf2) and only appears in brand moments (intro, outro, logo). */
+export const BRAND = { violet: '#563bfe', violetHi: '#8d7bff', white: '#f4f6ff' } as const;
+
 export type ColorToken = keyof typeof COLORS;
 
 export const FONTS = FONT; // Inter / JetBrains Mono (see theme/fonts.ts)

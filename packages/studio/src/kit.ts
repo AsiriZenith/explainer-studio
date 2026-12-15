@@ -9,6 +9,7 @@ export { MarkerKeyText, markerDoneAt } from '../../kit/src/emphasis/MarkerKeyTex
 export { SentenceCaptions } from '../../kit/src/captions/SentenceCaptions';
 export { buildCues } from '../../kit/src/captions/cues';
 export { MaskWipe, MASK_WIPE_FRAMES } from '../../kit/src/transitions/MaskWipe';
+export { BrandBug, bugHiddenIntervals, bugOpacity } from '../../kit/src/brand/bug';
 export { GlowOrbIntro, GLOW_ORB_INTRO_DURATION, type GlowOrbIntroProps } from '../../kit/src/intro/GlowOrbIntro';
 export { beatsOf, simInputOf } from '../../kit/src/scenario/scenarios-json';
 export { EASE, ramp } from '../../kit/src/fixtures/Polish';
