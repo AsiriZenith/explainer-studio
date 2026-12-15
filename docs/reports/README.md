@@ -2,11 +2,11 @@
 
 Every report MUST include `## For you to verify` and `## Cleanup` (see template).
 
-Each task writes exactly one `REPORT-XXX.md` here (XXX = task number). Template:
+Each task writes exactly one `REPORT-XXX.md` in `docs/reports/episode-N/` (XXX = task number). Template:
 
 ```markdown
 # REPORT-XXX — <title>
-Task: docs/tasks/TASK-XXX.md · Date: YYYY-MM-DD · Status: done | blocked | partial
+Task: docs/tasks/episode-N/TASK-XXX.md · Date: YYYY-MM-DD · Status: done | blocked | partial
 
 ## Summary
 3–5 bullet outcome.

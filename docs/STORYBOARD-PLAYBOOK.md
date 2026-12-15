@@ -12,7 +12,7 @@ This is what every "storyboard this episode" task follows. The user is the creat
 | Manifest | `<ep>/episode.yaml` | chapters (→ hue + labels), series line, voice note |
 | Alignment | `<ep>/build/alignment.json` + `alignment.md` | word timings. **The only timing source.** Read `alignment.md` for mismatches before designing on a scene. |
 | Intake | `<ep>/build/intake.md` | scene lengths, pace, silences (a 7 s pause is a design decision: think-hold or a bad take?) |
-| Decisions | `docs/reports/REPORT-*-feedback.md` (newest wins), `<ep>/storyboard/decisions.md` | approved looks, levels, rules |
+| Decisions | `docs/reports/**/REPORT-*-feedback.md` (newest wins), `<ep>/storyboard/decisions.md` | approved looks, levels, rules |
 | Craft manual | `vendor/video-shotcraft/references/` (read-only) | shot cards, aesthetic rules, sound design, final review |
 
 Run `studio intake` and `studio align` first. (generated audio: `studio voice` first, and its speech check must pass; see `docs/VOICE.md`). If either reports errors, stop and tell the user (regenerate audio / fix script) — never design on top of a mismatch.
@@ -28,7 +28,7 @@ Run `studio intake` and `studio align` first. (generated audio: `studio voice` f
 
 If a scene needs something the kit lacks, **say so in the proposal** (a "Gaps" list) instead of faking it with a graph. The kit is built just-in-time: a gap becomes a task once the storyboard is approved.
 
-Graph vocabulary (see the annotated example in `docs/reports/REPORT-008.md` §Spec schema and `packages/kit/src/spec/schema.ts`):
+Graph vocabulary (see the annotated example in `docs/reports/episode-1/REPORT-008.md` §Spec schema and `packages/kit/src/spec/schema.ts`):
 nodes (BASE catalogue c1–c3, lb, s1–s3, or your own), `enter` (cascade / materialize / fade), `move`, `scale`; edges (`draw`, `remove`, `stagger`);
 `traffic` (single requests or runs; `service`, or `service_until` an anchor); `state_events` (crash / recover / slow); `health_checks`;
 `camera` (focus + zoom ≤ 1.35 + dim); `badges`; `key_text` (marker stroke under one word); `trace` (ring around a node); `show` (counters, service rings, tags, load bars, health…);

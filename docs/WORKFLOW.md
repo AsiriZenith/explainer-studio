@@ -30,7 +30,7 @@ aesthetic rules, sound design, independent final review) and replace its **proce
 ## Scene types
 
 The validated mapping and the **Explainer Kit v0** (18 style keys) live in
-`docs/reports/REPORT-001.md` (§ Scene-type mapping, § Explainer Kit v0, § Gaps). That report is the
+`docs/reports/episode-1/REPORT-001.md` (§ Scene-type mapping, § Explainer Kit v0, § Gaps). That report is the
 source of truth; the table below is the original hypothesis kept for history. Extra scene types
 added by REPORT-001: CALLOUT, SCALE, REVEAL, CAPTION, AMBIENT.
 

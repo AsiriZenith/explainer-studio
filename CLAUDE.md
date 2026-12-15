@@ -13,8 +13,8 @@ Layout: `packages/kit/` (shared components, tests) · `packages/studio/` (the ON
 `docs/` (process, tasks, reports) · `trials/` · `vendor/video-shotcraft/`.
 
 Before doing anything, read `docs/README.md`, then `docs/WORKFLOW.md`, then
-`docs/reports/REPORT-*-feedback.md` (approved decisions — newest wins), then the TASK file
-you were asked to run (`docs/tasks/TASK-XXX.md`).
+`docs/reports/**/REPORT-*-feedback.md` (approved decisions — newest wins), then the TASK file
+you were asked to run (`docs/tasks/episode-N/TASK-XXX.md`).
 
 Hard rules:
 1. `docs/WORKFLOW.md` overrides `vendor/video-shotcraft/SKILL.md` wherever they conflict. Use SKILL.md and
@@ -30,7 +30,7 @@ Hard rules:
    `packages/kit/` (props-driven, tested) — never code inside an episode folder.
    `D:\my-works\video-lab\technical-story-engine` is a **read-only** reference: read and copy
    from it, never write to it.
-4. Every task ends with a report in `docs/reports/REPORT-XXX.md` (same number as the task)
+4. Every task ends with a report in `docs/reports/episode-N/REPORT-XXX.md` (same number and episode folder as the task)
    using the template in `docs/reports/README.md`. Stop at the task's gate — do not start
    the next task on your own.
 5. When using a shot card: resolve it in `vendor/video-shotcraft/gallery/api/library.json`, read the full card in
