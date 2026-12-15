@@ -35,7 +35,9 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
         const focus = R(c.focus, `FlipCards card ${i + 1} focus`);
         const flip = R(c.flip, `FlipCards card ${i + 1} flip`);
         if (flip <= focus) fail(`FlipCards card ${i + 1}: flips (f${flip}) before it is asked (f${focus})`);
-        return { eyebrow: c.eyebrow, question: c.question, answer: c.answer, focus, flip };
+        const lines = c.lines?.map((l, li) => ({ text: l.text, at: R(l.at, `FlipCards card ${i + 1} answer line ${li + 1}`) }));
+        lines?.forEach((l, li) => { if (li && l.at <= lines[li - 1].at) fail(`FlipCards card ${i + 1}: answer line ${li + 1} (f${l.at}) is not after line ${li} (f${lines[li - 1].at})`); });
+        return { eyebrow: c.eyebrow, question: c.question, answer: c.answer, focus, flip, ...(lines ? { lines } : {}) };
       });
       cards.forEach((c, i) => { if (i && c.focus <= cards[i - 1].flip) fail(`FlipCards card ${i + 1} is asked (f${c.focus}) before card ${i} flips (f${cards[i - 1].flip})`); });
       return { cards, cueText: p.cue_text };

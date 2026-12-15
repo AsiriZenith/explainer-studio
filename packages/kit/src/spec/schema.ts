@@ -165,6 +165,8 @@ export const FlipCardsPropsSchema = z.strictObject({
     eyebrow: z.string().min(1),
     question: z.string().min(1),
     answer: z.string().min(1),
+    /** optional: the answer as lines, each fading in on its sentence (the card shows these instead of `answer`) */
+    lines: z.array(z.strictObject({ text: z.string().min(1), at: AnchorSchema })).min(1).max(5).optional(),
     /** the card brightens (its question is being asked) */
     focus: AnchorSchema,
     /** the card starts to flip (4f anticipation → 16f → spring); the answer is spoken */

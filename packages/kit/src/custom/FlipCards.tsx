@@ -17,7 +17,7 @@ import { COLORS } from '../theme/tokens';
 import type { CustomTimeline } from './timeline';
 
 export type FlipCardsProps = {
-  cards: Array<{ eyebrow: string; question: string; answer: string; focus: number; flip: number }>;
+  cards: Array<{ eyebrow: string; question: string; answer: string; focus: number; flip: number; /** the answer as lines that each appear on their sentence (a visible beat per answer sentence); overrides `answer` on the card */ lines?: Array<{ text: string; at: number }> }>;
   cueText: string;
 };
 export type SceneHold = { at: number; frames: number; cue: 'pause' | 'none' };
@@ -54,6 +54,7 @@ export const timeline: CustomTimeline = (props) => {
     { from: i * 6, to: i * 6 + 16 },
     { from: c.focus, to: c.focus + 14 },
     { from: c.flip, to: c.flip + PRE + FLIP + 26 },
+    ...(c.lines ?? []).map((l) => ({ from: Math.max(l.at, c.flip + PRE + FLIP - 2), to: Math.max(l.at, c.flip + PRE + FLIP - 2) + 14 })),
   ]);
 };
 
@@ -104,7 +105,16 @@ export const FlipCards: React.FC<{ sceneFrames: number; props: Record<string, un
                 boxShadow: `0 30px 60px -24px ${alpha(COLORS.shadow, 0.95)}, 0 0 50px ${alpha(COLORS.teal, 0.2)}`,
               }}>
                 <div style={{ fontFamily: FONT.mono, fontSize: 40, fontWeight: 700, color: COLORS.tealHi }}>A{c.eyebrow.replace(/\D/g, '')}</div>
-                <div style={{ fontFamily: FONT.sans, fontSize: 44, fontWeight: 560, lineHeight: 1.24, letterSpacing: '-0.01em', color: COLORS.ink, marginTop: 28, opacity: ans, transform: `translateY(${((1 - ans) * 14).toFixed(2)}px)` }}>{c.answer}</div>
+                {c.lines?.length ? (
+                  <div style={{ marginTop: 28, display: 'flex', flexDirection: 'column', gap: 20 }}>
+                    {c.lines.map((ln, li) => {
+                      const k = ramp(f, Math.max(ln.at, land - 2), 14, EASE.out);
+                      return <div key={li} style={{ fontFamily: FONT.sans, fontSize: 40, fontWeight: 560, lineHeight: 1.2, letterSpacing: '-0.01em', color: COLORS.ink, opacity: k, transform: `translateY(${((1 - k) * 14).toFixed(2)}px)` }}>{ln.text}</div>;
+                    })}
+                  </div>
+                ) : (
+                  <div style={{ fontFamily: FONT.sans, fontSize: 44, fontWeight: 560, lineHeight: 1.24, letterSpacing: '-0.01em', color: COLORS.ink, marginTop: 28, opacity: ans, transform: `translateY(${((1 - ans) * 14).toFixed(2)}px)` }}>{c.answer}</div>
+                )}
                 <FaceLight angle={180 - angle} />
               </div>
             </div>
