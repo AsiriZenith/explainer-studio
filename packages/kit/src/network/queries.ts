@@ -114,3 +114,24 @@ export const checksResolvedBy = (s: Schedule, serverId: string, f: number): Heal
   s.healthChecks.filter((c) => c.server === serverId && c.resultAt <= f);
 
 export const failedRequests = (s: Schedule): RequestOutcome[] => s.requests.filter((r) => r.failed);
+
+// ── moved keys (TASK-022): which users land on a different server once the ipHash pool changes ─────────────────
+export type PoolMove = { client: string; from: string; to: string; moved: boolean; /** decision frame of the first request after the change */ at: number };
+/** For pool event `eventIndex` (frame order): every client with a request before AND after it; `moved` = the server changed. Computed from the simulation, never typed in. */
+export const poolMoves = (s: Schedule, eventIndex = 0): PoolMove[] => {
+  const ev = s.poolEvents[eventIndex];
+  if (!ev) return [];
+  const out: PoolMove[] = [];
+  for (const client of [...new Set(s.requests.map((r) => r.clientId))]) {
+    const mine = s.requests.filter((r) => r.clientId === client && r.server && !r.failed);
+    const before = mine.filter((r) => r.decision < ev.frame).pop();
+    const after = mine.filter((r) => r.decision >= ev.frame)[0];
+    if (before && after) out.push({ client, from: before.server!, to: after.server!, moved: before.server !== after.server, at: after.decision });
+  }
+  return out.sort((a, b) => a.at - b.at);
+};
+/** "moved N / total" at frame f: a user counts once its first request after the change has landed elsewhere. */
+export const movedKeysAt = (s: Schedule, f: number, eventIndex = 0): { n: number; total: number } => {
+  const m = poolMoves(s, eventIndex);
+  return { n: m.filter((x) => x.moved && x.at <= f).length, total: m.length };
+};

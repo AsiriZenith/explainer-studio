@@ -45,7 +45,15 @@ export type ZonesProps = {
   /** replaces the counter and strip with a short text chip */
   chip?: { at: number; text: string; /** frames it stays (default: to the end) */ len?: number };
   /** dim every area but this server's */
-  focus?: Array<{ server: string; at: number }>;
+  focus?: Array<{ server: string | string[]; at: number }>;
+  /** name the first key dot that lands ("key"), fades after ~2 s */
+  keyLabel?: boolean;
+  /** "0 … 99 meet here" at the seam (the ring top) from this frame, once */
+  seamLabel?: number;
+  /** the share bars fade out here */
+  barsOff?: number;
+  /** the share bars come back (closing beat) */
+  barsBack?: number;
   /** Road: "the end joins the start" arrow (label shown with `label`) */
   wrap?: { at: number; label?: boolean };
   /** a look-here beat: the points glow once (all of them, or one server's), or the share bars flash, or the seam (hash 0) glows */
@@ -54,8 +62,8 @@ export type ZonesProps = {
   zeroOffAt?: number;
 };
 
-export type ZonesPulse = number | { at: number; server?: string; bars?: boolean; seam?: boolean; /** the toy hash label */ label?: boolean };
-export const pulseOf = (p: ZonesPulse): { at: number; server?: string; bars?: boolean; seam?: boolean; label?: boolean } => (typeof p === 'number' ? { at: p } : p);
+export type ZonesPulse = number | { at: number; /** trace the rim arc of this server (from the previous point to its own) */ server?: string; bars?: boolean; seam?: boolean; /** the toy hash label */ label?: boolean; /** frames the trace takes (default 40) */ dur?: number };
+export const pulseOf = (p: ZonesPulse): { at: number; server?: string; bars?: boolean; seam?: boolean; label?: boolean; dur?: number } => (typeof p === 'number' ? { at: p } : p);
 export const PULSE = 26;
 /** scale of the toy hash label: it swells once at each label pulse */
 export const labelPulse = (ps: ZonesPulse[] | undefined, f: number): number => {
@@ -70,7 +78,7 @@ export const POP = 14; // join / vnodes: points pop before the sweep
 export const SWEEP = 44;
 export const HOP = 26; // a moved key's hop + teal flash
 export const LOOKUP_SWEEP = 38;
-export const TICK = 10; // frames between counter ticks
+export const PIP = 4; // frames between pips filling
 export const POINT_IN = 8;
 export const POINT_OUT = 10;
 
@@ -239,20 +247,20 @@ export const pointAlpha = (z: ZonesPoint, frame: number): number => ramp(frame, 
 export const keyShown = (m: ZonesModel, key: string, frame: number) => frame >= m.shownFrom[key];
 export const keyOwned = (m: ZonesModel, key: string, frame: number) => frame >= m.ownedFrom[key];
 
-/** moved counter at a frame: ticks one key per TICK frames from counter.at, up to the event's moved count */
-export const counterAt = (m: ZonesModel, frame: number): { n: number; total: number } | null => {
+/** moved counter at a frame: from counter.at (the word that says the number) the FINAL count is shown at once; only the pips fill one by one */
+export const counterAt = (m: ZonesModel, frame: number): { n: number; total: number; pips: number } | null => {
   const c = m.props.counter;
   if (!c || frame < c.at) return null;
   const idx = m.props.events.findIndex((e) => e.id === c.event);
   const moved = idx >= 0 ? m.sim.states[idx + 1].moved.length : 0;
-  return { n: Math.min(moved, Math.floor((frame - c.at) / TICK) + 1), total: m.props.keys.length };
+  return { n: moved, total: m.props.keys.length, pips: Math.min(moved, Math.floor((frame - c.at) / PIP) + 1) };
 };
-export const modNAt = (m: ZonesModel, frame: number): { n: number; total: number } | null => {
+export const modNAt = (m: ZonesModel, frame: number): { n: number; total: number; pips: number } | null => {
   const c = m.props.modN;
   if (!c || frame < c.at) return null;
   const idx = m.props.events.findIndex((e) => e.id === c.event);
   const moved = idx >= 0 ? m.sim.states[idx + 1].modN.moved.length : 0;
-  return { n: Math.min(moved, Math.floor((frame - c.at) / TICK) + 1), total: m.props.keys.length };
+  return { n: moved, total: m.props.keys.length, pips: Math.min(moved, Math.floor((frame - c.at) / PIP) + 1) };
 };
 
 /** lookup arrow: from the key's hash clockwise to its owner's point (in the state shown), distance in hash units */
@@ -294,12 +302,46 @@ export const zonesWindows = (p: ZonesProps): ActivityWindow[] => {
   add(p.areasAt, 24); add(p.restAt, 24); add(p.pctAt, 24); add(p.barsAt, 24);
   for (const l of p.lookups) { add(l.showAt, 14); w.push({ from: l.at, to: l.at + LOOKUP_SWEEP + 16 }); }
   for (const e of p.events) { add(e.at, FLASH + 8); w.push({ from: e.sweepAt ?? e.at + (e.kind === 'crash' ? FLASH : POP), to: (e.sweepAt ?? e.at + (e.kind === 'crash' ? FLASH : POP)) + SWEEP + HOP }); }
-  if (p.counter) { const n = 6; w.push({ from: p.counter.at, to: p.counter.at + n * TICK }); }
-  if (p.modN) w.push({ from: p.modN.at, to: p.modN.at + 8 * TICK + 10 });
+  if (p.counter) w.push({ from: p.counter.at, to: p.counter.at + 8 * PIP + 12 });
+  if (p.modN) w.push({ from: p.modN.at, to: p.modN.at + 8 * PIP + 12 });
+  add(p.seamLabel, 30); add(p.barsOff, 16);
   add(p.chip?.at, 24); add(p.wrap?.at, 30);
   for (const f of p.focus ?? []) add(f.at, 20);
-  for (const f of p.pulses ?? []) add(pulseOf(f).at, PULSE);
+  for (const f of p.pulses ?? []) { const q = pulseOf(f); add(q.at, q.server ? (q.dur ?? 40) + 20 : PULSE); }
   for (const f of p.counter?.pulses ?? []) add(f, 20);
   for (const e of p.events) { add(e.arcAt, 24); add(e.splitAt, 24); }
   return w;
+};
+
+/** Where each server's NAME sits (hash position of its middle), stable across events: the middle of its longest run in the first state it appears in; after an event
+ *  it only moves when that spot is no longer inside the server's longest run (so a crash does not make the neighbour's name jump, a join moves only the split slice's name). */
+export const labelMids = (m: ZonesModel, stateIdx: number): Record<string, number> => {
+  const mids: Record<string, number> = {};
+  for (let k = 0; k <= Math.min(stateIdx, m.cells.length - 1); k++) {
+    const runs = new Map<string, { a: number; b: number }>();
+    const cells = m.cells[k];
+    let j = 0;
+    while (j < NCELL) {
+      let e = j;
+      while (e + 1 < NCELL && cells[e + 1] === cells[j]) e++;
+      const cur = { a: j / SUB, b: (e + 1) / SUB };
+      const prev = runs.get(cells[j]);
+      if (cells[j] && (!prev || cur.b - cur.a > prev.b - prev.a)) runs.set(cells[j], cur);
+      j = e + 1;
+    }
+    // a run that wraps the seam joins its first and last piece
+    if (cells[0] && cells[0] === cells[NCELL - 1]) {
+      let a = NCELL - 1; while (a > 0 && cells[a - 1] === cells[0]) a--;
+      let b = 0; while (b + 1 < NCELL && cells[b + 1] === cells[0]) b++;
+      const wrap = { a: a / SUB - RING_SIZE, b: (b + 1) / SUB };
+      const prev = runs.get(cells[0]);
+      if (!prev || wrap.b - wrap.a > prev.b - prev.a) runs.set(cells[0], wrap);
+    }
+    for (const [id, r] of runs) {
+      const old = mids[id];
+      const inside = old !== undefined && ((old >= r.a && old <= r.b) || (old - RING_SIZE >= r.a && old - RING_SIZE <= r.b) || (old + RING_SIZE >= r.a && old + RING_SIZE <= r.b));
+      if (!inside) mids[id] = (r.a + r.b) / 2;
+    }
+  }
+  return mids;
 };

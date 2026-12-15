@@ -90,7 +90,7 @@ export type ZonesFrame = {
   m: ZonesModel; f: number; hue: string; v: ZonesView;
   keys: Array<{ key: string; hash: number; pop: number; idx: number | null; flash: number | null; dead: boolean }>;
   bars: BarRow[]; barsK: number;
-  counter: { n: number; total: number } | null; modN: { n: number; total: number } | null; chipK: number;
+  counter: { n: number; total: number; pips: number } | null; modN: { n: number; total: number; pips: number } | null; chipK: number;
   /** dim factor per server (focus beats) */
   dim: (server: string) => number;
   /** 1 to 1.2 to 1 scale pulse of a server's name when a focus beat lands on it */
@@ -118,16 +118,17 @@ export const useZonesFrame = (props: Record<string, unknown>): ZonesFrame => {
     const fo = (P.focus ?? []).filter((x) => f >= x.at);
     if (!fo.length) return 1;
     const cur = fo[fo.length - 1];
-    return cur.server === '*' || cur.server === server ? 1 : 1 - 0.7 * ramp(f, cur.at, 12, EASE.out);
+    const list = Array.isArray(cur.server) ? cur.server : [cur.server];
+    return list.includes('*') || list.includes(server) ? 1 : 1 - 0.7 * ramp(f, cur.at, 12, EASE.out);
   };
   const emph = (server: string): number => {
-    const fo = (P.focus ?? []).filter((x) => f >= x.at && x.server === server);
+    const fo = (P.focus ?? []).filter((x) => f >= x.at && (Array.isArray(x.server) ? x.server : [x.server]).includes(server));
     if (!fo.length) return 1;
     const u = (f - fo[fo.length - 1].at) / 22;
     return u >= 0 && u < 1 ? 1 + 0.2 * Math.sin(Math.PI * u) : 1;
   };
   const arcFlash = Math.max(0, ...P.events.map((e) => (e.arcAt !== undefined && f >= e.arcAt && f < e.arcAt + 24 ? Math.sin((Math.PI * (f - e.arcAt)) / 24) : 0)));
-  return { m, f, hue, v, keys, bars, barsK: barsOn ? ramp(f, P.barsAt as number, 14, EASE.out) : 0, counter: counterAt(m, f), modN: modNAt(m, f), chipK, dim, emph, arcFlash };
+  return { m, f, hue, v, keys, bars, barsK: barsOn ? ramp(f, P.barsAt as number, 14, EASE.out) * (P.barsOff !== undefined ? 1 - ramp(f, P.barsOff, 14, EASE.swift) * (1 - (P.barsBack !== undefined ? ramp(f, P.barsBack, 14, EASE.out) : 0)) : 1) : 0, counter: counterAt(m, f), modN: modNAt(m, f), chipK, dim, emph, arcFlash };
 };
 
 const cpulse = (z: ZonesFrame): number => {
@@ -141,11 +142,11 @@ export const CounterBlock: React.FC<{ z: ZonesFrame; x: number; y: number; row?:
   const P = z.m.props;
   const k = (1 - z.chipK) * (z.counter ? ramp(z.f, P.counter!.at, 12, EASE.out) : 0);
   const k2 = (1 - z.chipK) * (z.modN ? ramp(z.f, P.modN!.at, 12, EASE.out) : 0);
-  const x2 = row ? x + 760 : x, y2 = row ? y : y + 150;
+  const x2 = row ? x + 760 : x, y2 = row ? y : y + 190;
   return (
     <g>
-      {z.counter && <g opacity={k} transform={`translate(${x} ${y}) scale(${cpulse(z)}) translate(${-x} ${-y})`}><SvgText x={x} y={y} size={68} anchor="start" mono fill={COLORS.tealHi} weight={700}>{`moved ${z.counter.n} / ${z.counter.total}`}</SvgText><Pips x={x} y={y + 52} n={z.counter.n} total={z.counter.total} color={COLORS.teal} /></g>}
-      {z.modN && <g opacity={k2}><SvgText x={x2} y={y2} size={56} anchor="start" mono fill={COLORS.blueSoft} weight={700}>{`mod N: ${z.modN.n} / ${z.modN.total}`}</SvgText><Pips x={x2} y={y2 + 48} n={z.modN.n} total={z.modN.total} color={COLORS.blueSoft} /></g>}
+      {z.counter && <g opacity={k} transform={`translate(${x} ${y}) scale(${cpulse(z)}) translate(${-x} ${-y})`}><SvgText x={x} y={y - 52} size={34} anchor="start" weight={600} fill={COLORS.ink2}>consistent ring</SvgText><SvgText x={x} y={y} size={68} anchor="start" mono fill={COLORS.tealHi} weight={700}>{`moved ${z.counter.n} / ${z.counter.total}`}</SvgText><Pips x={x} y={y + 52} n={z.counter.pips} total={z.counter.total} color={COLORS.teal} /></g>}
+      {z.modN && <g opacity={k2}><SvgText x={x2} y={y2 - 46} size={34} anchor="start" weight={600} fill={COLORS.ink2}>mod N (old way)</SvgText><SvgText x={x2} y={y2} size={60} anchor="start" mono fill={COLORS.blueSoft} weight={700}>{`moved ${z.modN.n} / ${z.modN.total}`}</SvgText><Pips x={x2} y={y2 + 48} n={z.modN.pips} total={z.modN.total} color={COLORS.blueSoft} /></g>}
       {P.chip && z.chipK > 0 && <g opacity={z.chipK}><SvgText x={chip.x} y={chip.y} size={80} anchor={chip.anchor} mono fill={COLORS.tealHi} weight={700}>{P.chip.text}</SvgText></g>}
     </g>
   );

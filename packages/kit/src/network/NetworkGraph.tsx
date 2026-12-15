@@ -20,7 +20,7 @@ import {
   type Curve, type GraphEdge, type GraphNode, type Rect, type Side,
 } from './graph';
 import { NodeIcon } from './icons';
-import { cartEvents, cartsAt, handledAt, healthAt, inServiceAt, landingsOn, lastAliveChange, lastHealthChange, poolMemberAt, queuedAt, rejectedBy, rrPointerAt, vipHolderAt } from './queries';
+import { cartEvents, cartsAt, handledAt, healthAt, inServiceAt, landingsOn, lastAliveChange, lastHealthChange, movedKeysAt, poolMemberAt, queuedAt, rejectedBy, rrPointerAt, vipHolderAt } from './queries';
 import { BEAT_FRAMES } from './simulate';
 import { layoutTags } from './labelLayout';
 import type { Hop, RequestOutcome, Schedule } from './types';
@@ -47,6 +47,8 @@ export type GraphShow = {
   hashChip?: boolean;
   /** ipHash: the chip stays hidden for decisions before this frame (the voice has not introduced hashing yet) */
   hashChipFrom?: number;
+  /** ipHash pool change: a "moved N / total" counter from the simulation, shown from `at` for pool event `event` (default 0) */
+  movedCounter?: { at: number; event?: number };
   /** ipHash: cart markers on servers, ✗ when a user lands without their cart */
   sessions?: boolean;
   /** failover: the virtual-IP chip on the LB that holds it */
@@ -709,6 +711,19 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     }
   }
 
+  // ipHash pool change: "moved N / total" from the simulation (the picture and the number can never disagree) -----------
+  let movedEl: React.ReactNode = null;
+  if (sched && show.movedCounter && sched.lbId && f >= show.movedCounter.at) {
+    const mc = movedKeysAt(sched, f, show.movedCounter.event ?? 0);
+    const lb = map.get(sched.lbId)!;
+    const rect = nodeRectAt(lb, f);
+    if (mc.total > 0) movedEl = (
+      <div style={{ position: 'absolute', left: rect.cx, top: rect.y - 96, transform: 'translateX(-50%)', opacity: ramp(f, show.movedCounter.at, 10, EASE.out), whiteSpace: 'nowrap', fontFamily: FONT.mono, fontSize: 56, fontWeight: 700, color: COLORS.tealHi }}>
+        moved {mc.n} / {mc.total}
+      </div>
+    );
+  }
+
   // failover: virtual-IP chip + heartbeat link between the two load balancers --------------------------
   let vipEl: React.ReactNode = null;
   const hbEls: React.ReactNode[] = [];
@@ -828,6 +843,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       {pathLabel}
       {hbText}
       {hashEl}
+      {movedEl}
       {vipEl}
       {rrEl}
       {tagLayout.map((t) => <Tag key={t.key} x={t.x} y={t.y} text={t.text} op={tagOps.get(t.key) ?? 1} />)}

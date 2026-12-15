@@ -8,6 +8,10 @@ import {
 import { EP02_KEYS8, EP02_V_S09_EVENTS, ep02ServersV } from '../src/dev/ringScenarios';
 import { anchor, sceneProps } from '../src/dev/ep02Preview';
 import { simulateRing } from '../src/ring';
+import { buildEpisode } from '../src/spec/build';
+import { SceneSpecSchema } from '../src/spec/schema';
+import { labelMids } from '../src/custom/zonesModel';
+import { CUSTOM_COMPONENTS } from '../src/custom/registry';
 import { emptyStageWarnings } from '../src/spec/lint';
 import type { BuiltScene } from '../src/spec/build';
 
@@ -74,11 +78,11 @@ describe('Zones model', () => {
     }
     expect(keyFlashAt(m, 'a34', 170)).toBeNull(); // a key that stays does nothing
   });
-  it('counter ticks one key per TICK frames up to 3; mod N up to 6', () => {
+  it('counter shows the final number at once when the voice says it; only the pips fill after', () => {
     expect(counterAt(m, 219)).toBeNull();
-    expect(counterAt(m, 220)).toEqual({ n: 1, total: 8 });
-    expect(counterAt(m, 600)).toEqual({ n: 3, total: 8 });
-    expect(modNAt(m, 600)).toEqual({ n: 6, total: 8 });
+    expect(counterAt(m, 220)).toEqual({ n: 3, total: 8, pips: 1 });
+    expect(counterAt(m, 600)).toEqual({ n: 3, total: 8, pips: 3 });
+    expect(modNAt(m, 600)).toEqual({ n: 6, total: 8, pips: 6 });
   });
   it('join: the new points pop, the new slice sweeps in from its own point backwards; 2 keys move', () => {
     const j = buildZones(S07);
@@ -154,5 +158,71 @@ describe.runIf(!!process.env.EP02_PREVIEW_DIR)('empty-stage lint on the EP02 pre
     }
     fs.writeFileSync(path.join(process.env.EP02_PREVIEW_DIR as string, 'lint.txt'), out.join('\n') + '\n');
     expect(true).toBe(true);
+  });
+});
+
+// ── TASK-022: HashZones as a spec scene ──────────────────────────────────────────────────────────────────
+const TZ = 'Now a server crashes. Its point disappears. Three of eight keys moved. Everyone else stayed put. With mod N, six of the same eight would have moved.';
+const alZ = { scenes: [{ id: 'S06', duration: 16, words: TZ.split(' ').map((w, i) => ({ w, start: 0.4 + i * 0.5, end: 0.4 + i * 0.5 + 0.4 })) }] };
+const zspec = (over: any = {}, expectOver: any = {}) => ({
+  id: 'S06', type: 'custom', custom: 'HashZones', chapter: 1, lead: 15, tail: 30,
+  props: {
+    servers: [1, 2, 3, 4].map((i) => ({ id: `s${i}`, label: `Server ${i}`, hash_name: `Server: ${i}`, hash_sep: '.', active: i < 4 })),
+    keys: EP02_KEYS8, areas: { at: 'scene_start' }, rest_at: 'scene_start', key_label: true,
+    events: [{ id: 'crash', at: 'a server crashes', kind: 'crash', server: 's3' }],
+    counter: { at: 'Three of eight', event: 'crash' }, mod_n: { at: 'six of the same', event: 'crash' }, ...over,
+  },
+  expect: { keys_moved: [{ event: 'crash', min: 3, max: 3 }], mod_n_moved: [{ event: 'crash', min: 6 }], owner_of: [{ key: 'a34', server: 's1', window: ['Three of eight', 'scene_end'] }], arc_share: [{ server: 's1', min: 40, max: 50, window: ['scene_start', 'a server crashes @-1'] }], ...expectOver },
+});
+const mkz = (spec: any) => buildEpisode({
+  episode: { id: 'ep99-test', title: 'Test', series: 'S', chapters: [{ no: '01', title: 'One' }] },
+  script: [{ id: 'S06', title: 'T', chapter: 1, audioNone: false, words: TZ.split(' ').length }], specs: { S06: spec }, alignment: alZ, options: { draft: true },
+});
+describe('HashZones spec (TASK-022)', () => {
+  it('is a registered component with a strict schema', () => {
+    expect(CUSTOM_COMPONENTS.HashZones).toBeTypeOf('function');
+    expect(SceneSpecSchema.safeParse(zspec()).success).toBe(true);
+    expect(SceneSpecSchema.safeParse(zspec({ nope: 1 })).success).toBe(false);
+  });
+  it('resolves anchors to frames, injects the hue, and the story checks pass for the true story', () => {
+    const r = mkz(zspec());
+    expect(r.errors).toEqual([]);
+    const s = r.scenes!.scenes[0];
+    const p = s.custom!.props as unknown as ZonesProps & { hue: string };
+    expect(s.custom!.component).toBe('HashZones');
+    expect(p.hue).toBe(s.hue);
+    expect(p.counter!.at).toBeGreaterThan(p.events[0].at);
+    expect(p.keyLabel).toBe(true);
+    expect(r.pending ?? []).toEqual([]);
+  });
+  it('story checks fail the build for a wrong story (keys moved, mod N, owner, share)', () => {
+    expect(mkz(zspec({}, { keys_moved: [{ event: 'crash', max: 2 }] })).errors.join()).toMatch(/3 key\(s\) move on "crash".*at most 2/);
+    expect(mkz(zspec({}, { mod_n_moved: [{ event: 'crash', max: 3 }] })).errors.join()).toMatch(/mod N would move 6/);
+    expect(mkz(zspec({}, { owner_of: [{ key: 'a34', server: 's2' }] })).errors.join()).toMatch(/a34 is owned by s1/);
+    expect(mkz(zspec({}, { arc_share: [{ server: 's1', min: 60 }] })).errors.join()).toMatch(/s1 owns 48%/);
+  });
+  it('catches an unknown server, a missing key and a counter for a missing event', () => {
+    expect(mkz(zspec({ events: [{ id: 'crash', at: 'a server crashes', kind: 'crash', server: 's9' }] })).errors.join()).toMatch(/unknown server "s9"/);
+    expect(mkz(zspec({ lookups: [{ key: 'zz', at: 'Now a server' }] })).errors.join()).toMatch(/no key "zz"/);
+    expect(mkz(zspec({ counter: { at: 'Three of eight', event: 'nope' } })).errors.join()).toMatch(/no event "nope"/);
+  });
+});
+describe('HashZones review fixes (TASK-022)', () => {
+  it('server names stay in place after a crash (no jump) and only a join moves the split slice name', () => {
+    const mc = buildZones(S06);
+    const before = labelMids(mc, 0), after = labelMids(mc, 1);
+    expect(after.s1).toBe(before.s1);
+    expect(after.s2).toBe(before.s2);
+    const mj = buildZones(S07);
+    const b = labelMids(mj, 0), a = labelMids(mj, 1);
+    expect(a.s1).toBe(b.s1);
+    expect(a.s2).toBe(b.s2);
+    expect(a.s4).toBeDefined();
+  });
+  it('trace pulses and seam / key labels extend the registered timeline windows', () => {
+    const p: ZonesProps = { ...S06, seamLabel: 40, pulses: [{ at: 200, server: 's1', dur: 40 }] };
+    const w = CUSTOM_TIMELINES.HashZones(p as unknown as Record<string, unknown>, 30);
+    expect(w).toContainEqual({ from: 40, to: 70 });
+    expect(w.some((x) => x.from === 200 && x.to >= 240)).toBe(true);
   });
 });

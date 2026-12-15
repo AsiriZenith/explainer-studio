@@ -2,6 +2,7 @@
 import { normTokens } from './anchors';
 import { checkRing, type ResolvedWindow } from '../ring';
 import { MIN_EVENT_GAP, buildRingModel, type HashRingProps } from '../custom/hashRingModel';
+import { buildZones, type ZonesProps } from '../custom/zonesModel';
 import type { Anchor, CustomSpec } from './schema';
 
 type R = (a: Anchor, label: string) => number;
@@ -45,6 +46,44 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
       actions.forEach((a, i) => { if (i && a.at <= actions[i - 1].at) fail(`Outro: pill "${a.label}" lands at f${a.at}, not after "${actions[i - 1].label}" (f${actions[i - 1].at})`); });
       return { ...(p.series ? { series: p.series } : {}), title: p.title, actions };
     }
+    case 'HashZones': {
+      const p = spec.props;
+      const servers = p.servers.map((s) => ({ id: s.id, label: s.label ?? s.id, ...(s.hash_name ? { hashName: s.hash_name } : {}), ...(s.hash_sep ? { hashSep: s.hash_sep } : {}), vnodes: s.vnodes, weight: s.weight, active: s.active, at: s.at ? R(s.at, `HashZones server ${s.id} lands`) : 0 }));
+      const ids = new Set(servers.map((s) => s.id));
+      if (ids.size !== servers.length) fail('HashZones: duplicate server id');
+      const keys = Array.isArray(p.keys) ? p.keys : Array.from({ length: p.keys.count }, (_, i) => `${(p.keys as { prefix: string }).prefix}${i + 1}`);
+      const opt = (a: Anchor | undefined, l: string) => (a ? R(a, l) : undefined);
+      const events = p.events.map((e) => {
+        const sweepAt = opt(e.sweep_at, `HashZones event ${e.id} sweep`), pointAt = opt(e.point_at, `HashZones event ${e.id} points`), arcAt = opt(e.arc_at, `HashZones event ${e.id} arc`);
+        return { id: e.id, at: R(e.at, `HashZones event ${e.id}`), kind: e.kind, server: e.server, ...(e.vnodes !== undefined ? { vnodes: e.vnodes } : {}), ...(e.weight !== undefined ? { weight: e.weight } : {}), ...(sweepAt !== undefined ? { sweepAt } : {}), ...(pointAt !== undefined ? { pointAt } : {}), ...(arcAt !== undefined ? { arcAt } : {}) };
+      });
+      events.forEach((e, i) => {
+        for (const sid of Array.isArray(e.server) ? e.server : [e.server]) if (!ids.has(sid)) fail(`HashZones event ${e.id}: unknown server "${sid}"`);
+        if (i && e.at < events[i - 1].at + MIN_EVENT_GAP) fail(`HashZones: event ${e.id} (f${e.at}) must come at least ${MIN_EVENT_GAP} frames after ${events[i - 1].id} (f${events[i - 1].at})`);
+      });
+      if (new Set(events.map((e) => e.id)).size !== events.length) fail('HashZones: duplicate event id');
+      const evIds = new Set(events.map((e) => e.id));
+      for (const c of [p.counter, p.mod_n]) if (c && !evIds.has(c.event)) fail(`HashZones: no event "${c.event}" for the counter`);
+      const lookups = p.lookups.map((l) => { if (!keys.includes(l.key)) fail(`HashZones lookup: no key "${l.key}"`); const showAt = opt(l.show_at, `HashZones lookup ${l.key} shows`); return { key: l.key, at: R(l.at, `HashZones lookup ${l.key}`), ...(showAt !== undefined ? { showAt } : {}) }; });
+      const out: ZonesProps = {
+        servers, keys, events, lookups, names: p.names,
+        ...(p.curl ? { curl: { lineAt: R(p.curl.line_at, 'HashZones number line'), at: R(p.curl.at, 'HashZones curl'), ...(p.curl.dur ? { dur: p.curl.dur } : {}) } } : {}),
+        ...(p.areas ? { areasAt: R(p.areas.at, 'HashZones areas') } : {}),
+        ...(p.rest_at ? { restAt: R(p.rest_at, 'HashZones rest of the keys') } : {}),
+        ...(p.pct_at ? { pctAt: R(p.pct_at, 'HashZones percent') } : {}),
+        ...(p.bars ? { barsAt: R(p.bars.at, 'HashZones bars'), ...(p.bars.off ? { barsOff: R(p.bars.off, 'HashZones bars off') } : {}), ...(p.bars.back ? { barsBack: R(p.bars.back, 'HashZones bars back') } : {}) } : {}),
+        ...(p.counter ? { counter: { at: R(p.counter.at, 'HashZones counter'), event: p.counter.event, pulses: p.counter.pulses.map((a) => R(a, 'HashZones counter pulse')) } } : {}),
+        ...(p.mod_n ? { modN: { at: R(p.mod_n.at, 'HashZones mod N'), event: p.mod_n.event } } : {}),
+        ...(p.chip ? { chip: { at: R(p.chip.at, 'HashZones chip'), text: p.chip.text, ...(p.chip.len ? { len: p.chip.len } : {}) } } : {}),
+        ...(p.focus.length ? { focus: p.focus.map((x) => ({ server: x.server, at: R(x.at, 'HashZones focus') })) } : {}),
+        ...(p.key_label ? { keyLabel: true } : {}),
+        ...(p.seam_label ? { seamLabel: R(p.seam_label, 'HashZones seam label') } : {}),
+        ...(p.zero_off ? { zeroOffAt: R(p.zero_off, 'HashZones zero off') } : {}),
+        ...(p.pulses.length ? { pulses: p.pulses.map((q, i) => (typeof q === 'object' && 'at' in q && !('phrase' in q) ? { at: R(q.at, `HashZones pulse ${i + 1}`), ...(q.server ? { server: q.server } : {}), ...(q.bars ? { bars: true } : {}), ...(q.seam ? { seam: true } : {}), ...(q.label ? { label: true } : {}), ...(q.dur ? { dur: q.dur } : {}) } : R(q as Anchor, `HashZones pulse ${i + 1}`))) } : {}),
+      };
+      for (const l of lookups) if (l.showAt !== undefined && l.showAt > l.at) fail(`HashZones lookup ${l.key}: the key shows (f${l.showAt}) after its arrow (f${l.at})`);
+      return out as unknown as Record<string, unknown>;
+    }
     case 'HashRing': {
       const p = spec.props;
       const servers = p.servers.map((s) => ({ id: s.id, label: s.label ?? s.id, ...(s.hash_name ? { hashName: s.hash_name } : {}), vnodes: s.vnodes, weight: s.weight, active: s.active, at: s.at ? R(s.at, `HashRing server ${s.id} lands`) : 0 }));
@@ -78,11 +117,13 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
   }
 };
 
+/** HashZones has the same simulation; the checks only need `sim` and the event frames (state i starts at event i's frame). */
+const buildZonesForChecks = (p: ZonesProps) => { const z = buildZones(p); return { sim: z.sim, eventFrames: p.events.map((e) => e.at) }; };
+
 /** TASK-020: HashRing `expect:` - simulate the ring and fail the build when the story is wrong (ring/checks.ts). */
 export const ringStoryChecks = (spec: CustomSpec, cprops: Record<string, unknown>, sceneFrames: number, R: R, fail: Fail): void => {
-  if (spec.custom !== 'HashRing' || !spec.expect) return;
-  const props = cprops as unknown as HashRingProps;
-  const m = buildRingModel(props);
+  if ((spec.custom !== 'HashRing' && spec.custom !== 'HashZones') || !spec.expect) return;
+  const m = spec.custom === 'HashZones' ? buildZonesForChecks(cprops as unknown as ZonesProps) : buildRingModel(cprops as unknown as HashRingProps);
   const win = (w?: [Anchor, Anchor]): ResolvedWindow | undefined => (w ? [R(w[0], 'HashRing expect window from'), R(w[1], 'HashRing expect window to')] : undefined);
   const ex = spec.expect;
   const msgs = checkRing(m.sim, m.eventFrames, sceneFrames, ex as never, { owner_of: (ex.owner_of ?? []).map((c) => win(c.window)), arc_share: (ex.arc_share ?? []).map((c) => win(c.window)) });

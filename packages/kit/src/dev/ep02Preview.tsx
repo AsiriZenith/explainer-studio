@@ -39,12 +39,13 @@ export const sceneProps = (id: string, words: TimedWord[], variant: 'A' | 'B'): 
         curl: { lineAt: F('Take the whole range'), at: F('Bend that line'), dur: 60, ...(variant === 'B' ? { unrollAt: noEdge + 6, unrollDur: 40 } : {}) },
         zeroOffAt: F('Server one lands') - 6,
         ...(variant === 'B' ? { wrap: { at: noEdge + 50, label: true } } : {}),
-        pulses: [{ at: F('from zero'), seam: true }, { at: F('next to zero', 2), seam: true }, { at: F("hash each server's name"), label: true }, F('They are places on a ring'), F('only where they sit')],
+        seamLabel: F('so there is no edge'),
+        pulses: [{ at: F("hash each server's name"), label: true }, F('They are places on a ring'), F('only where they sit')],
       };
     }
     case 'S05':
       return {
-        ...base, hue: CHAPTER_HUES['02'], servers: servers([0, 0, 0]), areasAt: F('So each server owns'), restAt: F('Every key that lands'),
+        ...base, hue: CHAPTER_HUES['02'], servers: servers([0, 0, 0]), areasAt: F('So each server owns'), restAt: F('Every key that lands'), keyLabel: true,
         lookups: [{ key: 'a40', showAt: F('and it lands on the ring'), at: F('walk clockwise') }, { key: 'a35', at: F('and walk again') }, { key: 'a40', at: F('Ask for the same key') }],
         pulses: [{ at: F('Hash it'), label: true }, { at: F('from the previous server'), server: 's3' }, { at: F('up to itself'), server: 's1' }, F('the same answer')],
         ...(variant === 'B' ? { wrap: { at: 0 } } : {}),
@@ -53,14 +54,14 @@ export const sceneProps = (id: string, words: TimedWord[], variant: 'A' | 'B'): 
       return {
         ...base, hue: CHAPTER_HUES['03'], servers: servers([0, 0, 0]), areasAt: 0, restAt: 0,
         events: [{ id: 'crash', kind: 'crash', server: 's3', at: F('A server crashes'), pointAt: F('Its point disappears'), arcAt: F('Its arc does not vanish'), sweepAt: F('takes it over') }],
-        counter: { at: F('Only those keys move'), event: 'crash', pulses: [F('three of eight'), F('Everyone else stayed put')] }, modN: { at: F('With mod N'), event: 'crash' },
+        counter: { at: F('three of eight keys moved'), event: 'crash', pulses: [F('Everyone else stayed put')] }, modN: { at: F('six of the same eight'), event: 'crash' },
         ...(variant === 'B' ? { wrap: { at: 0 } } : {}),
       };
     case 'S07':
       return {
         ...base, hue: CHAPTER_HUES['03'], servers: servers([0, 0, 0], false), areasAt: 0, restAt: 0,
         events: [{ id: 'join', kind: 'join', server: 's4', at: F('hashes to a point'), splitAt: F('splits it in two'), sweepAt: F('takes the slice') }],
-        counter: { at: F('Here, two of eight'), event: 'join' }, modN: { at: F('With mod N'), event: 'join' }, chip: { at: F('one key in N'), text: '≈ 1 / N' },
+        counter: { at: F('Here, two of eight'), event: 'join' }, modN: { at: F('five of the same eight'), event: 'join' }, chip: { at: F('one key in N'), text: '≈ 1 / N' },
         ...(variant === 'B' ? { wrap: { at: 0 } } : {}),
       };
     case 'S08':
@@ -76,10 +77,10 @@ export const sceneProps = (id: string, words: TimedWord[], variant: 'A' | 'B'): 
         events: [
           { id: 'vnodes', kind: 'setVnodes', server: ['s1', 's2', 's3'], vnodes: 4, at: F('give each server many points'), sweepAt: F('Now the ring is full') },
           { id: 'weight', kind: 'setVnodes', server: 's3', vnodes: 4, weight: 2, at: F('Give a bigger server'), sweepAt: F('twice the points') },
-          { id: 'crash', kind: 'crash', server: 's3', at: F('when a server fails'), sweepAt: F('pass to different neighbors') },
+          { id: 'crash', kind: 'crash', server: 's3', at: F('when a server fails'), sweepAt: F('pass to more than one neighbor') },
         ],
         chip: { at: F('These are called virtual nodes'), text: 'virtual nodes', len: 100 },
-        pulses: [{ at: F('It just appears many times'), server: 's1' }, { at: F('Each server is hashed many times'), server: 's2' }, { at: F('with a counter'), server: 's3' }, { at: F('The arcs average out'), bars: true }, F('dealing out many small slices'), { at: F('weighted round robin'), server: 's3' }],
+        barsOff: F('when a server fails'), focus: [{ server: '*', at: F('more than one neighbor', 3) }], pulses: [{ at: F('The arcs average out'), bars: true }, F('dealing out many small slices'), { at: F('more even'), bars: true }],
         ...(variant === 'B' ? { wrap: { at: 0 } } : {}),
       };
     default: throw new Error(`no preview beats for ${id}`);

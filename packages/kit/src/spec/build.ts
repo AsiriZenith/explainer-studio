@@ -8,6 +8,7 @@ import { chapterDemoteAt } from '../chapter/timing';
 import type { Badge, GraphShow } from '../network/NetworkGraph';
 import type { GraphEdge, GraphNode } from '../network/graph';
 import { simulate } from '../network/simulate';
+import { poolMoves } from '../network/queries';
 import type { SimInput, SimNode, SimRequest, StateEvent } from '../network/types';
 import { BASE_LAYOUT, CHAPTER_HUES, SERIES_HUE } from '../theme/tokens';
 import { MASK_WIPE_FRAMES, MASK_WIPE_HOLD_AFTER } from '../transitions/timing';
@@ -303,7 +304,8 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
         if (spec.custom === 'Outro' && !cprops.series) cprops.series = ep.series ?? '';
         // channel branding comes from episode.yaml `channel` (docs/CHANNEL.md), never from the component
         if (spec.custom === 'Outro') cprops.channel = channel;
-        if (spec.custom === 'HashRing') { cprops.hue = hue; ringStoryChecks(spec, cprops, tm.frames, (a, l) => R(a, l), fail); }
+        if (spec.custom === 'HashZones') cprops.hue = hue;
+        if (spec.custom === 'HashRing' || spec.custom === 'HashZones') { cprops.hue = hue; ringStoryChecks(spec, cprops, tm.frames, (a, l) => R(a, l), fail); }
         out.custom = { component: spec.custom, props: cprops };
         if (!CUSTOM_COMPONENTS[spec.custom]) pending.push(`component ${spec.custom} (kit/custom registry)`);
       } else {
@@ -509,6 +511,7 @@ const buildGraph = (
     ...(s.service_rings !== undefined ? { serviceRings: s.service_rings } : {}), ...(s.request_tags !== undefined ? { requestTags: s.request_tags } : {}),
     ...(s.rr_pointer !== undefined ? { rrPointer: s.rr_pointer } : {}), orbs: s.orbs,
     ...(s.queue ? { queue: true } : {}), ...(s.client_ips ? { clientIps: true } : {}), ...(s.hash_chip ? { hashChip: true } : {}), ...(s.hash_chip_from !== undefined ? { hashChipFrom: RS(s.hash_chip_from, 'show.hash_chip_from') } : {}), ...(s.sessions ? { sessions: true } : {}),
+    ...(s.moved_counter ? { movedCounter: { at: RS(s.moved_counter.at, 'show.moved_counter'), ...(s.moved_counter.event !== undefined ? { event: s.moved_counter.event } : {}) } } : {}),
     ...(failoverRes?.vipChip ? { vipChip: true } : {}),
     ...(s.counter_highlight ? { counterHighlight: { at: RS(s.counter_highlight.at, 'show.counter_highlight'), ...(s.counter_highlight.dur ? { dur: s.counter_highlight.dur } : {}) } } : {}),
   };
@@ -581,6 +584,13 @@ const buildGraph = (
         if (claim === undefined) fail('STORY CHECK failed: vip_claim expects a failover');
         else if (claim < a || claim > b) fail(`STORY CHECK failed: the standby claims the virtual IP at f${claim}, expected within f${a}–f${b}`);
       }
+      ex.keys_moved?.forEach((c, i) => {
+        const mv = poolMoves(schedule!, c.event ?? 0);
+        if (!mv.length) { fail(`STORY CHECK: expect.keys_moved[${i}]: no user has requests both before and after pool event ${c.event ?? 0}`); return; }
+        const n = mv.filter((x) => x.moved).length;
+        const bad = c.min !== undefined && n < c.min ? `at least ${c.min}` : c.max !== undefined && n > c.max ? `at most ${c.max}` : '';
+        if (bad) fail(`STORY CHECK failed: ${n} of ${mv.length} user(s) move on pool event ${c.event ?? 0} (${mv.filter((x) => x.moved).map((x) => x.client).join(', ') || 'none'}), expected ${bad}`);
+      });
       if (ex.no_failures && schedule.requests.some((r) => r.failed)) fail(`STORY CHECK failed: requests failed: ${schedule.requests.filter((r) => r.failed).map((r) => r.id).join(', ')}`);
     }
   }

@@ -236,14 +236,58 @@ export const HashRingPropsSchema = z.strictObject({
   mod_n: z.strictObject({ at: AnchorSchema, event: RingId }).optional(),
 });
 
+// ── HashZones (TASK-022): the EP02 pie view of the same ring simulation ──────────────────────────────────
+const ZonePulse = z.union([AnchorSchema, z.strictObject({
+  at: AnchorSchema,
+  /** trace this server's rim arc, from the previous point up to its own */
+  server: RingId.optional(), bars: z.boolean().optional(), seam: z.boolean().optional(), label: z.boolean().optional(), dur: z.number().int().min(10).max(120).optional(),
+})]);
+/** HashZones: toy hash 0-99 ring as a pie; slices = owned stretches. Keys are unnamed dots on the rim (8 is the design number). Same `expect:` checks as HashRing. */
+export const HashZonesPropsSchema = z.strictObject({
+  servers: z.array(z.strictObject({
+    id: RingId, label: z.string().min(1).optional(), hash_name: z.string().min(1).optional(),
+    /** separator between the name and the point number ("Server: 1.2"); default "#" */
+    hash_sep: z.string().min(1).max(3).optional(),
+    vnodes: z.number().int().min(1).max(12).default(1), weight: z.number().min(0.5).max(4).default(1),
+    active: z.boolean().default(true), at: AnchorSchema.optional(),
+  })).min(1).max(6),
+  keys: z.union([z.array(z.string().min(1)).max(24), z.strictObject({ prefix: z.string().min(1), count: z.number().int().min(1).max(24) })]).default([]),
+  events: z.array(z.strictObject({
+    id: RingId, at: AnchorSchema, kind: z.enum(['crash', 'leave', 'join', 'setVnodes']),
+    server: z.union([RingId, z.array(RingId).min(1)]),
+    vnodes: z.number().int().min(1).max(12).optional(), weight: z.number().min(0.5).max(4).optional(),
+    sweep_at: AnchorSchema.optional(), point_at: AnchorSchema.optional(), arc_at: AnchorSchema.optional(),
+  })).default([]),
+  curl: z.strictObject({ line_at: AnchorSchema, at: AnchorSchema, dur: z.number().int().min(20).max(120).optional() }).optional(),
+  areas: z.strictObject({ at: AnchorSchema }).optional(),
+  /** keys that are in no lookup land here, already in their owner's pattern */
+  rest_at: AnchorSchema.optional(),
+  lookups: z.array(z.strictObject({ key: z.string(), at: AnchorSchema, show_at: AnchorSchema.optional() })).default([]),
+  names: z.boolean().default(true),
+  pct_at: AnchorSchema.optional(),
+  bars: z.strictObject({ at: AnchorSchema, off: AnchorSchema.optional(), back: AnchorSchema.optional() }).optional(),
+  /** consistent-ring "moved N / total": the number appears when the voice says it (`at`); only the pips fill after */
+  counter: z.strictObject({ at: AnchorSchema, event: RingId, pulses: z.array(AnchorSchema).default([]) }).optional(),
+  mod_n: z.strictObject({ at: AnchorSchema, event: RingId }).optional(),
+  chip: z.strictObject({ at: AnchorSchema, text: z.string().min(1), len: z.number().int().min(10).optional() }).optional(),
+  focus: z.array(z.strictObject({ server: z.union([RingId, z.literal('*'), z.array(RingId).min(1)]), at: AnchorSchema })).default([]),
+  /** name the first key dot "key" once */
+  key_label: z.boolean().default(false),
+  /** label the seam "0 … 99 meet here" once, from this word */
+  seam_label: AnchorSchema.optional(),
+  pulses: z.array(ZonePulse).default([]),
+  zero_off: AnchorSchema.optional(),
+});
+
 export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('StepList', StepListPropsSchema),
   custom('CompareTable', CompareTablePropsSchema),
   custom('FlipCards', FlipCardsPropsSchema),
   custom('Outro', OutroPropsSchema),
   custom('HashRing', HashRingPropsSchema, { expect: RingExpectSchema.optional() }),
+  custom('HashZones', HashZonesPropsSchema, { expect: RingExpectSchema.optional() }),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });
@@ -326,6 +370,8 @@ export const ExpectSchema = z.strictObject({
   no_request_to: z.array(z.strictObject({ server: NodeId, between: z.tuple([AnchorSchema, AnchorSchema]) })).optional(),
   /** request `request` ends up on `server` */
   request_to: z.array(z.strictObject({ request: z.string(), server: NodeId })).optional(),
+  /** ipHash pool change: how many users land on a different server after pool event `event` (default the first) */
+  keys_moved: z.array(z.strictObject({ event: z.number().int().min(0).optional(), min: z.number().int().min(0).optional(), max: z.number().int().min(0).optional() })).optional(),
   /** no request fails (503 / down / crashed) */
   no_failures: z.boolean().optional(),
   /** how many requests fail in total */
@@ -373,6 +419,8 @@ export const GraphSpecSchema = z.strictObject({
     hash_chip: z.boolean().optional(),
     /** …hidden for requests decided before this anchor */
     hash_chip_from: AnchorSchema.optional(),
+    /** ipHash pool change: "moved N / total" above the LB, counted from the simulation (users whose server changed) from this word; `event` = which pool event (default the first) */
+    moved_counter: z.strictObject({ at: AnchorSchema, event: z.number().int().min(0).optional() }).optional(),
     /** ipHash: a cart marker appears on the server that first serves a user; ✗ when the user lands elsewhere */
     sessions: z.boolean().optional(),
     rr_pointer: z.boolean().optional(),
