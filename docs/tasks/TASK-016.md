@@ -1,6 +1,6 @@
 # TASK-016 — UncodeDev branding pass → EP01 v6 + channel art
 
-Status: todo — run next · Depends on: REPORT-015-feedback.md · Report: `docs/reports/REPORT-016.md`
+Status: done — awaiting review
 
 Read first: `CLAUDE.md`, `docs/README.md`, `docs/WORKFLOW.md`, `docs/CHANNEL.md`,
 `docs/reports/REPORT-015-feedback.md` (newest wins).
