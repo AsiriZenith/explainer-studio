@@ -71,6 +71,7 @@ python tools/studio.py intake ep02-caching          # validate script + audio, c
 python tools/studio.py align  ep02-caching          # forced alignment: every script word gets start/end seconds
 python tools/studio.py build  ep02-caching          # (Claude runs this) storyboard specs + alignment -> build/scenes.json + timeline.md
 python tools/studio.py render ep02-caching          # (TASK-009) per-scene chunks + cache, audio master -14 LUFS, QA -> renders/
+python tools/studio.py render ep02-caching --explain-cache   # (TASK-017) HIT/MISS per scene + the input that changed; add --dry-run to print it and stop
 python tools/studio.py export ep02-caching          # (TASK-009) renders/final/: <id>-vN.mp4 + chapters.txt + thumbnails + manifest.json; renders/final/youtube/captions-vN.en.srt
 ```
 

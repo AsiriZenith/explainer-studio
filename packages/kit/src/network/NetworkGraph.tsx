@@ -22,6 +22,7 @@ import {
 import { NodeIcon } from './icons';
 import { cartEvents, cartsAt, handledAt, healthAt, inServiceAt, landingsOn, lastAliveChange, lastHealthChange, poolMemberAt, queuedAt, rejectedBy, rrPointerAt, vipHolderAt } from './queries';
 import { BEAT_FRAMES } from './simulate';
+import { layoutTags } from './labelLayout';
 import type { Hop, RequestOutcome, Schedule } from './types';
 
 export type GraphShow = {
@@ -94,8 +95,6 @@ const RING_FRAMES = 16;
 const TAIL_SPAN = 0.32; // short flyline tail (fraction of the hop path)
 const N = 60; // samples per hop path
 const MARK_R = 21;
-/** with cart chips (half-height 34px, level with the server's port) a flying tag rides higher so it never covers one */
-const SESSION_TAG_LIFT = 58;
 
 const lastAtOrBefore = (arr: number[], f: number) => {
   let b = -Infinity;
@@ -301,7 +300,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
 
   // request hops (flyline grammar) -------------------------------------------
   const hopEls: React.ReactNode[] = [];
-  const tagEls: React.ReactNode[] = [];
+  const tagOps = new Map<string, number>(); // tag key → opacity; where each tag sits is decided by labelLayout (no collisions)
   const reqById = new Map<string, RequestOutcome>(sched?.requests.map((r) => [r.id, r]) ?? []);
   if (sched) {
     for (const h of sched.hops) {
@@ -331,10 +330,8 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       );
     }
     const comet = pts.slice(Math.max(0, pts.length - 9)).map(pt).join(' ');
-    // request tag rides above the head while in flight
-    if (show.requestTags && r.tag && growing) {
-      tagEls.push(<Tag key={`tag-fly-${r.id}-${h.kind}`} x={head.x} y={head.y - (show.sessions ? SESSION_TAG_LIFT : 34)} text={r.tag} op={dimEdge(h.from, h.to)} anchor="bottom" />);
-    }
+    // request tag rides above the head while in flight (position: labelLayout, below)
+    if (show.requestTags && r.tag && growing) tagOps.set(`fly-${r.id}-${h.kind}`, dimEdge(h.from, h.to));
     return (
       <g key={`h-${h.ref}-${h.kind}`} opacity={dimEdge(h.from, h.to)}>
         <polyline points={pts.map(pt).join(' ')} fill="none" stroke={COLORS.teal} strokeWidth={18} strokeLinecap="round" strokeLinejoin="round" strokeOpacity={0.1 * fade} />
@@ -465,9 +462,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
             fill="none" stroke={doneFlash > 0 ? COLORS.tealHi : COLORS.teal} strokeWidth={4 + 2 * doneFlash} strokeLinecap="round"
             pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - p} opacity={op} />,
         );
-        if (show.requestTags && r.tag) {
-          tagEls.push(<Tag key={`tag-svc-${r.id}`} x={rect.x + 18} y={rect.y - off - 16} text={r.tag} op={op} anchor="bottom-left" />);
-        }
+        if (show.requestTags && r.tag) tagOps.set(`svc-${r.id}`, op);
       });
     }
   }
@@ -802,6 +797,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     );
   });
 
+  const tagLayout = layoutTags({ nodes, schedule: sched, show }, f);
   return (
     <AbsoluteFill>
       {orbLayer}
@@ -834,7 +830,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       {hashEl}
       {vipEl}
       {rrEl}
-      {tagEls}
+      {tagLayout.map((t) => <Tag key={t.key} x={t.x} y={t.y} text={t.text} op={tagOps.get(t.key) ?? 1} />)}
       {badgeEls}
     </AbsoluteFill>
   );
@@ -902,9 +898,10 @@ const NodeCard: React.FC<{
   );
 };
 
-const Tag: React.FC<{ x: number; y: number; text: string; op: number; anchor: 'bottom' | 'bottom-left' }> = ({ x, y, text, op, anchor }) => (
+/** request tag at its top-left corner (x, y), chosen by labelLayout */
+const Tag: React.FC<{ x: number; y: number; text: string; op: number }> = ({ x, y, text, op }) => (
   <div style={{
-    position: 'absolute', left: x, top: y, transform: anchor === 'bottom' ? 'translate(-50%, -100%)' : 'translate(0, -100%)',
+    position: 'absolute', left: x, top: y,
     height: 62, padding: '0 18px', borderRadius: 12, display: 'flex', alignItems: 'center', whiteSpace: 'nowrap',
     background: alpha(COLORS.teal, 0.16), border: `2.5px solid ${COLORS.teal}`, boxSizing: 'border-box', opacity: op,
     fontFamily: FONT.mono, fontSize: 44, fontWeight: 600, color: COLORS.ink,

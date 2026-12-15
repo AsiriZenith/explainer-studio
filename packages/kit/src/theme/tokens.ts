@@ -22,6 +22,10 @@ export const COLORS = {
  *  deeper and more saturated than ch.03 violet (#8f7cf2) and only appears in brand moments (intro, outro, logo). */
 export const BRAND = { violet: '#563bfe', violetHi: '#8d7bff', white: '#f4f6ff' } as const;
 
+/** Background orb palette of the intro / outro (GlowOrbIntro) — TASK-017. Brand/teal family only: teal, deep blue, brand violet.
+ *  No coral / orange: coral = failure/overload only (WORKFLOW), and an orange orb clashed with the brand violet. */
+export const ORB_PALETTE = { primary: COLORS.teal, secondary: '#2a4fd6', tertiary: BRAND.violet } as const;
+
 export type ColorToken = keyof typeof COLORS;
 
 export const FONTS = FONT; // Inter / JetBrains Mono (see theme/fonts.ts)

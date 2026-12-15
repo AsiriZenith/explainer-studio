@@ -38,7 +38,7 @@ import React from 'react';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import { EASE, FONT, Grain, Vignette, ramp } from '../fixtures/Polish';
 import { TextReveal, alpha, type } from '../fixtures/Look';
-import { BRAND, COLORS } from '../theme/tokens';
+import { BRAND, COLORS, ORB_PALETTE } from '../theme/tokens';
 import { BrandMark, Wordmark } from '../brand/BrandMark';
 import { mixHex } from '../brand/color';
 
@@ -47,7 +47,7 @@ export const GLOW_ORB_INTRO_DURATION = 170;
 export const GLOW_ORB_STING_DURATION = 180;
 const STING_SHIFT = 40; // frames the card's text waits for the logo reveal // ~5.7s：亮起 → 漂移 → 115–145f 收敛 → 末 25f 真静止
 
-// 自定义 look「abyss」：深海青黑 + 潮青 / 深海蓝 / 珊瑚
+// 自定义 look「abyss」：深海青黑 + 潮青 / 深海蓝 / 品牌紫 (TASK-017: the coral orb became brand violet; palette = ORB_PALETTE in theme/tokens)
 const C = COLORS; // same abyss palette as the trial (tokens were taken from it)
 
 const W = 1920;
@@ -65,9 +65,9 @@ const TAU = Math.PI * 2;
 
 type Orb = { size: number; peak: number; c: string; bx: number; by: number; p1: number; p2: number; ax: number; ay: number; seed: number };
 const ORBS: Orb[] = [
-  { size: 1200, peak: 0.55, c: C.teal, bx: 560, by: 360, p1: 118, p2: 150, ax: 300, ay: 200, seed: 1 },
-  { size: 1000, peak: 0.5, c: C.blue, bx: 1420, by: 660, p1: 132, p2: 96, ax: 280, ay: 190, seed: 2 },
-  { size: 760, peak: 0.42, c: C.coral, bx: 1240, by: 220, p1: 104, p2: 142, ax: 300, ay: 160, seed: 3 },
+  { size: 1200, peak: 0.55, c: ORB_PALETTE.primary, bx: 560, by: 360, p1: 118, p2: 150, ax: 300, ay: 200, seed: 1 },
+  { size: 1000, peak: 0.5, c: ORB_PALETTE.secondary, bx: 1420, by: 660, p1: 132, p2: 96, ax: 280, ay: 190, seed: 2 },
+  { size: 760, peak: 0.42, c: ORB_PALETTE.tertiary, bx: 1240, by: 220, p1: 104, p2: 142, ax: 300, ay: 160, seed: 3 },
 ];
 
 const orbPos = (o: Orb, t: number) => {
@@ -156,9 +156,9 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
   const cam = 1 + 0.03 * ramp(f, 0, 145 + (sting ? 10 : 0), EASE.smooth);
 
   const pos = ORBS.map((o) => orbPos(o, t));
-  // sting: the blue and coral orbs drift towards the brand violet while the ring draws (the card's glow follows)
+  // sting: the deep-blue orb drifts part-way towards the brand violet while the ring draws (the card's glow follows); the third orb is already violet (TASK-017)
   const shift = sting ? ramp(f, 8, 50, EASE.smooth) : 0;
-  const orbC = ORBS.map((o, i) => (i === 0 ? o.c : mixHex(o.c, BRAND.violet, shift)));
+  const orbC = ORBS.map((o, i) => (i === 1 ? mixHex(o.c, BRAND.violet, shift * 0.5) : o.c));
 
   let glowK = 0, lead = 0;
   ORBS.forEach((o, i) => {
@@ -227,7 +227,8 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
             {brandIntro && <>
               {/* logo: the mark sits top-left (the sting starts it big in the card's centre and settles it there); wordmark + series line beside it */}
               <div style={{ position: 'absolute', left: markX, top: markY }}>
-                <BrandMark size={markS} ringAt={sting ? 12 : undefined} uAt={sting ? 20 : undefined} codeAt={sting ? 32 : undefined}
+                {/* TASK-017: the ring sweep starts WITH the card's entrance (f8) — before, the card was empty for ~0.5 s (ring at f12 and slow to show) */}
+                <BrandMark size={markS} ringAt={sting ? 8 : undefined} uAt={sting ? 18 : undefined} codeAt={sting ? 30 : undefined}
                   style={sting ? undefined : { opacity: ramp(f, 14, 14, EASE.out) }} />
               </div>
               <div style={{ position: 'absolute', left: 296, top: 92, clipPath: `inset(-20px ${((1 - wordK) * 100).toFixed(2)}% -20px 0)`, transform: `translateX(${((1 - wordK) * -14).toFixed(2)}px)`, opacity: Math.min(1, wordK * 2) }}>

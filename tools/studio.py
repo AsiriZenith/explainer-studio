@@ -6,7 +6,7 @@
   python tools/studio.py intake <episode> [--allow-missing-audio]
   python tools/studio.py align  <episode> [--allow-missing-audio] [--model small.en] [--scenes S04,S08]
   python tools/studio.py build  <episode> [--draft] [--scenes S02,S04,S08] [--bgm NAME]   (TASK-008: specs + alignment -> build/scenes.json)
-  python tools/studio.py render <episode> [--scenes S03,S07] [--draft] [--force]            (TASK-009: chunked cached render + audio master + QA)
+  python tools/studio.py render <episode> [--scenes S03,S07] [--draft] [--force] [--explain-cache] [--dry-run]            (TASK-009: chunked cached render + audio master + QA)
   python tools/studio.py export <episode>                                                    (TASK-009: renders/final/ YouTube deliverables)
 
 <episode> is an episode id inside the episodes folder (env EXPLAINER_EPISODES_DIR, default ../explainer-episodes)
@@ -678,7 +678,7 @@ def cmd_build(a):
     chapters = []
     for c in ep.get("chapters") or []:
         chapters.append({"no": c["no"] if "no" in c else c[False], "title": c.get("title", "")})
-    ep_in = {"id": ep.get("id"), "title": ep.get("title"), "series": ep.get("series"), **({"channel": ep["channel"]} if ep.get("channel") else {}), "fps": ep.get("fps", 30),
+    ep_in = {"id": ep.get("id"), "title": ep.get("title"), "series": ep.get("series"), **({"channel": ep["channel"]} if ep.get("channel") else {}), **({"lint": ep["lint"]} if ep.get("lint") else {}), "fps": ep.get("fps", 30),
              "size": ep.get("size") or {"width": 1920, "height": 1080}, "chapters": chapters}
     bgm = dict(ep.get("bgm") or {})
     if getattr(a, "bgm", None):                       # one-off ear-check: --bgm calm-ambient-piano
@@ -730,6 +730,8 @@ def cmd_render(a):
     if a.draft: args.append("--draft")
     if a.force: args.append("--force")
     if a.no_qa: args.append("--no-qa")
+    if a.explain_cache: args.append("--explain-cache")
+    if a.dry_run: args.append("--dry-run")
     _node("render.mjs", args)
 
 
@@ -784,6 +786,8 @@ def main():
     p.add_argument("--draft", action="store_true", help="half resolution, fast preview")
     p.add_argument("--force", action="store_true", help="ignore the cache")
     p.add_argument("--no-qa", action="store_true")
+    p.add_argument("--explain-cache", action="store_true", help="print HIT/MISS per scene and the audio pass, with the input that changed (then render)")
+    p.add_argument("--dry-run", action="store_true", help="with --explain-cache semantics: print the cache verdict and stop, render nothing")
     p.set_defaults(fn=cmd_render)
     p = sub.add_parser("export", help="YouTube deliverables -> renders/final/ (mp4 vN, srt, chapters.txt, thumbnails, manifest)")
     p.add_argument("episode")

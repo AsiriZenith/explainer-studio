@@ -15,6 +15,7 @@ import { CUSTOM_COMPONENTS } from '../custom/registry';
 import { validateDnsPhase, type DnsPhaseSpec } from '../network/dnsPhase';
 import { findPhraseSpan, normToken, parseAnchor, resolveAnchor, type AnchorCtx, type SceneWord, type SimFact } from './anchors';
 import { resolveCustomProps } from './custom';
+import { DEFAULT_EMPTY_STAGE_S, emptyStageWarnings, labelWarnings } from './lint';
 import { FEATURES, SIM_FEATURES, graphFeaturesUsed, pendingGraphFeatures } from './features';
 import { BASE_EDGE_PAIRS, BASE_NODES, baseNode } from './base';
 import { ChannelSchema, SceneSpecSchema, formatIssues, type Channel, type GraphSpec, type SceneSpec } from './schema';
@@ -34,6 +35,8 @@ export type BuildInput = {
     id: string; title: string; series?: string; channel?: unknown; fps?: number; size?: { width: number; height: number };
     chapters: Array<{ no: number | string; title: string }>;
     bgm?: { track?: string; durationS?: number; loop_start?: number; loop_end?: number };
+    /** build lints (warnings only): empty_stage_s = longest silent-stage stretch during narration, default 3.0 */
+    lint?: { empty_stage_s?: number };
   };
   /** every scene of the script, in play order (also the ones not being built: chapter-intro and runtime estimates) */
   script: Array<{ id: string; title: string; chapter: number | null; audioNone: boolean; words: number }>;
@@ -341,6 +344,12 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
     spans.push({ startFrame: s.start + w.f, endFrame: s.start + (sceneWords.get(s.id)?.[i]?.fEnd ?? w.f) });
   }
   if (errors.length) return { ok: false, errors, warnings };
+
+  // 4b. lints (TASK-017): warnings only
+  for (const s of built) {
+    warnings.push(...labelWarnings(s, fps));
+    warnings.push(...emptyStageWarnings(s, fps, input.episode.lint?.empty_stage_s ?? DEFAULT_EMPTY_STAGE_S));
+  }
 
   const scenes: ScenesJson = {
     episode: { id: ep.id, title: ep.title, series: ep.series ?? '', fps, width: size.width, height: size.height },
