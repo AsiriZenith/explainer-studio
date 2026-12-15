@@ -1,0 +1,4 @@
+import { toyHash, RING_SIZE } from '../src/ring/simulate.ts';
+const shares = (pts: Array<{ h: number; s: number }>) => { pts.sort((a, b) => a.h - b.h || a.s - b.s); const sh = [0, 0, 0]; pts.forEach((p, i) => { const prev = pts[(i + pts.length - 1) % pts.length].h; sh[p.s] += (p.h - prev + RING_SIZE) % RING_SIZE; }); return sh; };
+const med = (a: number[]) => [...a].sort((x, y) => x - y)[a.length >> 1];
+for (const v of [1, 4, 8]) { const sp: number[] = []; for (let n = 0; n < 400; n++) { const pts = [0, 1, 2].flatMap((s) => Array.from({ length: v }, (_, k) => ({ h: toyHash(v === 1 ? `N${n}-${s}` : `N${n}-${s}.${k + 1}`), s }))); const sh = shares(pts); sp.push(Math.max(...sh) - Math.min(...sh)); } console.log('points', v, 'median spread', med(sp), 'p25', [...sp].sort((a, b) => a - b)[100], 'p75', [...sp].sort((a, b) => a - b)[300]); }

@@ -2,6 +2,7 @@ import React from 'react';
 import { Composition } from 'remotion';
 import { loadSeriesFonts } from './theme/fonts';
 import { DEV_HASHRING_FRAMES, DevHashRing } from './dev/hashRingDev';
+import { EP02_PREVIEW_DEFAULTS, Ep02Preview } from './dev/ep02Preview';
 import {
   DEV_HC_FRAMES, DEV_LC_FRAMES, DEV_RR_FRAMES, DEV_S04_FRAMES, DEV_S08_FRAMES,
   DevEp01S04, DevEp01S08, DevHealthCheck, DevLeastConnections, DevRoundRobin,
@@ -24,6 +25,7 @@ export const Root: React.FC = () => (
     <Composition id="Dev-HealthCheck" component={DevHealthCheck} durationInFrames={DEV_HC_FRAMES} {...V} />
     <Composition id="Dev-EP01-S08" component={DevEp01S08} durationInFrames={DEV_S08_FRAMES} {...V} />
     <Composition id="Dev-HashRing" component={DevHashRing} durationInFrames={DEV_HASHRING_FRAMES} {...V} />
+    <Composition id="Dev-EP02-Preview" component={Ep02Preview} defaultProps={EP02_PREVIEW_DEFAULTS} calculateMetadata={({ props }) => ({ durationInFrames: Math.max(30, props.total) })} durationInFrames={30} {...V} />
     <Composition id="Dev-EP01-S04" component={DevEp01S04} durationInFrames={DEV_S04_FRAMES} {...V} />
   </>
 );

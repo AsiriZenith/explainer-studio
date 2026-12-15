@@ -4,6 +4,8 @@ import type React from 'react';
 import { CompareTable, timeline as compareTableTimeline } from './CompareTable';
 import { FlipCards, timeline as flipCardsTimeline } from './FlipCards';
 import { HashRing, timeline as hashRingTimeline } from './HashRing';
+import { timeline as hashRoadTimeline } from './HashRoad';
+import { timeline as hashZonesTimeline } from './HashZones';
 import { Outro, timeline as outroTimeline } from './Outro';
 import { StepList, timeline as stepListTimeline } from './StepList';
 import type { CustomTimeline } from './timeline';
@@ -13,4 +15,4 @@ export type CustomSceneProps = { sceneFrames: number; props: Record<string, unkn
 export const CUSTOM_COMPONENTS: Record<string, React.ComponentType<CustomSceneProps>> = { StepList, CompareTable, FlipCards, Outro, HashRing };
 
 /** TASK-018: activity windows per custom component, read by the empty-stage lint (a new custom component adds its `timeline` here — docs/STORYBOARD-PLAYBOOK.md). */
-export const CUSTOM_TIMELINES: Record<string, CustomTimeline> = { StepList: stepListTimeline, CompareTable: compareTableTimeline, FlipCards: flipCardsTimeline, Outro: outroTimeline, HashRing: hashRingTimeline };
+export const CUSTOM_TIMELINES: Record<string, CustomTimeline> = { StepList: stepListTimeline, CompareTable: compareTableTimeline, FlipCards: flipCardsTimeline, Outro: outroTimeline, HashRing: hashRingTimeline, HashZones: hashZonesTimeline, HashRoad: hashRoadTimeline };

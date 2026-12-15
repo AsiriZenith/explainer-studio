@@ -20,7 +20,7 @@ export const toyHash = (s: string): number => {
   return (h >>> 0) % RING_SIZE;
 };
 
-export type RingServerSpec = { id: string; label?: string; /** the identity string that is hashed (a host id, not the display label); default = label */ hashName?: string; vnodes?: number; weight?: number; /** false = not on the ring until a `join` event (default true) */ active?: boolean };
+export type RingServerSpec = { id: string; label?: string; /** the identity string that is hashed (a host id, not the display label); default = label */ hashName?: string; /** separator between the host id and the point number when a server has several points (default '#'; TASK-021 uses '.') */ hashSep?: string; vnodes?: number; weight?: number; /** false = not on the ring until a `join` event (default true) */ active?: boolean };
 export type RingEventKind = 'crash' | 'leave' | 'join' | 'setVnodes';
 /** `server` may list several servers (one event = one beat: e.g. every server gets 8 points at once) */
 export type RingEvent = { id: string; kind: RingEventKind; server: string | string[]; vnodes?: number; weight?: number };
@@ -53,12 +53,12 @@ export type RingSim = { keyHash: Record<string, number>; labels: Record<string, 
 
 const pointCount = (vnodes: number | undefined, weight: number | undefined) => Math.max(1, Math.round((vnodes ?? 1) * (weight ?? 1)));
 
-export const ringPoints = (servers: Array<{ id: string; label: string; hashName?: string; count: number }>): RingPoint[] => {
+export const ringPoints = (servers: Array<{ id: string; label: string; hashName?: string; hashSep?: string; count: number }>): RingPoint[] => {
   const pts: RingPoint[] = [];
   for (const s of servers) for (let n = 1; n <= s.count; n++) {
     const name = s.count === 1 ? s.label : `${s.label}#${n}`;
     const hn = s.hashName ?? s.label;
-    pts.push({ hash: toyHash(s.count === 1 ? hn : `${hn}#${n}`), name, server: s.id, n });
+    pts.push({ hash: toyHash(s.count === 1 ? hn : `${hn}${s.hashSep ?? '#'}${n}`), name, server: s.id, n });
   }
   return pts.sort((a, b) => a.hash - b.hash || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 };
@@ -88,7 +88,7 @@ export const simulateRing = (input: RingInput): RingSim => {
 
   const snapshot = (index: number, event: RingEvent | undefined, prev: RingState | undefined): RingState => {
     const act = input.servers.filter((s) => cfg.get(s.id)!.active);
-    const points = ringPoints(act.map((s) => ({ id: s.id, label: labels[s.id], count: pointCount(cfg.get(s.id)!.vnodes, cfg.get(s.id)!.weight), ...(s.hashName ? { hashName: s.hashName } : {}) })));
+    const points = ringPoints(act.map((s) => ({ id: s.id, label: labels[s.id], count: pointCount(cfg.get(s.id)!.vnodes, cfg.get(s.id)!.weight), ...(s.hashName ? { hashName: s.hashName } : {}), ...(s.hashSep ? { hashSep: s.hashSep } : {}) })));
     const arcs = ringArcs(points);
     const owner: Record<string, string> = {};
     const keyCount: Record<string, number> = {};
