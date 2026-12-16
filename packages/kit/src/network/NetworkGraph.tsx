@@ -285,7 +285,8 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     const drawing = vis < 1;
     const dash = drawing ? '1 1' : down > 0.5 ? `${(12 / len).toFixed(4)} ${(11 / len).toFixed(4)}` : undefined;
     const offset = drawing ? 1 - vis : 0;
-    const lineOp = (0.62 - 0.32 * down) * op;
+    const leftK = crisp && serverEnd && map.get(e.from)?.kind === 'loadBalancer' ? poolLeftLevel(serverEnd) : 0; // TASK-025: the edge to a server that left fades with its card
+    const lineOp = (0.62 - 0.32 * down) * op * (1 - 0.65 * leftK);
     const tip = bez(c, vis);
     const tipOp = e.draw ? (1 - ramp(f, e.draw.at + (e.draw.dur ?? EDGE_DRAW_FRAMES) - 4, 8, EASE.out)) * op : 0;
     edgeEls.push(
@@ -724,7 +725,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     const lb = map.get(sched.lbId)!;
     const rect = nodeRectAt(lb, f);
     if (mc.total > 0) movedEl = (
-      <div style={{ position: 'absolute', left: rect.cx, top: rect.y - 96, transform: 'translateX(-50%)', opacity: ramp(f, show.movedCounter.at, 10, EASE.out), whiteSpace: 'nowrap', fontFamily: FONT.mono, fontSize: 56, fontWeight: 700, color: COLORS.tealHi }}>
+      <div style={{ position: 'absolute', left: rect.cx, top: rect.y - 96 - (badges.some((b) => b.nodeId === sched.lbId && (b.placement ?? 'top') === 'top') ? 84 : 0), transform: 'translateX(-50%)', opacity: ramp(f, show.movedCounter.at, 10, EASE.out), whiteSpace: 'nowrap', fontFamily: FONT.mono, fontSize: 56, fontWeight: 700, color: COLORS.tealHi }}>
         moved {mc.n} / {mc.total}
       </div>
     );
@@ -849,11 +850,11 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       {pathLabel}
       {hbText}
       {hashEl}
-      {movedEl}
       {vipEl}
       {rrEl}
       {tagLayout.map((t) => <Tag key={t.key} x={t.x} y={t.y} text={t.text} op={tagOps.get(t.key) ?? 1} />)}
       {badgeEls}
+      {movedEl}
     </AbsoluteFill>
   );
 };

@@ -75,7 +75,7 @@ export const Arrow: React.FC<{ pts: XY[]; color?: string; w?: number; head?: num
 /** sample fn(u) for u in [0, p] */
 export const sampleTo = (fn: (u: number) => XY, p: number, n = 28): XY[] => Array.from({ length: Math.max(2, Math.ceil(n * p) + 1) }, (_, i) => fn((i / Math.max(1, Math.ceil(n * p))) * p));
 
-export type BarRow = { label: string; idx: number; pct: number; dead: boolean };
+export type BarRow = { label: string; idx: number; pct: number; dead: boolean; tag?: { text: string; k: number } };
 export const Bars: React.FC<{ x: number; y: number; rows: BarRow[]; hue: string; k: number; barW?: number; gap?: number; inline?: boolean }> = ({ x, y, rows, hue, k, barW = 5.4, gap = 120, inline }) => {
   const crisp = useCrisp();
   const up = crisp ? 1.12 : 1; // crisp: bigger labels and percentages (phone legibility)
@@ -91,6 +91,7 @@ export const Bars: React.FC<{ x: number; y: number; rows: BarRow[]; hue: string;
           {r.dead && <line x1={x} x2={x + r.label.length * 21} y1={by} y2={by} stroke={COLORS.coral} strokeWidth={5} />}
           <rect x={bx} y={byBar} width={w} height={h} rx={10} fill={r.dead ? alpha(COLORS.coral, 0.4) : fillOf(r.idx, hue, false, crisp)} stroke={r.dead ? COLORS.coral : COLORS.ink} strokeWidth={4} />
           <SvgText x={bx + w + 18} y={inline ? by : by + 54} size={(inline ? 36 : 40) * up} anchor="start" mono weight={crisp ? 700 : 600}>{`${Math.round(r.pct)} %`}</SvgText>
+          {r.tag && r.tag.k > 0 && <SvgText x={bx + w + 18 + 150 * up} y={inline ? by : by + 54} size={(inline ? 34 : 36) * up} anchor="start" weight={700} fill={COLORS.tealHi} opacity={r.tag.k}>{r.tag.text}</SvgText>}
         </g>
       );
     })}
@@ -129,7 +130,7 @@ export const useZonesFrame = (props: Record<string, unknown>): ZonesFrame => {
   });
   const barsOn = P.barsAt !== undefined && f >= P.barsAt;
   const rows = P.servers.filter((s) => s.active || (v.shares[s.id] ?? 0) > 0);
-  const bars = rows.map((s) => ({ label: s.label, idx: m.serverIndex[s.id], pct: (v.shares[s.id] ?? 0) * 1, dead: v.state.crashed.includes(s.id) || (v.runs.some((r) => r.server === s.id && r.dead)) }));
+  const bars = rows.map((s) => ({ label: s.label, idx: m.serverIndex[s.id], pct: (v.shares[s.id] ?? 0) * 1, dead: v.state.crashed.includes(s.id) || (v.runs.some((r) => r.server === s.id && r.dead)), ...(P.barTag && P.barTag.server === s.id ? { tag: { text: P.barTag.text, k: ramp(f, P.barTag.at, 12, EASE.out) } } : {}) }));
   const chipK = P.chip ? ramp(f, P.chip.at, 14, EASE.out) * (P.chip.len !== undefined ? 1 - ramp(f, P.chip.at + P.chip.len, 14, EASE.swift) : 1) : 0;
   const dim = (server: string): number => {
     const fo = (P.focus ?? []).filter((x) => f >= x.at);

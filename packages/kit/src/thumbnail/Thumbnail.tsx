@@ -16,6 +16,8 @@ export type ThumbnailProps = {
   diagram: 'fan' | 'down' | 'overload';
   /** TASK-016: small UncodeDev mark top-left (≈100 px on the 1280×720 export). Default on. */
   brand?: boolean;
+  /** TASK-025 text-overlay mode: a background picture (made with an AI tool) as an image URL / data URL. When set, the diagram is not drawn; the logo, a left scrim and the text are added here, never by the AI. `tools/studio/thumbnails.mjs` turns a file path in thumbnails.json into a data URL. */
+  background?: string;
 };
 
 export const THUMBNAIL_DEFAULTS: ThumbnailProps = { lines: ['LOAD', 'BALANCER'], accent: 1, size: 200, diagram: 'fan' };
@@ -42,12 +44,16 @@ export const Thumbnail: React.FC<Partial<ThumbnailProps>> = (props) => {
   );
   return (
     <AbsoluteFill style={{ background: `radial-gradient(ellipse 80% 90% at 75% 45%, #10414a 0%, ${COLORS.bg[0]} 55%, ${COLORS.bg[2]} 100%)` }}>
-      <svg width={1920} height={1080} style={{ position: 'absolute' }}>
+      {p.background && <>
+        <Img src={p.background} style={{ position: 'absolute', inset: 0, width: 1920, height: 1080, objectFit: 'cover' }} />
+        <AbsoluteFill style={{ background: `linear-gradient(90deg, ${alpha(COLORS.bg[0], 0.9)} 0%, ${alpha(COLORS.bg[0], 0.72)} 38%, ${alpha(COLORS.bg[0], 0)} 72%)` }} />
+      </>}
+      {!p.background && <svg width={1920} height={1080} style={{ position: 'absolute' }}>
         {many
           ? [150, 345, 540, 735, 930].map((y, i) => wire(1060, y, 1520, 540, i % 2 ? COLORS.coral : COLORS.teal, i))
           : servers.map((y, i) => wire(hub.x, hub.y, 1720, y, p.diagram === 'down' && i === 1 ? alpha(COLORS.coral, 0.6) : COLORS.teal, i))}
-      </svg>
-      {many
+      </svg>}
+      {p.background ? null : many
         ? <Card x={1620} y={540} w={400} h={400} kind="server" bad />
         : <>
           <Card x={hub.x} y={hub.y} w={250} h={250} kind="loadBalancer" />

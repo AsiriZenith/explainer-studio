@@ -62,6 +62,8 @@ export type ZonesProps = {
   zeroOffAt?: number;
   /** name one server's points "Server 1.1", "Server 1.2" … for `len` frames (default 90) from `at` (TASK-024: S09 "hashed many times, with a counter") */
   pointNames?: { server: string; at: number; len?: number };
+  /** a small tag next to one server's share bar from `at` on */
+  barTag?: { server: string; at: number; text: string };
 };
 
 export type ZonesPulse = number | { at: number; /** trace the rim arc of this server (from the previous point to its own) */ server?: string; bars?: boolean; seam?: boolean; /** the toy hash label */ label?: boolean; /** frames the trace takes (default 40) */ dur?: number };
@@ -306,7 +308,7 @@ export const zonesWindows = (p: ZonesProps): ActivityWindow[] => {
   for (const e of p.events) { add(e.at, FLASH + 8); w.push({ from: e.sweepAt ?? e.at + (e.kind === 'crash' ? FLASH : POP), to: (e.sweepAt ?? e.at + (e.kind === 'crash' ? FLASH : POP)) + SWEEP + HOP }); }
   if (p.counter) w.push({ from: p.counter.at, to: p.counter.at + 8 * PIP + 12 });
   if (p.modN) w.push({ from: p.modN.at, to: p.modN.at + 8 * PIP + 12 });
-  add(p.seamLabel, 30); add(p.barsOff, 16); add(p.pointNames?.at, p.pointNames?.len ?? 90);
+  add(p.seamLabel, 30); add(p.barsOff, 16); add(p.pointNames?.at, p.pointNames?.len ?? 90); add(p.barTag?.at, 24);
   add(p.chip?.at, 24); add(p.wrap?.at, 30);
   for (const f of p.focus ?? []) add(f.at, 20);
   for (const f of p.pulses ?? []) { const q = pulseOf(f); add(q.at, q.server ? (q.dur ?? 40) + 20 : PULSE); }

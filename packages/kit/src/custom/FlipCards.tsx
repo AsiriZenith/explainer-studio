@@ -65,7 +65,7 @@ export const FlipCards: React.FC<{ sceneFrames: number; props: Record<string, un
   const n = cards.length;
   const crisp = useCrisp();
   const CW = n >= 4 ? 410 : crisp ? 560 : 520;
-  const CH = 560;
+  const CH = crisp ? 620 : 560; // crisp: 4-line answers (TASK-025) keep >= 24 px to the card bottom
   const GAP = 48;
   const x0 = (1920 - (CW * n + GAP * (n - 1))) / 2;
   const y0 = 188;

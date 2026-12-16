@@ -182,8 +182,8 @@ export const FlipCardsPropsSchema = z.strictObject({
 export const OutroPropsSchema = z.strictObject({
   series: z.string().optional(),
   title: z.string().min(1),
-  actions: z.array(z.strictObject({ icon: z.enum(['like', 'share', 'bell']), label: z.string().min(1), at: AnchorSchema, pulse: z.boolean().default(false) }))
-    .length(3).refine((a) => a.filter((x) => x.pulse).length <= 1, 'at most one pill pulses'),
+  actions: z.array(z.strictObject({ icon: z.enum(['like', 'share', 'bell', 'doc']), label: z.string().min(1), at: AnchorSchema, pulse: z.boolean().default(false), /** TASK-025: a timed pill (e.g. the free PDF guide) in its own slot left of x = 1200; it fades out at `until` */ until: AnchorSchema.optional() }))
+    .min(3).max(4).refine((a) => a.filter((x) => x.pulse).length <= 1, 'at most one pill pulses'),
 });
 
 // ── HashRing (TASK-020): consistent-hash ring drawn from ring/simulate.ts ──────────────────────────────────
@@ -281,6 +281,8 @@ export const HashZonesPropsSchema = z.strictObject({
   seam_label: AnchorSchema.optional(),
   /** TASK-024: name one server's points "Server 1.1", "Server 1.2" … from this word for `len` frames (default 90), then back to shapes only */
   point_names: z.strictObject({ server: RingId, at: AnchorSchema, len: z.number().int().min(15).optional() }).optional(),
+  /** a small tag next to one server's share bar (e.g. "2× points"), from `at` on */
+  bar_tag: z.strictObject({ server: RingId, at: AnchorSchema, text: z.string().min(1).max(20) }).optional(),
   pulses: z.array(ZonePulse).default([]),
   zero_off: AnchorSchema.optional(),
 });

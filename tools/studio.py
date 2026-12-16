@@ -8,6 +8,8 @@
   python tools/studio.py build  <episode> [--draft] [--scenes S02,S04,S08] [--bgm NAME]   (TASK-008: specs + alignment -> build/scenes.json)
   python tools/studio.py render <episode> [--scenes S03,S07] [--draft] [--force] [--explain-cache] [--dry-run]            (TASK-009: chunked cached render + audio master + QA)
   python tools/studio.py export <episode>                                                    (TASK-009: renders/final/ YouTube deliverables)
+  python tools/studio.py guide <episode>                                                     (TASK-025: companion/*-guide.md -> <slug>-guide.pdf + .html)
+  python tools/studio.py publish-guide <episode>                                             (TASK-025: copy the guide into the guides site folder, regenerate index)
 
 <episode> is an episode id inside the episodes folder (env EXPLAINER_EPISODES_DIR, default ../explainer-episodes)
 or a path to an episode folder. Contract: docs/HANDOVER.md. Deterministic and re-runnable; the only network use is the
@@ -756,6 +758,20 @@ def cmd_render(a):
     _node("render.mjs", args)
 
 
+def cmd_guide(a):
+    """TASK-025: companion/*-guide.md -> <episode>/<slug>-guide.pdf + .html (tools/guide/build.mjs)"""
+    ed = episode_dir(a.episode)
+    r = subprocess.run(["node", os.path.join(HERE, "guide", "build.mjs"), os.path.basename(ed)], cwd=os.path.join(HERE, ".."))
+    sys.exit(r.returncode)
+
+
+def cmd_publish_guide(a):
+    """TASK-025: build the guide, copy it into the guides site folder (uncodedev-guides) and regenerate the site pages. No git, no push."""
+    ed = episode_dir(a.episode)
+    r = subprocess.run(["node", os.path.join(HERE, "guide", "publish.mjs"), os.path.basename(ed)], cwd=os.path.join(HERE, ".."))
+    sys.exit(r.returncode)
+
+
 def cmd_export(a):
     ed = episode_dir(a.episode)
     _node("export.mjs", [os.path.basename(ed), *(["--allow-draft"] if a.allow_draft else [])])
@@ -817,6 +833,12 @@ def main():
     p.add_argument("episode")
     p.add_argument("--allow-draft", action="store_true", help="export from a --draft build (test only; recorded in the manifest)")
     p.set_defaults(fn=cmd_export)
+    p = sub.add_parser("guide", help="build the free PDF guide: <episode>/companion/*-guide.md -> <episode>/<slug>-guide.pdf + .html (Chrome print, embedded fonts)")
+    p.add_argument("episode")
+    p.set_defaults(fn=cmd_guide)
+    p = sub.add_parser("publish-guide", help="build the guide and copy it into the guides site (D:\\my-works\\video-lab\\uncodedev-guides, env GUIDES_SITE_DIR); regenerates index.html; no git")
+    p.add_argument("episode")
+    p.set_defaults(fn=cmd_publish_guide)
     a = ap.parse_args()
     if a.cmd == "voice":      # both `voice --audition <ep>` and `voice <ep> --audition`
         if isinstance(a.audition, str):

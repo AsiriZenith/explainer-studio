@@ -1,0 +1,15 @@
+{
+  "name": "explainer-guide-tools",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Companion-guide build: markdown -> HTML -> PDF (TASK-025)",
+  "type": "module",
+  "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.2.5",
+    "@fontsource/noto-sans-math": "^5.3.1",
+    "@fontsource/noto-sans-symbols-2": "^5.3.1",
+    "@fontsource/source-sans-3": "^5.2.5",
+    "marked": "^15.0.0",
+    "yaml": "^2.9.1"
+  }
+}

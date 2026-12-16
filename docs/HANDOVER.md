@@ -97,3 +97,14 @@ Add `--allow-missing-audio` while only some scenes have audio. Outputs (all in `
 3. `voice` → if the speech check flags a scene, listen, then fix it (lexicon / `say:` / `asr:`).
 4. `intake` → fix anything it flags. `align` → read `alignment.md`; if a scene differs from the script, fix it as in step 3.
 5. Hand over: "storyboard EPNN" — Claude proposes `storyboard/`, you approve, then it is built and rendered.
+
+## 7. Companion guide (free PDF with every video, TASK-025)
+
+Every episode ships a free PDF guide, hosted on GitHub Pages (`D:\my-works\video-lab\uncodedev-guides`, see its README). The video tells viewers about it before the like/share/subscribe ask.
+
+- **Who writes it:** Claude chat (the UncodeDev Project), not Claude Code. Beginner level, **one everyday analogy** carried through the whole guide (EP02: a clock), **tiny numbers you can check by hand**, diagrams as small SVG files. Claude Code only **builds and publishes** it.
+- **Files:** `epNN-slug/companion/<slug>-guide.md` (exactly one `*-guide.md`) and `companion/images/*.svg|png` (referenced as `![alt](images/x.svg)`). SVGs are inlined, so their text uses the guide fonts; arrows `→` are drawn as small SVG arrows (the fonts have no arrow glyph).
+- **Build the PDF:** `python tools/studio.py guide epNN-slug` → `epNN-slug/<slug>-guide.pdf` + `.html` (self-contained, fonts embedded) + `.fragment.html`. Markdown via the `marked` library (no pandoc needed); fonts Source Sans 3 + JetBrains Mono from `@fontsource` (installed once with `npm install` in `tools/guide/`); PDF via the headless Chrome Remotion already downloaded. Check fonts with `pymupdf` (`page.get_fonts()`): only Source Sans 3, JetBrains Mono and Noto Sans Symbols 2 (★) may appear.
+- **Publish:** `python tools/studio.py publish-guide epNN-slug` → copies the PDF into the site folder, regenerates `index.html` and `epNN/index.html`. Then you `git add -A && git commit && git push` inside the site folder. Description link format: `<site>/epNN/`.
+- `episode.yaml` keys used: `title`, `series`, `guide_summary` (one sentence for the card on the index page).
+- The script's outro says "Want to go deeper? Grab the free PDF guide, linked in the description." before the like/share/subscribe ask (a `doc` pill, see ENGINE-CAPABILITIES).

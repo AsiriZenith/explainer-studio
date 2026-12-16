@@ -9,4 +9,10 @@ describe('Outro (call to action)', () => {
     expect(OutroPropsSchema.safeParse({ title: 'Thanks for watching', actions: actions([true, false, true]) }).success).toBe(false);
     expect(OutroPropsSchema.safeParse({ title: 'Thanks for watching', actions: actions([false, false]) }).success).toBe(false);
   });
+
+  it('takes an optional fourth, timed pill (free PDF guide) with `until`', () => {
+    const four = [{ icon: 'doc', label: 'Free PDF guide', at: 'w', until: 'x' }, ...actions([false, false, true])];
+    expect(OutroPropsSchema.safeParse({ title: 'Thanks for watching', actions: four }).success).toBe(true);
+    expect(OutroPropsSchema.safeParse({ title: 'Thanks for watching', actions: [...four, ...four] }).success).toBe(false);
+  });
 });

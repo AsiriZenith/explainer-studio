@@ -10,7 +10,7 @@ import type { CustomTimeline } from './timeline';
  */
 export const timeline: CustomTimeline = (props, _fps, sceneFrames) => {
   const { actions } = props as unknown as { actions: OutroAction[] };
-  const w = [{ from: 0, to: 60 }, ...actions.map((a) => ({ from: a.at, to: a.at + 14 + (a.pulse ? 30 : 0) }))];
+  const w = [{ from: 0, to: 60 }, ...actions.map((a) => ({ from: a.at, to: (a.until !== undefined ? a.until + 10 : a.at + 14) + (a.pulse ? 30 : 0) }))];
   if (sceneFrames) w.push({ from: Math.max(115, sceneFrames - 100), to: sceneFrames });
   return w;
 };

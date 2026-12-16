@@ -44,8 +44,8 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
     }
     case 'Outro': {
       const p = spec.props;
-      const actions = p.actions.map((a) => ({ icon: a.icon, label: a.label, pulse: a.pulse, at: R(a.at, `Outro pill "${a.label}"`) }));
-      actions.forEach((a, i) => { if (i && a.at <= actions[i - 1].at) fail(`Outro: pill "${a.label}" lands at f${a.at}, not after "${actions[i - 1].label}" (f${actions[i - 1].at})`); });
+      const actions = p.actions.map((a) => ({ icon: a.icon, label: a.label, pulse: a.pulse, at: R(a.at, `Outro pill "${a.label}"`), ...(a.until ? { until: R(a.until, `Outro pill "${a.label}" until`) } : {}) }));
+      actions.forEach((a, i) => { if (i && a.at <= actions[i - 1].at) fail(`Outro: pill "${a.label}" lands at f${a.at}, not after "${actions[i - 1].label}" (f${actions[i - 1].at})`); if (a.until !== undefined && a.until <= a.at) fail(`Outro: pill "${a.label}" ends before it lands`); });
       return { ...(p.series ? { series: p.series } : {}), title: p.title, actions };
     }
     case 'HashZones': {
@@ -81,6 +81,7 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
         ...(p.key_label ? { keyLabel: true } : {}),
         ...(p.seam_label ? { seamLabel: R(p.seam_label, 'HashZones seam label') } : {}),
         ...(p.point_names ? (ids.has(p.point_names.server) ? { pointNames: { server: p.point_names.server, at: R(p.point_names.at, 'HashZones point names'), ...(p.point_names.len ? { len: p.point_names.len } : {}) } } : fail(`HashZones point_names: unknown server "${p.point_names.server}"`)) : {}),
+        ...(p.bar_tag ? (ids.has(p.bar_tag.server) ? { barTag: { server: p.bar_tag.server, at: R(p.bar_tag.at, 'HashZones bar tag'), text: p.bar_tag.text } } : fail(`HashZones bar_tag: unknown server "${p.bar_tag.server}"`)) : {}),
         ...(p.zero_off ? { zeroOffAt: R(p.zero_off, 'HashZones zero off') } : {}),
         ...(p.pulses.length ? { pulses: p.pulses.map((q, i) => (typeof q === 'object' && 'at' in q && !('phrase' in q) ? { at: R(q.at, `HashZones pulse ${i + 1}`), ...(q.server ? { server: q.server } : {}), ...(q.bars ? { bars: true } : {}), ...(q.seam ? { seam: true } : {}), ...(q.label ? { label: true } : {}), ...(q.dur ? { dur: q.dur } : {}) } : R(q as Anchor, `HashZones pulse ${i + 1}`))) } : {}),
       };

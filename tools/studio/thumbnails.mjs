@@ -15,7 +15,17 @@ const run = (cmd, args, opts = {}) => {
   const r = spawnSync(cmd, args, { encoding: 'utf8', ...opts });
   if (r.status !== 0) throw new Error(`${cmd} failed: ${r.stderr}${r.stdout}`);
 };
-const files = list.map((props, i) => {
+// TASK-025: `background: <path>` (relative to the episode folder or absolute) = text-overlay mode on a supplied picture; embedded as a data URL
+const withBackground = (props) => {
+  if (!props.background || /^(data:|https?:)/.test(props.background)) return props;
+  const file = path.resolve(ep, props.background);
+  if (!fs.existsSync(file)) throw new Error(`thumbnail background not found: ${file}`);
+  const mime = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' }[path.extname(file).toLowerCase()];
+  if (!mime) throw new Error(`thumbnail background must be png, jpg or webp: ${file}`);
+  return { ...props, background: `data:${mime};base64,${fs.readFileSync(file).toString('base64')}` };
+};
+const files = list.map((rawProps, i) => {
+  const props = withBackground(rawProps);
   const file = path.join(out, `thumbnail-${i + 1}.png`);
   const propsFile = path.join(out, `.props-${i + 1}.json`);
   fs.writeFileSync(propsFile, JSON.stringify(props));

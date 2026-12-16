@@ -2,10 +2,11 @@
 id: {{id}}
 title: {{title}}
 series: System Design · Interview Prep
-language: English
+language: English            # video + caption language on YouTube: English (United States); audience US + Canada, US spelling
+guide_summary: "One sentence for the free PDF guide card on the guides site."
 target_minutes: 7
 fps: 30
-look: classic        # classic (EP01 look) | crisp (TASK-024: darker base, higher content contrast, larger small text, neutral miss/left markers)
+look: crisp          # crisp = default since TASK-025 (darker base, higher content contrast, larger small text, neutral miss/left markers) | classic (EP01 look)
 size: { width: 1920, height: 1080 }
 # Chapter numbers are referenced by `chapter:` in each scene's front matter. Scenes without a chapter are fine (hook, intro, recap).
 chapters:

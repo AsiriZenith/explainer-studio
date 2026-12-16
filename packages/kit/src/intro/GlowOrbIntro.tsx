@@ -83,12 +83,13 @@ const T0 = 115, TS = 30;
 const tide = (f: number, t0 = T0) => (f <= t0 ? f : t0 + (2 * TS / Math.PI) * Math.sin((Math.PI / 2) * Math.min(1, (f - t0) / TS)));
 
 
-export type OutroAction = { icon: 'like' | 'share' | 'bell'; label: string; at: number; pulse?: boolean };
+export type OutroAction = { icon: 'like' | 'share' | 'bell' | 'doc'; label: string; at: number; pulse?: boolean; /** timed pill: sits in its own slot (centred left of x = 1200) and fades out here */ until?: number };
 
 /** Generic line icons (24×24). No platform logos or brand colours. */
 const ACTION_ICONS: Record<OutroAction['icon'], string> = {
   like: 'M7 10v11H3V10h4zm0 0l4-7c1.7 0 2.7 1.2 2.4 2.8L12.8 9H19c1.4 0 2.3 1.2 2 2.5l-1.8 7.8c-.3 1-1.1 1.7-2.2 1.7H7',
   share: 'M13 5l8 7-8 7v-4C8 15 5 16.500 3 20c0-6 3-10.500 10-11V5z',
+  doc: 'M6 3h8l4 4v14H6V3zm8 0v4h4M12 11v6m-3-3l3 3 3-3',
   bell: 'M6 17V11a6 6 0 0 1 12 0v6l2 2H4l2-2zm4 4.500a2.200 2.200 0 0 0 4 0',
 };
 
@@ -256,9 +257,9 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
               </div>
             </div>}
             {logoOutro && p.channel?.tagline && <div style={{ position: 'absolute', left: 0, right: 0, top: 414, textAlign: 'center', ...type(36, 450), color: C.ink2, opacity: ramp(f, 48, 16, EASE.out) }}>{p.channel.tagline}</div>}
-            {outro && <div style={{ position: 'absolute', left: 0, right: 0, bottom: logoOutro ? 56 : 70, display: 'flex', justifyContent: 'center', gap: 32 }}>
-              {(p.actions ?? []).map((a) => {
-                const k = ramp(f, a.at, 14, EASE.snappy);
+            {outro && [true, false].map((timed) => <div key={String(timed)} style={{ position: 'absolute', left: 0, width: timed ? 1200 : 1920, bottom: logoOutro ? 56 : 70, display: 'flex', justifyContent: 'center', gap: 32 }}>
+              {(p.actions ?? []).filter((a) => (a.until !== undefined) === timed).map((a) => {
+                const k = ramp(f, a.at, 14, EASE.snappy) * (a.until !== undefined ? 1 - ramp(f, a.until, 10, EASE.out) : 1);
                 // one soft swell after landing (not a slam)
                 const swell = a.pulse ? Math.sin(Math.PI * ramp(f, a.at + 14, 30, EASE.linear)) : 0;
                 return (
@@ -273,7 +274,7 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
                   </div>
                 );
               })}
-            </div>}
+            </div>)}
 
             {/* "in this episode" chips (not in the outro) */}
             {!outro && <div style={{ position: 'absolute', left: 66, bottom: 64 }}>
