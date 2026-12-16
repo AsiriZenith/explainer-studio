@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // publish-guide (TASK-025): build the episode's guide, copy it into the static guides site and regenerate the site pages.
-//   node tools/guide/publish.mjs <episode id>
+//   node tools/guide/publish.mjs <episode id> [--keep-pdf]
+// --keep-pdf (TASK-028): do not rebuild the PDF; copy the existing <episode>/<slug>.pdf as is (user-approved PDF ships byte-identical).
 // Site folder: env GUIDES_SITE_DIR, else <episodes dir>/../uncodedev-guides. Plain static files, relative links only (works as
 // https://uncodedev-org.github.io/ (live) and as https://<user>.github.io/uncodedev-guides/), no trackers, no cookies, no JS.
 // The site keeps `guides.json` (one entry per episode); index.html and epNN/index.html are generated from it + the guide fragment.
@@ -66,15 +67,16 @@ ${fragment}
   });
 }
 
-export function publishGuide(episode) {
-  const built = buildGuide(episode);
+export async function publishGuide(episode, { keepPdf = false } = {}) {
+  const built = await buildGuide(episode, { pdf: !keepPdf });
+  if (keepPdf && !fs.existsSync(built.pdfOut)) throw new Error(`--keep-pdf: the approved PDF is missing: ${built.pdfOut} (build it with \`studio guide\` or drop --keep-pdf)`);
   const ed = episodeDir(episode);
   const ep = YAML.parse(fs.readFileSync(path.join(ed, 'episode.yaml'), 'utf8'));
   const no = (ep.id.match(/^ep(\d+)/) ?? [, '00'])[1].padStart(2, '0');
   const site = siteDir();
   if (!fs.existsSync(site)) throw new Error(`Guides site folder not found: ${site} (create it first or set GUIDES_SITE_DIR)`);
   const dir = `ep${no}`;
-  const guide = { ep: ep.id, no, dir, title: ep.title ?? built.title, series: ep.series ?? '', summary: ep.guide_summary ?? `A beginner guide to ${ep.title}.`, pdf: path.basename(built.pdfOut) };
+  const guide = { ep: ep.id, no, dir, title: ep.guide_title ?? ep.title ?? built.title, series: ep.series ?? '', summary: ep.guide_summary ?? `A beginner guide to ${ep.title}.`, pdf: path.basename(built.pdfOut) };
 
   // manifest (newest episode first)
   const mf = path.join(site, 'guides.json');
@@ -105,6 +107,6 @@ export function publishGuide(episode) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const ep = process.argv[2];
-  if (!ep) { console.error('Usage: node tools/guide/publish.mjs <episode id>'); process.exit(2); }
-  try { publishGuide(ep); } catch (e) { console.error(String(e.message ?? e)); process.exit(1); }
+  if (!ep) { console.error('Usage: node tools/guide/publish.mjs <episode id> [--keep-pdf]'); process.exit(2); }
+  try { await publishGuide(ep, { keepPdf: process.argv.includes('--keep-pdf') }); } catch (e) { console.error(String(e.message ?? e)); process.exit(1); }
 }

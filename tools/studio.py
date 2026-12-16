@@ -9,7 +9,7 @@
   python tools/studio.py render <episode> [--scenes S03,S07] [--draft] [--force] [--explain-cache] [--dry-run]            (TASK-009: chunked cached render + audio master + QA)
   python tools/studio.py export <episode>                                                    (TASK-009: renders/final/ YouTube deliverables)
   python tools/studio.py guide <episode>                                                     (TASK-025: companion/*-guide.md -> <slug>-guide.pdf + .html)
-  python tools/studio.py publish-guide <episode>                                             (TASK-025: copy the guide into the guides site folder, regenerate index)
+  python tools/studio.py publish-guide <episode> [--keep-pdf]                                             (TASK-025: copy the guide into the guides site folder, regenerate index)
 
 <episode> is an episode id inside the episodes folder (env EXPLAINER_EPISODES_DIR, default ../explainer-episodes)
 or a path to an episode folder. Contract: docs/HANDOVER.md. Deterministic and re-runnable; the only network use is the
@@ -768,7 +768,7 @@ def cmd_guide(a):
 def cmd_publish_guide(a):
     """TASK-025: build the guide, copy it into the guides site folder (uncodedev-guides) and regenerate the site pages. No git, no push."""
     ed = episode_dir(a.episode)
-    r = subprocess.run(["node", os.path.join(HERE, "guide", "publish.mjs"), os.path.basename(ed)], cwd=os.path.join(HERE, ".."))
+    r = subprocess.run(["node", os.path.join(HERE, "guide", "publish.mjs"), os.path.basename(ed), *(["--keep-pdf"] if a.keep_pdf else [])], cwd=os.path.join(HERE, ".."))
     sys.exit(r.returncode)
 
 
@@ -838,6 +838,7 @@ def main():
     p.set_defaults(fn=cmd_guide)
     p = sub.add_parser("publish-guide", help="build the guide and copy it into the guides site (D:\\my-works\\video-lab\\uncodedev-guides, env GUIDES_SITE_DIR); regenerates index.html; no git")
     p.add_argument("episode")
+    p.add_argument("--keep-pdf", action="store_true", help="do not rebuild the PDF: copy the existing <episode>/<slug>.pdf to the site as is (fails if missing)")
     p.set_defaults(fn=cmd_publish_guide)
     a = ap.parse_args()
     if a.cmd == "voice":      # both `voice --audition <ep>` and `voice <ep> --audition`

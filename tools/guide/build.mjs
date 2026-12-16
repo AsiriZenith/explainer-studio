@@ -3,10 +3,9 @@
 //   node tools/guide/build.mjs <episode id | path>
 // Markdown -> HTML with `marked` (no pandoc needed). Fonts: Source Sans 3 (body) + JetBrains Mono (code) from @fontsource, embedded as base64
 // @font-face (the HTML is self-contained; never a system font). Inline SVG images get the page font. PDF: the headless Chrome Remotion already
-// downloaded (packages/studio/node_modules/.remotion/chrome-headless-shell), A4, `--print-to-pdf`.
+// downloaded (packages/studio/node_modules/.remotion/chrome-headless-shell), driven by puppeteer-core (TASK-028): A4, branded header + footer on every page.
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { episodeDir, REPO } from '../lib/episodes-dir.mjs';
@@ -14,13 +13,14 @@ import { episodeDir, REPO } from '../lib/episodes-dir.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(path.join(here, 'package.json'));
 const { marked } = require('marked');
+const puppeteer = require('puppeteer-core');
 
 // ── brand (packages/kit/src/theme/tokens.ts: teal, BRAND.violet) ───────────────────────────────────────────
 export const GUIDE_CSS = (fonts, { page } = { page: true }) => `
 ${fonts}
 :root { --teal: #0fa88c; --teal-soft: #e6f6f2; --violet: #563bfe; --violet-soft: #efecff; --ink: #14161c; --ink2: #4a5060; --rule: #d8dde6; }
 * { box-sizing: border-box; }
-${page ? '@page { size: A4; margin: 18mm 17mm 20mm 17mm; @bottom-center { content: counter(page); font-family: "Source Sans 3"; font-size: 8.5pt; color: #7a8190; } }' : ''}
+${page ? '@page { size: A4; }' : ''}
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body { margin: 0; font-family: "Source Sans 3", "Guide Symbols", sans-serif; font-size: 10.6pt; line-height: 1.52; color: var(--ink); font-kerning: normal; font-variant-ligatures: common-ligatures; letter-spacing: 0; word-spacing: 0; }
 h1 { font-size: 27pt; line-height: 1.12; font-weight: 700; margin: 0 0 4pt; letter-spacing: -0.01em; }
@@ -119,9 +119,23 @@ const chromePath = () => {
   throw new Error("Remotion's chrome-headless-shell not found; run `npx remotion browser ensure` in packages/studio");
 };
 
-export function buildGuide(episode) {
-  const dir = episodeDir(episode);
-  const comp = path.join(dir, 'companion');
+const escHtml = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** channel mark on a dark circle, 112 px PNG as a data URL (drawn in the same headless Chrome) */
+async function badgeDataUrl(browser) {
+  const mark = fs.readFileSync(path.join(REPO, 'packages', 'kit', 'public', 'brand', 'mark-noring.png')).toString('base64');
+  const page = await browser.newPage();
+  await page.setViewport({ width: 112, height: 112, deviceScaleFactor: 1 });
+  await page.setContent(`<body style="margin:0;background:transparent"><div style="width:112px;height:112px;border-radius:50%;background:#0b0e16;display:flex;align-items:center;justify-content:center"><img src="data:image/png;base64,${mark}" style="width:84px;height:84px"></div></body>`);
+  const png = await page.screenshot({ omitBackground: true, type: 'png', clip: { x: 0, y: 0, width: 112, height: 112 } });
+  await page.close();
+  return `data:image/png;base64,${Buffer.from(png).toString('base64')}`;
+}
+
+/** @param {{outDir?: string, pdf?: boolean}} opts  outDir: write html/pdf there instead of the episode folder; pdf:false = html + fragment only (publish --keep-pdf) */
+export async function buildGuide(episode, { outDir, pdf = true } = {}) {
+  const dir = outDir ? path.resolve(outDir) : episodeDir(episode);
+  const comp = path.join(episodeDir(episode), 'companion');
   const mds = fs.existsSync(comp) ? fs.readdirSync(comp).filter((f) => /-guide\.md$/.test(f)) : [];
   if (mds.length !== 1) throw new Error(`expected exactly one companion/*-guide.md in ${comp}, found ${mds.length}`);
   const slug = mds[0].replace(/\.md$/, '');
@@ -129,23 +143,42 @@ export function buildGuide(episode) {
   const title = (md.match(/^#\s+(.+)$/m) ?? [, slug])[1].trim();
   const body = renderBody(md, comp);
   const html = `<!doctype html>\n<html lang="en-US"><head><meta charset="utf-8"><title>${title}</title><style>${GUIDE_CSS(fontFaces({ base64: true }))}</style></head><body>${body}</body></html>\n`;
+  fs.mkdirSync(dir, { recursive: true });
   const htmlOut = path.join(dir, `${slug}.html`);
   const pdfOut = path.join(dir, `${slug}.pdf`);
   fs.writeFileSync(htmlOut, html);
   fs.writeFileSync(path.join(dir, `${slug}.fragment.html`), body);
-  const tmpUserData = fs.mkdtempSync(path.join(process.env.TEMP ?? dir, 'guide-chrome-'));
-  const r = spawnSync(chromePath(), [
-    '--no-sandbox', '--disable-gpu', `--user-data-dir=${tmpUserData}`, '--no-pdf-header-footer', '--virtual-time-budget=5000',
-    `--print-to-pdf=${pdfOut}`, `file:///${htmlOut.replace(/\\/g, '/')}`,
-  ], { encoding: 'utf8' });
-  fs.rmSync(tmpUserData, { recursive: true, force: true });
-  if (r.status !== 0 || !fs.existsSync(pdfOut)) throw new Error(`Chrome PDF failed (${r.status}): ${r.stderr}`);
-  console.log(`guide: ${pdfOut} (${(fs.statSync(pdfOut).size / 1024).toFixed(0)} KB)\nguide: ${htmlOut}\nguide: ${path.join(dir, `${slug}.fragment.html`)} (body only, for the website)`);
+  if (pdf) {
+    const tmpUserData = fs.mkdtempSync(path.join(process.env.TEMP ?? dir, 'guide-chrome-'));
+    const browser = await puppeteer.launch({ executablePath: chromePath(), headless: 'shell', userDataDir: tmpUserData, args: ['--no-sandbox', '--disable-gpu'] });
+    try {
+      const badge = await badgeDataUrl(browser);
+      const font = "font-family:'Source Sans 3','Liberation Sans',sans-serif;";
+      const header = `<div style="${font} width:100%; margin:0 17mm; padding-bottom:5px; border-bottom:1.5px solid #1fb89a; display:flex; align-items:center; font-size:9px; color:#4b5563; -webkit-print-color-adjust:exact;">
+  <img src="${badge}" style="width:20px;height:20px;margin-right:7px;">
+  <span style="font-weight:700;color:#14161c;font-size:10.5px;">Uncode<span style="color:#563bfe;">Dev</span></span>
+  <span style="margin:0 7px;color:#9ca3af;">|</span><span>${escHtml(title)}</span>
+  <span style="margin-left:auto;color:#563bfe;font-weight:600;">@uncodedev</span></div>`;
+      const footer = `<div style="${font} width:100%; margin:0 17mm; padding-top:5px; border-top:1px solid #e1e4ea; display:flex; font-size:8.5px; color:#6b7280;">
+  <span style="margin-left:auto;">The systems behind the code · <b style="color:#14161c;"><span class="pageNumber"></span> / <span class="totalPages"></span></b></span></div>`;
+      const page = await browser.newPage();
+      await page.goto(`file:///${htmlOut.replace(/\\/g, '/')}`, { waitUntil: 'networkidle0' });
+      await page.evaluate(() => document.fonts.ready);
+      await page.pdf({ path: pdfOut, format: 'A4', printBackground: true, displayHeaderFooter: true, headerTemplate: header, footerTemplate: footer,
+        margin: { top: '24mm', bottom: '20mm', left: '17mm', right: '17mm' } });
+    } finally {
+      await browser.close();
+      fs.rmSync(tmpUserData, { recursive: true, force: true });
+    }
+    if (!fs.existsSync(pdfOut)) throw new Error(`PDF not written: ${pdfOut}`);
+  }
+  console.log(`${pdf ? `guide: ${pdfOut} (${(fs.statSync(pdfOut).size / 1024).toFixed(0)} KB)\n` : ''}guide: ${htmlOut}\nguide: ${path.join(dir, `${slug}.fragment.html`)} (body only, for the website)`);
   return { slug, title, pdfOut, htmlOut, fragment: path.join(dir, `${slug}.fragment.html`), dir };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const ep = process.argv[2];
-  if (!ep) { console.error('Usage: node tools/guide/build.mjs <episode id | path>'); process.exit(2); }
-  try { buildGuide(ep); } catch (e) { console.error(String(e.message ?? e)); process.exit(1); }
+  const [ep, ...rest] = process.argv.slice(2);
+  if (!ep) { console.error('Usage: node tools/guide/build.mjs <episode id | path> [--out <dir>]'); process.exit(2); }
+  const oi = rest.indexOf('--out');
+  try { await buildGuide(ep, { outDir: oi >= 0 ? rest[oi + 1] : undefined }); } catch (e) { console.error(String(e.message ?? e)); process.exit(1); }
 }
