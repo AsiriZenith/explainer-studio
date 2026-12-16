@@ -54,7 +54,7 @@ Series look (dark "abyss" stage, grain, vignette, per-chapter hue `CHAPTER_HUES`
 ## Free PDF guide, guides site, thumbnails (TASK-025)
 - The guide is **written in Claude chat** (beginner level, one everyday analogy, tiny hand-checkable numbers) as `<episode>/companion/<slug>-guide.md` + `companion/images/*.svg`; Claude Code only builds and publishes it.
 - `python tools/studio.py guide <episode>` → `<episode>/<slug>-guide.pdf` (A4, Source Sans 3 + JetBrains Mono embedded, Chrome print) + `.html` + `.fragment.html`.
-- `python tools/studio.py publish-guide <episode>` → copies it into the static GitHub Pages site folder `D:\my-works\video-lab\uncodedev-guides` (env `GUIDES_SITE_DIR`), regenerates `index.html` and `epNN/index.html`. The user commits and pushes (no remote is created by the tools). Link for descriptions: `<site>/epNN/`.
+- `python tools/studio.py publish-guide <episode>` → copies it into the static GitHub Pages site folder `D:\my-works\video-lab\uncodedev-guides` (env `GUIDES_SITE_DIR`), regenerates `index.html` and `epNN/index.html`. The user commits and pushes (no remote is created by the tools). Link for descriptions: `https://uncodedev-org.github.io/epNN/` (live since 2026-12-16; repo `uncodedev-org/uncodedev-org.github.io`).
 - Thumbnails: `thumbnails.json` entries may carry `background: <picture path>` (text-overlay mode: our tool adds mark, left scrim and text on the user's AI-made picture; no diagram drawn).
 - Language: US + Canada audience, US spelling; YouTube language and captions "English (United States)".
 

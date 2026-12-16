@@ -4,7 +4,7 @@ Create the Project **UncodeDev**. Then:
 
 1. **Instructions field** — paste the whole content of
    `D:\my-works\video-lab\explainer-studio\docs\claude-project\PROJECT-INSTRUCTIONS.md`
-2. **Project knowledge** — upload these 9 files:
+2. **Project knowledge** — upload these files (plus `LESSONS-EP02.md` from the same folder, added in TASK-026):
 
 | # | File | Absolute path |
 |---|---|---|

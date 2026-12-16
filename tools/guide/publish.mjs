@@ -2,7 +2,7 @@
 // publish-guide (TASK-025): build the episode's guide, copy it into the static guides site and regenerate the site pages.
 //   node tools/guide/publish.mjs <episode id>
 // Site folder: env GUIDES_SITE_DIR, else <episodes dir>/../uncodedev-guides. Plain static files, relative links only (works as
-// https://uncodedev.github.io/ and as https://<user>.github.io/uncodedev-guides/), no trackers, no cookies, no JS.
+// https://uncodedev-org.github.io/ (live) and as https://<user>.github.io/uncodedev-guides/), no trackers, no cookies, no JS.
 // The site keeps `guides.json` (one entry per episode); index.html and epNN/index.html are generated from it + the guide fragment.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -99,7 +99,7 @@ export function publishGuide(episode) {
   fs.writeFileSync(path.join(site, dir, 'index.html'), guidePage(guide, fs.readFileSync(built.fragment, 'utf8')));
   fs.writeFileSync(path.join(site, 'index.html'), indexPage(guides));
   fs.writeFileSync(path.join(site, '.nojekyll'), '');
-  console.log(`published: ${path.join(site, dir)} (${guides.length} guide(s) on the site)\nlink for the description: <site>/${dir}/`);
+  console.log(`published: ${path.join(site, dir)} (${guides.length} guide(s) on the site)\nlink for the description: https://uncodedev-org.github.io/${dir}/`);
   return { site, dir, guide };
 }
 
