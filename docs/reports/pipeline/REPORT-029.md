@@ -77,5 +77,5 @@ User answers 2026-12-16: fix the font hangs, keep ffmpeg audio, delete the A/B c
 - **Cache:** `fonts.ts` is imported by every scene, so the final-mode chunk caches of EP01 (15 scenes) and EP02 (13) are now MISS (expected, accepted; exported mp4s untouched). The next EP03 render starts on the new code.
 - Tests: kit 175 passed (1 skipped), `tsc` clean (kit, studio).
 - **Audio:** the A/B pair sounds the same (user listened) → ffmpeg stays the default.
-- **Cleanup (done):** `…\ep01-load-balancerendersudio-compare\` (12 MB) and `…\ep02-consistent-hashingendersudio-compare\` (12 MB); `explainer-studio\.cache\scratch` (592 MB; listed before deleting); temporary logs, a verbose render log and a baseline copy of two draft chunks in `.cache` (a few MB).
+- **Cleanup (done):** `D:\my-works\video-lab\explainer-episodes\ep01-load-balancer\renders\audio-compare\` (12 MB) and `D:\my-works\video-lab\explainer-episodes\ep02-consistent-hashing\renders\audio-compare\` (12 MB); `explainer-studio\.cache\scratch` (592 MB; listed before deleting); temporary logs, a verbose render log and a baseline copy of two draft chunks in `.cache` (a few MB).
 - LESSONS-EP02 and ENGINE-CAPABILITIES updated (see below).
