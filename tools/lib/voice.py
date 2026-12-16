@@ -71,6 +71,11 @@ def voice_config(raw):
     cfg = {k: DEFAULTS[k] if str(v).upper() == "TBD" else v for k, v in cfg.items()}
     for k in ("speed", "sentence_pause", "clause_pause"):
         cfg[k] = float(cfg[k])
+    # TASK-024: kokoro-onnx only inserts `sentence_pause` where it splits a long text into batches (about every 500 phonemes), so a 0.25 -> 0.4
+    # change moved nothing. `pause_per_sentence: true` synthesizes each sentence alone and joins them with a real `sentence_pause` of silence.
+    # Only present in cfg when set, so episodes that do not use it keep their cache keys (EP01).
+    if (raw or {}).get("pause_per_sentence"):
+        cfg["pause_per_sentence"] = True
     parse_voice(cfg["voice"])
     return cfg
 
@@ -153,9 +158,28 @@ class Synth:
         if unknown:
             raise VoiceError(f"unknown voice {', '.join(unknown)}; available: {', '.join(k.get_voices())}")
         style = sum(k.get_voice_style(n) * w for n, w in parts)
-        audio, sr = k.create(text, voice=style, speed=cfg["speed"], lang=cfg["lang"],
-                             sentence_pause=cfg["sentence_pause"], clause_pause=cfg["clause_pause"])
-        audio = trim(audio, sr)
+        if cfg.get("pause_per_sentence"):
+            import numpy as np
+            parts = []
+            for x in (y for y in re.split(r"(?<=[.!?])\s+", text.strip()) if y):
+                # a one- or two-word sentence ("No.") alone is read badly ("now"): it stays attached to the next sentence
+                if parts and len(parts[-1].split()) <= 2:
+                    parts[-1] += " " + x
+                else:
+                    parts.append(x)
+            chunks = []
+            for part in parts:
+                a, sr = k.create(part, voice=style, speed=cfg["speed"], lang=cfg["lang"],
+                                 sentence_pause=cfg["sentence_pause"], clause_pause=cfg["clause_pause"])
+                a = trim(a, sr)
+                if chunks:  # trim() keeps 30 ms before / 80 ms after speech: the silence adds the rest of the pause
+                    chunks.append(np.zeros(max(0, int((cfg["sentence_pause"] - KEEP_BEFORE - KEEP_AFTER) * sr)), dtype=a.dtype))
+                chunks.append(a)
+            audio = np.concatenate(chunks)
+        else:
+            audio, sr = k.create(text, voice=style, speed=cfg["speed"], lang=cfg["lang"],
+                                 sentence_pause=cfg["sentence_pause"], clause_pause=cfg["clause_pause"])
+            audio = trim(audio, sr)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         sf.write(path, audio, sr, subtype="PCM_16")
         return len(audio) / sr

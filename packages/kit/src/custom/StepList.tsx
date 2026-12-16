@@ -17,7 +17,7 @@ import { COLORS } from '../theme/tokens';
 import type { CustomTimeline } from './timeline';
 
 export type StepListItem = { no?: string; title: string; gist?: string; at: number };
-export type StepListProps = { mode: 'list' | 'checklist'; items: StepListItem[] };
+export type StepListProps = { mode: 'list' | 'checklist'; items: StepListItem[]; pulses?: number[] };
 
 const SOFT_BACK = bezier(0.3, 1.18, 0.5, 1);
 export const STEP_ENTER = 24;
@@ -31,12 +31,15 @@ const Tick: React.FC<{ k: number }> = ({ k }) => (
 /** Activity windows (TASK-018, lint): each item's landing (24f + number) and, in checklist mode, its box + tick. The slow drift does not count as activity. */
 export const timeline: CustomTimeline = (props) => {
   const { mode, items } = props as unknown as StepListProps;
-  return items.map((it) => ({ from: it.at, to: it.at + STEP_ENTER + (mode === 'checklist' ? 16 : 2) }));
+  const { pulses } = props as unknown as StepListProps;
+  return [...items.map((it) => ({ from: it.at, to: it.at + STEP_ENTER + (mode === 'checklist' ? 16 : 2) })), ...(pulses ?? []).map((a) => ({ from: a, to: a + 24 }))];
 };
 
 export const StepList: React.FC<{ sceneFrames: number; props: Record<string, unknown> }> = ({ sceneFrames, props }) => {
   const f = useCurrentFrame();
-  const { mode, items } = props as unknown as StepListProps;
+  const { mode, items, pulses = [] } = props as unknown as StepListProps;
+  const pu = pulses.map((a) => (f - a) / 24).find((x) => x >= 0 && x < 1);
+  const pulse = pu === undefined ? 0 : Math.sin(Math.PI * pu);
   const check = mode === 'checklist';
   const rowH = check ? 96 : 120;
   const gap = check ? 16 : 24;
@@ -64,7 +67,7 @@ export const StepList: React.FC<{ sceneFrames: number; props: Record<string, unk
             position: 'absolute', left: 0, top: i * (rowH + gap), width, height: rowH, borderRadius: 26, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 26, padding: '0 38px 0 30px',
             background: ghost ? 'transparent' : `linear-gradient(180deg, ${alpha(COLORS.surface2, 0.96)} 0%, ${alpha(COLORS.surface, 0.97)} 100%)`,
             border: ghost ? `2.5px dashed ${alpha(COLORS.ink3, 0.4)}` : `3px solid ${alpha(col, isNewest ? 1 : 0.62)}`,
-            boxShadow: ghost ? undefined : `0 16px 36px -16px ${alpha(COLORS.shadow, 0.9)}${isNewest ? `, 0 0 30px ${alpha(COLORS.teal, 0.18)}` : ''}`,
+            boxShadow: ghost ? undefined : `0 16px 36px -16px ${alpha(COLORS.shadow, 0.9)}${isNewest ? `, 0 0 ${(30 + 36 * pulse).toFixed(0)}px ${alpha(COLORS.teal, 0.18 + 0.5 * pulse)}` : ''}`,
             filter: landed && lin < 1 ? `blur(${((1 - EASE.out(lin)) * 8).toFixed(2)}px)` : undefined,
             opacity: ghost ? 1 : Math.min(1, lin * 2.2),
             transform: landed ? `translateY(${((1 - p) * 44).toFixed(2)}px) scale(${(0.82 + 0.18 * p).toFixed(4)})` : undefined, transformOrigin: '30% 50%',

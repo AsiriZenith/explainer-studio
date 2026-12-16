@@ -7,6 +7,7 @@ import { EASE, ramp } from '../fixtures/Polish';
 import { alpha } from '../fixtures/Look';
 import { COLORS } from '../theme/tokens';
 import { RING_SIZE } from '../ring';
+import { useCrisp } from '../theme/look';
 import { Arrow, Bars, BoxPulse, CounterBlock, KeyDot, PatternDefs, SvgText, TAU, fillOf, sampleTo, useZonesFrame } from './zonesShared';
 import { labelMids, labelPulse, LOOKUP_SWEEP, curlPoints, curlT, lookupArrow, pointAlpha, pulseOf, stateIndexOf, zonesWindows, PULSE, type ZonesProps } from './zonesModel';
 import type { CustomTimeline } from './timeline';
@@ -24,6 +25,7 @@ export const timeline: CustomTimeline = (props) => zonesWindows(props as unknown
 
 export const HashZones: React.FC<{ sceneFrames: number; props: Record<string, unknown> }> = ({ props }) => {
   const z = useZonesFrame(props);
+  const crisp = useCrisp();
   const { m, f, hue, v } = z;
   const P = m.props;
   const CX = hasPanel(P) ? ZONES_GEO.cxPanel : ZONES_GEO.cxCentre;
@@ -46,6 +48,8 @@ export const HashZones: React.FC<{ sceneFrames: number; props: Record<string, un
   const zeroK = P.curl ? lineK * (1 - (P.zeroOffAt !== undefined ? ramp(f, P.zeroOffAt, 10, EASE.out) : 0)) : 0;
   const pointLabels = areasK < 1;
   const manyPoints = m.points.filter((p) => pointAlpha(p, f) > 0.05).length > 6;
+  const pn = P.pointNames, pnLen = pn?.len ?? 90;
+  const pointNamesK = pn ? ramp(f, pn.at, 10, EASE.out) * (1 - ramp(f, pn.at + pnLen - 14, 14, EASE.swift)) : 0; // "Server 1.1" … for a few seconds, then shapes only
   const shareOf = (id: string) => Math.round(v.shares[id] ?? 0);
 
   // names: stable spot per server (labelMids), inside its slice when the slice is big enough, else outside the rim
@@ -89,7 +93,7 @@ export const HashZones: React.FC<{ sceneFrames: number; props: Record<string, un
         <g opacity={areasK}>
           {v.runs.filter((r) => r.server).map((r, i) => (
             <g key={i} opacity={z.dim(r.server)}>
-              <path d={wedge(r.a, r.b)} fill={r.dead ? alpha(COLORS.coral, 0.34 + 0.32 * z.arcFlash) : fillOf(m.serverIndex[r.server], hue)} stroke={r.dead ? COLORS.coral : COLORS.bg[2]} strokeWidth={r.dead ? 5 : 4} strokeLinejoin="round" strokeDasharray={r.dead ? '14 10' : undefined} />
+              <path d={wedge(r.a, r.b)} fill={r.dead ? alpha(COLORS.coral, 0.34 + 0.32 * z.arcFlash) : fillOf(m.serverIndex[r.server], hue, false, crisp)} stroke={r.dead ? COLORS.coral : COLORS.bg[2]} strokeWidth={r.dead ? 5 : 4} strokeLinejoin="round" strokeDasharray={r.dead ? '14 10' : undefined} />
             </g>
           ))}
           <circle cx={CX} cy={CY} r={R} fill="none" stroke={COLORS.ink2} strokeWidth={6} />
@@ -101,7 +105,7 @@ export const HashZones: React.FC<{ sceneFrames: number; props: Record<string, un
             const showPct = P.pctAt !== undefined && f >= P.pctAt;
             const k = ramp(f, P.pctAt ?? 0, 12, EASE.out);
             const label = m.sim.labels[id];
-            const inside = size >= 30;
+            const inside = size >= (crisp ? 34 : 30);
             const c = inside ? at(mid, 0.62 * R) : at(mid, R + 66);
             const cosv = Math.cos(ang(mid));
             const sz = inside ? size : 40;
@@ -110,7 +114,7 @@ export const HashZones: React.FC<{ sceneFrames: number; props: Record<string, un
               <g key={id} opacity={z.dim(id)} transform={`translate(${c.x} ${ay}) scale(${z.emph(id)}) translate(${-c.x} ${-ay})`}>
                 <SvgText x={c.x} y={ay} size={sz} anchor={inside ? 'middle' : cosv > 0.35 ? 'start' : cosv < -0.35 ? 'end' : 'middle'} fill={run.dead ? COLORS.coral : COLORS.ink}>{label}</SvgText>
                 {run.dead && <line x1={c.x - label.length * sz * 0.28} x2={c.x + label.length * sz * 0.28} y1={ay} y2={ay} stroke={COLORS.coral} strokeWidth={6} />}
-                {showPct && !run.dead && inside && <SvgText x={c.x} y={c.y + 28} size={Math.max(32, size - 6)} mono weight={700} opacity={k}>{`${shareOf(id)} %`}</SvgText>}
+                {showPct && !run.dead && inside && <SvgText x={c.x} y={c.y + 28} size={Math.max(crisp ? 36 : 32, size - 6)} mono weight={700} opacity={k}>{`${shareOf(id)} %`}</SvgText>}
               </g>
             );
           })}
@@ -139,7 +143,8 @@ export const HashZones: React.FC<{ sceneFrames: number; props: Record<string, un
         const cosv = Math.cos(ang(p.hash));
         return (
           <g key={i} opacity={a}>
-            <circle cx={c.x} cy={c.y} r={(manyPoints ? 12 : 19) * pop} fill={fillOf(idx, hue, true)} stroke={dead ? COLORS.coral : COLORS.ink} strokeWidth={5} />
+            <circle cx={c.x} cy={c.y} r={(manyPoints ? (crisp ? 16 : 12) : crisp ? 24 : 19) * pop} fill={fillOf(idx, hue, true, crisp)} stroke={dead ? COLORS.coral : COLORS.ink} strokeWidth={5} />
+            {P.pointNames && p.server === P.pointNames.server && pointNamesK > 0 && <SvgText x={lab.x} y={lab.y} size={36} anchor={cosv > 0.35 ? 'start' : cosv < -0.35 ? 'end' : 'middle'} fill={COLORS.tealHi} opacity={pointNamesK}>{`${m.sim.labels[p.server]}.${p.n}`}</SvgText>}
             {pointLabels && p.n === 1 && <SvgText x={lab.x} y={lab.y} size={40} anchor={cosv > 0.35 ? 'start' : cosv < -0.35 ? 'end' : 'middle'} opacity={1 - areasK}>{m.sim.labels[p.server]}</SvgText>}
           </g>
         );

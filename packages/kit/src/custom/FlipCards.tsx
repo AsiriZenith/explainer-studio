@@ -14,6 +14,7 @@ import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, bezier, mix, ramp } from '../fixtures/Polish';
 import { alpha, springAt } from '../fixtures/Look';
 import { COLORS } from '../theme/tokens';
+import { useCrisp } from '../theme/look';
 import type { CustomTimeline } from './timeline';
 
 export type FlipCardsProps = {
@@ -62,7 +63,8 @@ export const FlipCards: React.FC<{ sceneFrames: number; props: Record<string, un
   const f = useCurrentFrame();
   const { cards, cueText } = props as unknown as FlipCardsProps;
   const n = cards.length;
-  const CW = n >= 4 ? 410 : 520;
+  const crisp = useCrisp();
+  const CW = n >= 4 ? 410 : crisp ? 560 : 520;
   const CH = 560;
   const GAP = 48;
   const x0 = (1920 - (CW * n + GAP * (n - 1))) / 2;
@@ -84,7 +86,7 @@ export const FlipCards: React.FC<{ sceneFrames: number; props: Record<string, un
         return (
           <div key={i} style={{
             position: 'absolute', left: x0 + i * (CW + GAP), top: y0, width: CW, height: CH, perspective: 1600,
-            opacity: entered * mix(0.5, 1, bright), transform: `translateY(${((1 - entered) * 28).toFixed(2)}px) scale(${pulse.toFixed(4)})`,
+            opacity: entered * mix(crisp ? 0.7 : 0.5, 1, bright), transform: `translateY(${((1 - entered) * 28).toFixed(2)}px) scale(${pulse.toFixed(4)})`,
           }}>
             <div style={{ position: 'absolute', inset: 0, transformStyle: 'preserve-3d', transform: `translateZ(${(lift * 60).toFixed(2)}px) rotateY(${angle.toFixed(3)}deg)` }}>
               {/* front: the question */}
@@ -109,7 +111,7 @@ export const FlipCards: React.FC<{ sceneFrames: number; props: Record<string, un
                   <div style={{ marginTop: 28, display: 'flex', flexDirection: 'column', gap: 20 }}>
                     {c.lines.map((ln, li) => {
                       const k = ramp(f, Math.max(ln.at, land - 2), 14, EASE.out);
-                      return <div key={li} style={{ fontFamily: FONT.sans, fontSize: 40, fontWeight: 560, lineHeight: 1.2, letterSpacing: '-0.01em', color: COLORS.ink, opacity: k, transform: `translateY(${((1 - k) * 14).toFixed(2)}px)` }}>{ln.text}</div>;
+                      return <div key={li} style={{ fontFamily: FONT.sans, fontSize: crisp ? 44 : 40, fontWeight: crisp ? 600 : 560, lineHeight: 1.2, letterSpacing: '-0.01em', color: COLORS.ink, opacity: k, transform: `translateY(${((1 - k) * 14).toFixed(2)}px)` }}>{ln.text}</div>;
                     })}
                   </div>
                 ) : (

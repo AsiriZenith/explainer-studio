@@ -8,6 +8,7 @@ import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, ramp } from '../fixtures/Polish';
 import { alpha } from '../fixtures/Look';
 import { COLORS } from '../theme/tokens';
+import { useCrisp } from '../theme/look';
 import type { CustomTimeline } from './timeline';
 
 export type CompareTableProps = {
@@ -19,6 +20,8 @@ export type CompareTableProps = {
 };
 
 export const FOCUS_DIM = 0.45;
+/** `look: crisp`: non-focus rows stay readable (TASK-024) */
+export const FOCUS_DIM_CRISP = 0.65;
 
 /** Activity windows (TASK-018, lint): column heads, cells, marker underlines, the row-focus change when the next row starts, the footer. */
 export const timeline: CustomTimeline = (props) => {
@@ -77,9 +80,11 @@ const CellText: React.FC<{ text: string; mono: string[]; underline?: { word: str
 export const CompareTable: React.FC<{ sceneFrames: number; props: Record<string, unknown> }> = ({ props }) => {
   const f = useCurrentFrame();
   const { columns, rows, mono, underlines, footer } = props as unknown as CompareTableProps;
-  const LABEL_W = 230;
-  const COL_W = 680;
-  const GAP = 24;
+  const crisp = useCrisp();
+  const DIM = crisp ? FOCUS_DIM_CRISP : FOCUS_DIM;
+  const LABEL_W = crisp ? 270 : 230;
+  const COL_W = crisp ? 690 : 680;
+  const GAP = crisp ? 20 : 24;
   const left = (1920 - (LABEL_W + 2 * COL_W + 2 * GAP)) / 2;
   const HEAD_H = 92;
   const ROW_H = 150;
@@ -104,26 +109,26 @@ export const CompareTable: React.FC<{ sceneFrames: number; props: Record<string,
         const start = Math.min(r.cells[0].at, r.cells[1].at);
         if (f < start) return null;
         const focus = rowFocusAt(rows, footer?.at, ri, f);
-        const lvl = FOCUS_DIM + (1 - FOCUS_DIM) * ramp(f, 0, 1, EASE.linear) * focus;
+        const lvl = DIM + (1 - DIM) * ramp(f, 0, 1, EASE.linear) * focus;
         // eased brightness: follow the focus flag with a 12f ramp from the moment it changed
         const nextStart = rows[ri + 1] ? Math.min(rows[ri + 1].cells[0].at, rows[ri + 1].cells[1].at) : Infinity;
         const changedAt = f >= (footer?.at ?? Infinity) ? footer!.at : f >= nextStart ? nextStart : start;
         const up = focus > 0.5;
-        const eased = up ? FOCUS_DIM + (1 - FOCUS_DIM) * ramp(f, changedAt, 12, EASE.out) : 1 - (1 - FOCUS_DIM) * ramp(f, changedAt, 12, EASE.out);
+        const eased = up ? DIM + (1 - DIM) * ramp(f, changedAt, 12, EASE.out) : 1 - (1 - DIM) * ramp(f, changedAt, 12, EASE.out);
         void lvl;
         const y = top + HEAD_H + 18 + ri * ROW_H;
         return (
           <div key={ri} style={{ position: 'absolute', left, top: y, width: LABEL_W + 2 * COL_W + 2 * GAP, height: ROW_H - 14, opacity: eased }}>
             <div style={{ position: 'absolute', left: 0, right: 0, top: -9, height: 2, background: alpha(COLORS.ink3, 0.35) }} />
-            <div style={{ position: 'absolute', left: 8, top: 0, bottom: 0, width: LABEL_W - 16, display: 'flex', alignItems: 'center', fontFamily: FONT.mono, fontSize: 36, fontWeight: 600, color: COLORS.ink2, opacity: reveal(start, 14) }}>{r.label}</div>
+            <div style={{ position: 'absolute', left: 8, top: 0, bottom: 0, width: LABEL_W - 16, display: 'flex', alignItems: 'center', fontFamily: crisp ? FONT.sans : FONT.mono, fontSize: crisp ? 36 : 36, fontWeight: crisp ? 650 : 600, lineHeight: 1.15, color: crisp ? COLORS.ink : COLORS.ink2, opacity: reveal(start, 14) }}>{r.label}</div>
             {r.cells.map((c, ci) => {
               const k = reveal(c.at);
               if (f < c.at) return null;
               const u = underlines.find((x) => x.row === ri && x.col === ci);
               return (
                 <div key={ci} style={{
-                  position: 'absolute', left: colX(ci) - left, top: 0, width: COL_W, bottom: 0, display: 'flex', alignItems: 'center', padding: '0 24px', boxSizing: 'border-box',
-                  fontFamily: FONT.sans, fontSize: 42, fontWeight: 500, lineHeight: 1.22, color: COLORS.ink, opacity: Math.min(1, k * 1.6),
+                  position: 'absolute', left: colX(ci) - left, top: 0, width: COL_W, bottom: 0, display: 'flex', alignItems: 'center', padding: crisp ? '0 20px' : '0 24px', boxSizing: 'border-box',
+                  fontFamily: FONT.sans, fontSize: 42, fontWeight: crisp ? 540 : 500, lineHeight: 1.22, color: COLORS.ink, opacity: Math.min(1, k * 1.6),
                   transform: `translateY(${((1 - k) * 18).toFixed(2)}px)`, filter: k < 1 ? `blur(${((1 - k) * 8).toFixed(2)}px)` : undefined,
                 }}>
                   <div><CellText text={c.text} mono={mono} underline={u ? { word: u.word, at: u.at } : undefined} f={f} /></div>

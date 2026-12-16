@@ -28,7 +28,10 @@ voice:
   lang: en-us
   sentence_pause: 0.25      # seconds
   clause_pause: 0.1
+  pause_per_sentence: false # TASK-024: true = each sentence is synthesized alone and joined with a real `sentence_pause` of silence
 ```
+
+**`sentence_pause` alone does almost nothing** (TASK-024): kokoro-onnx adds it only where it splits a long text into batches (about every 500 phonemes), and Kokoro already leaves ≈ 0.4 s after a full stop. To make a scene breathe, set `pause_per_sentence: true` and a `sentence_pause` above that (EP02 uses 0.55). Cost: sentences are synthesized one by one, so prosody and Whisper's hearing change slightly (re-check `asr:` lines; a one- or two-word sentence such as "No." stays attached to the next one because it is read badly alone). Without the key the cache key and the audio are unchanged.
 
 Missing keys take the values above. An unknown voice name prints the list of available ones.
 

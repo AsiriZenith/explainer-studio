@@ -142,6 +142,8 @@ export const StepListPropsSchema = z.strictObject({
     gist: z.string().optional(),
     at: AnchorSchema,
   })).min(2).max(7),
+  /** TASK-024: look-here beats: the newest row flashes once from each of these words (keeps a long spoken stretch from being an empty stage) */
+  pulses: z.array(AnchorSchema).default([]),
 });
 
 const TableCell = z.strictObject({ text: z.string().min(1), at: AnchorSchema });
@@ -277,6 +279,8 @@ export const HashZonesPropsSchema = z.strictObject({
   key_label: z.boolean().default(false),
   /** label the seam "0 … 99 meet here" once, from this word */
   seam_label: AnchorSchema.optional(),
+  /** TASK-024: name one server's points "Server 1.1", "Server 1.2" … from this word for `len` frames (default 90), then back to shapes only */
+  point_names: z.strictObject({ server: RingId, at: AnchorSchema, len: z.number().int().min(15).optional() }).optional(),
   pulses: z.array(ZonePulse).default([]),
   zero_off: AnchorSchema.optional(),
 });

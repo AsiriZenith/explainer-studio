@@ -79,4 +79,6 @@ export const CHAPTER_HUES: Record<string, string> = {
   '06': '#cf6bd6', // Redundancy — orchid (TASK-012: was cyan #25c2cf, too close to 02's sky #2fb8e6)
   '07': '#5a8cff', // Interview — blue
 };
-export const chapterHue = (no?: string): string => (no !== undefined ? CHAPTER_HUES[no] : undefined) ?? SERIES_HUE;
+/** `look: crisp` (TASK-024): ch.05's muted gold looked muddy on the darker base; a clearer hue of the same (yellow-gold) family. Others unchanged. */
+export const CRISP_CHAPTER_HUES: Record<string, string> = { '05': '#e2c43c' };
+export const chapterHue = (no?: string, look: 'classic' | 'crisp' = 'classic'): string => (no !== undefined ? (look === 'crisp' ? CRISP_CHAPTER_HUES[no] : undefined) ?? CHAPTER_HUES[no] : undefined) ?? SERIES_HUE;

@@ -45,3 +45,8 @@
 - Approval is per scene (`storyboard/APPROVED`); editing an approved scene's spec means asking again. Claude Code never writes `APPROVED` unless told.
 - Task numbers are global; each report ends with **For you to verify** (absolute paths) and **Cleanup**; delete old renders only after listing them.
 - Reuse upstream shot recipes by reading the card AND the demo TSX; never re-implement a shot from its name; pitfall parameters must not be downgraded.
+
+## Added in TASK-024 (EP02)
+- **Judge sharpness only on full-size renders.** `render --draft` is half size at CRF 30, upscaled by the player: part of the "mist" the user saw was the draft, not the design. Haze comes from the key light, grain, vignette and a chapter wash over the whole frame; content at ≈ 0.45 opacity and translucent fills make it worse. `look: crisp` is the answer.
+- **Trimming words does not lower wpm — speed and pauses do.** wpm is a rate. And in Kokoro `sentence_pause` does nothing unless `pause_per_sentence: true` (see VOICE.md).
+- A miss or a server that merely left the pool is **not** a failure: neutral grey marker / `LEFT`, never coral.

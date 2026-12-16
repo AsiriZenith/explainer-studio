@@ -14,7 +14,7 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
       const p = spec.props;
       const items = p.items.map((it, i) => ({ ...(it.no ? { no: it.no } : {}), title: it.title, ...(it.gist ? { gist: it.gist } : {}), at: R(it.at, `StepList item ${i + 1} "${it.title}"`) }));
       items.forEach((it, i) => { if (i && it.at <= items[i - 1].at) fail(`StepList: item ${i + 1} ("${it.title}") lands at f${it.at}, not after item ${i} (f${items[i - 1].at})`); });
-      return { mode: p.mode, items };
+      return { mode: p.mode, items, ...(p.pulses.length ? { pulses: p.pulses.map((a, i) => R(a, `StepList pulse ${i + 1}`)) } : {}) };
     }
     case 'CompareTable': {
       const p = spec.props;
@@ -80,6 +80,7 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
         ...(p.focus.length ? { focus: p.focus.map((x) => ({ server: x.server, at: R(x.at, 'HashZones focus') })) } : {}),
         ...(p.key_label ? { keyLabel: true } : {}),
         ...(p.seam_label ? { seamLabel: R(p.seam_label, 'HashZones seam label') } : {}),
+        ...(p.point_names ? (ids.has(p.point_names.server) ? { pointNames: { server: p.point_names.server, at: R(p.point_names.at, 'HashZones point names'), ...(p.point_names.len ? { len: p.point_names.len } : {}) } } : fail(`HashZones point_names: unknown server "${p.point_names.server}"`)) : {}),
         ...(p.zero_off ? { zeroOffAt: R(p.zero_off, 'HashZones zero off') } : {}),
         ...(p.pulses.length ? { pulses: p.pulses.map((q, i) => (typeof q === 'object' && 'at' in q && !('phrase' in q) ? { at: R(q.at, `HashZones pulse ${i + 1}`), ...(q.server ? { server: q.server } : {}), ...(q.bars ? { bars: true } : {}), ...(q.seam ? { seam: true } : {}), ...(q.label ? { label: true } : {}), ...(q.dur ? { dur: q.dur } : {}) } : R(q as Anchor, `HashZones pulse ${i + 1}`))) } : {}),
       };

@@ -5,6 +5,7 @@ import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, ramp } from '../fixtures/Polish';
 import { alpha } from '../fixtures/Look';
 import { COLORS, SERIES_HUE } from '../theme/tokens';
+import { useCrisp } from '../theme/look';
 import {
   HOP, buildZones, counterAt, keyFlashAt, keyOwned, keyOwnerAt, keyShown, modNAt, viewAt,
   type XY, type ZonesModel, type ZonesProps, type ZonesView,
@@ -13,15 +14,25 @@ import {
 export const TAU = Math.PI * 2;
 const STRENGTH = [0.62, 0.8, 0.8, 0.8];
 
-/** area / key fill of the server with input index `i` */
-export const fillOf = (i: number, hue: string, key = false): string => (i <= 0 ? alpha(hue, STRENGTH[0]) : `url(#${key ? 'zk' : 'zp'}${Math.min(i, 3)})`);
+const hexRgb = (h: string) => { const n = parseInt(h.replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const toward = (hue: string, to: string, k: number) => { const a = hexRgb(hue), b = hexRgb(to); return `#${a.map((v, i) => Math.round(v + (b[i] - v) * k).toString(16).padStart(2, '0')).join('')}`; };
+/** crisp: a solid tone per server index (no translucency, no tiny patterns): the hue, a light, a dark and a mid-light tone of it */
+export const crispTone = (i: number, hue: string): string => [hue, toward(hue, '#ffffff', 0.55), toward(hue, '#02090b', 0.5), toward(hue, '#ffffff', 0.25)][Math.max(0, Math.min(3, i))];
+/** area / key fill of the server with input index `i`. `crisp` (look: crisp): areas get a solid, fully saturated base; keys / points a solid tone. */
+export const fillOf = (i: number, hue: string, key = false, crisp = false): string => {
+  if (crisp && key) return crispTone(i, hue);
+  return i <= 0 ? (crisp ? hue : alpha(hue, STRENGTH[0])) : `url(#${key ? 'zk' : 'zp'}${Math.min(i, 3)})`;
+};
 
 export const PatternDefs: React.FC<{ hue: string }> = ({ hue }) => {
+  const crisp = useCrisp();
+  // crisp: a deeper ground and fully solid marks (stronger pattern contrast, no translucent strokes)
+  const [g1, g2, g3, m1, m2, m3] = crisp ? [0.3, 0.26, 0.28, 1, 1, 1] : [0.14, 0.1, 0.12, 0.82, 0.88, 0.78];
   const mk = (id: string, i: number, k: number) => {
     const s = 22 * k;
-    if (i === 1) return <pattern key={id} id={id} width={s} height={s} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width={s} height={s} fill={alpha(hue, 0.14)} /><rect width={s * 0.42} height={s} fill={alpha(hue, 0.82)} /></pattern>;
-    if (i === 2) return <pattern key={id} id={id} width={s} height={s} patternUnits="userSpaceOnUse"><rect width={s} height={s} fill={alpha(hue, 0.1)} /><circle cx={s / 2} cy={s / 2} r={s * 0.27} fill={alpha(hue, 0.88)} /></pattern>;
-    return <pattern key={id} id={id} width={s} height={s} patternUnits="userSpaceOnUse"><rect width={s} height={s} fill={alpha(hue, 0.12)} /><rect width={s} height={s * 0.24} fill={alpha(hue, 0.78)} /><rect width={s * 0.24} height={s} fill={alpha(hue, 0.78)} /></pattern>;
+    if (i === 1) return <pattern key={id} id={id} width={s} height={s} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width={s} height={s} fill={alpha(hue, g1)} /><rect width={s * 0.42} height={s} fill={alpha(hue, m1)} /></pattern>;
+    if (i === 2) return <pattern key={id} id={id} width={s} height={s} patternUnits="userSpaceOnUse"><rect width={s} height={s} fill={alpha(hue, g2)} /><circle cx={s / 2} cy={s / 2} r={s * 0.27} fill={alpha(hue, m2)} /></pattern>;
+    return <pattern key={id} id={id} width={s} height={s} patternUnits="userSpaceOnUse"><rect width={s} height={s} fill={alpha(hue, g3)} /><rect width={s} height={s * 0.24} fill={alpha(hue, m3)} /><rect width={s * 0.24} height={s} fill={alpha(hue, m3)} /></pattern>;
   };
   return <defs>{[1, 2, 3].map((i) => mk(`zp${i}`, i, 1))}{[1, 2, 3].map((i) => mk(`zk${i}`, i, 0.42))}</defs>;
 };
@@ -32,7 +43,9 @@ export const SvgText: React.FC<{ x: number; y: number; size: number; children: R
 );
 
 /** a key dot: hollow until it knows its owner, then the owner's pattern; a moved key dips into the picture and flashes teal */
-export const KeyDot: React.FC<{ x: number; y: number; r?: number; idx: number | null; hue: string; pop: number; flash: number | null; dx?: number; dy?: number }> = ({ x, y, r = 14, idx, hue, pop, flash, dx = 0, dy = 0 }) => {
+export const KeyDot: React.FC<{ x: number; y: number; r?: number; idx: number | null; hue: string; pop: number; flash: number | null; dx?: number; dy?: number }> = ({ x, y, r: r0, idx, hue, pop, flash, dx = 0, dy = 0 }) => {
+  const crisp = useCrisp();
+  const r = r0 ?? (crisp ? 21 : 14);
   const hop = flash === null ? 0 : Math.sin(Math.PI * Math.min(1, flash));
   const ring = flash === null ? 0 : flash;
   return (
@@ -40,7 +53,7 @@ export const KeyDot: React.FC<{ x: number; y: number; r?: number; idx: number | 
       {flash !== null && <circle r={r + 6 + 34 * ring} fill="none" stroke={COLORS.tealHi} strokeWidth={5} opacity={(1 - ring) * 0.9} />}
       {idx === null
         ? <circle r={r} fill={COLORS.bg[2]} stroke={COLORS.ink2} strokeWidth={4} />
-        : <circle r={r} fill={fillOf(idx, hue, true)} stroke={flash !== null ? COLORS.tealHi : COLORS.ink} strokeWidth={4} />}
+        : <circle r={r} fill={fillOf(idx, hue, true, crisp)} stroke={flash !== null ? COLORS.tealHi : COLORS.ink} strokeWidth={crisp ? 5 : 4} />}
     </g>
   );
 };
@@ -63,7 +76,10 @@ export const Arrow: React.FC<{ pts: XY[]; color?: string; w?: number; head?: num
 export const sampleTo = (fn: (u: number) => XY, p: number, n = 28): XY[] => Array.from({ length: Math.max(2, Math.ceil(n * p) + 1) }, (_, i) => fn((i / Math.max(1, Math.ceil(n * p))) * p));
 
 export type BarRow = { label: string; idx: number; pct: number; dead: boolean };
-export const Bars: React.FC<{ x: number; y: number; rows: BarRow[]; hue: string; k: number; barW?: number; gap?: number; inline?: boolean }> = ({ x, y, rows, hue, k, barW = 5.4, gap = 120, inline }) => (
+export const Bars: React.FC<{ x: number; y: number; rows: BarRow[]; hue: string; k: number; barW?: number; gap?: number; inline?: boolean }> = ({ x, y, rows, hue, k, barW = 5.4, gap = 120, inline }) => {
+  const crisp = useCrisp();
+  const up = crisp ? 1.12 : 1; // crisp: bigger labels and percentages (phone legibility)
+  return (
   <g opacity={k}>
     {rows.map((r, i) => {
       const by = y + i * gap;
@@ -71,15 +87,16 @@ export const Bars: React.FC<{ x: number; y: number; rows: BarRow[]; hue: string;
       const bx = inline ? x + 250 : x, byBar = inline ? by - 21 : by + 28, h = inline ? 42 : 52;
       return (
         <g key={i} opacity={r.dead && w < 4 ? 0.45 : 1}>
-          <SvgText x={x} y={by} size={inline ? 36 : 38} anchor="start" fill={r.dead ? COLORS.coral : COLORS.ink}>{r.label}</SvgText>
+          <SvgText x={x} y={by} size={(inline ? 36 : 38) * up} anchor="start" fill={r.dead ? COLORS.coral : COLORS.ink}>{r.label}</SvgText>
           {r.dead && <line x1={x} x2={x + r.label.length * 21} y1={by} y2={by} stroke={COLORS.coral} strokeWidth={5} />}
-          <rect x={bx} y={byBar} width={w} height={h} rx={10} fill={r.dead ? alpha(COLORS.coral, 0.4) : fillOf(r.idx, hue)} stroke={r.dead ? COLORS.coral : COLORS.ink} strokeWidth={4} />
-          <SvgText x={bx + w + 18} y={inline ? by : by + 54} size={inline ? 36 : 40} anchor="start" mono weight={600}>{`${Math.round(r.pct)} %`}</SvgText>
+          <rect x={bx} y={byBar} width={w} height={h} rx={10} fill={r.dead ? alpha(COLORS.coral, 0.4) : fillOf(r.idx, hue, false, crisp)} stroke={r.dead ? COLORS.coral : COLORS.ink} strokeWidth={4} />
+          <SvgText x={bx + w + 18} y={inline ? by : by + 54} size={(inline ? 36 : 40) * up} anchor="start" mono weight={crisp ? 700 : 600}>{`${Math.round(r.pct)} %`}</SvgText>
         </g>
       );
     })}
   </g>
-);
+  );
+};
 
 export const Pips: React.FC<{ x: number; y: number; n: number; total: number; color: string }> = ({ x, y, n, total, color }) => (
   <g>{Array.from({ length: total }, (_, i) => <rect key={i} x={x + i * 46} y={y} width={34} height={34} rx={8} fill={i < n ? color : 'none'} stroke={color} strokeWidth={4} opacity={i < n ? 1 : 0.5} />)}</g>

@@ -699,7 +699,7 @@ def cmd_build(a):
     chapters = []
     for c in ep.get("chapters") or []:
         chapters.append({"no": c["no"] if "no" in c else c[False], "title": c.get("title", "")})
-    ep_in = {"id": ep.get("id"), "title": ep.get("title"), "series": ep.get("series"), **({"channel": ep["channel"]} if ep.get("channel") else {}), **({"lint": ep["lint"]} if ep.get("lint") else {}), "fps": ep.get("fps", 30),
+    ep_in = {"id": ep.get("id"), "title": ep.get("title"), "series": ep.get("series"), **({"channel": ep["channel"]} if ep.get("channel") else {}), **({"lint": ep["lint"]} if ep.get("lint") else {}), **({"look": ep["look"]} if ep.get("look") else {}), "fps": ep.get("fps", 30),
              "size": ep.get("size") or {"width": 1920, "height": 1080}, "chapters": chapters}
     bgm = dict(ep.get("bgm") or {})
     if getattr(a, "bgm", None):                       # one-off ear-check: --bgm calm-ambient-piano

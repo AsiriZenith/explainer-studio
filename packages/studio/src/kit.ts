@@ -3,6 +3,7 @@ export * from '../../kit/src/network';
 export { DnsPhase } from '../../kit/src/network/DnsSpread';
 export { loadSeriesFonts } from '../../kit/src/theme/fonts';
 export { COLORS, LAYOUT, BASE_LAYOUT, TYPE_ROLES } from '../../kit/src/theme/tokens';
+export { LookProvider, type Look } from '../../kit/src/theme/look';
 export { SeriesStage } from '../../kit/src/stage/SeriesStage';
 export { ChapterTitle, chapterDemoteAt, CHAPTER_CONTENT_DELAY, DEMOTE_FRAMES } from '../../kit/src/chapter/ChapterTitle';
 export { MarkerKeyText, markerDoneAt } from '../../kit/src/emphasis/MarkerKeyText';

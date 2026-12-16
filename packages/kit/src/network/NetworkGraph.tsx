@@ -15,6 +15,7 @@ import { AbsoluteFill, spring, useCurrentFrame, useVideoConfig } from 'remotion'
 import { EASE, FONT, bezier, mix, ramp, softShadow } from '../fixtures/Polish';
 import { alpha } from '../fixtures/Look';
 import { COLORS } from '../theme/tokens';
+import { useCrisp } from '../theme/look';
 import {
   EDGE_DRAW_FRAMES, NODE_SIZE, bez, curveBetween, curvePath, nodeMap, nodePosAt, nodeRectAt, nodeScaleAt, portAt,
   type Curve, type GraphEdge, type GraphNode, type Rect, type Side,
@@ -191,6 +192,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
   nodes, edges, schedule, show = {}, badges = [], capacity = 4, failMarkHold = 300, settleAt, hue, dim, readoutScale = 1,
 }) => {
   const f = useCurrentFrame();
+  const crisp = useCrisp(); // look: crisp (TASK-024): a server that merely LEFT the pool and a missed cart are neutral, coral stays for real failures
   const { fps, durationInFrames } = useVideoConfig();
   const map = nodeMap(nodes);
   const sched = schedule;
@@ -211,11 +213,14 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       if (c) lvl = c.state === 'down' ? ramp(f, c.frame, 12, EASE.out) : 1 - ramp(f, c.frame, 12, EASE.out);
     }
     // ipHash pool change: a server that left the pool reads as down
-    if (sched.poolEvents.length && !poolMemberAt(sched, id, f)) {
-      const leave = [...sched.poolEvents].reverse().find((e) => e.nodeId === id && e.action === 'leave' && e.frame <= f);
-      lvl = Math.max(lvl, leave ? ramp(f, leave.frame, 12, EASE.out) : 1);
-    }
+    if (!crisp) lvl = Math.max(lvl, poolLeftLevel(id));
     return lvl;
+  };
+  /** ipHash pool change: how far a server has left the pool (0..1) */
+  const poolLeftLevel = (id: string) => {
+    if (!sched || !isServer(id) || !sched.poolEvents.length || poolMemberAt(sched, id, f)) return 0;
+    const leave = [...sched.poolEvents].reverse().find((e) => e.nodeId === id && e.action === 'leave' && e.frame <= f);
+    return leave ? ramp(f, leave.frame, 12, EASE.out) : 1;
   };
   /** failover: the active LB died (0..1) */
   const lbDeadLevel = (id: string) => (sched?.failover && id === sched.failover.active ? ramp(f, sched.failover.failAt, 8, EASE.out) : 0);
@@ -501,13 +506,14 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       }
     }
     const down = downLevel(n.id);
+    const left = crisp ? poolLeftLevel(n.id) : 0; // crisp: neutral "LEFT" instead of coral "DOWN"
     const lbDead = lbDeadLevel(n.id);
     const crashed = crashLevel(n.id);
     const crashEvt = sched && n.kind === 'server' ? lastAliveChange(sched, n.id, f) : undefined;
     const crashPulse = crashEvt && crashEvt.type === 'crash' ? pulseAmp(f, crashEvt.frame) : 0;
     const upChange = sched && show.health ? lastHealthChange(sched, n.id, f) : undefined;
     if (upChange?.state === 'up') pulse = Math.max(pulse, pulseAmp(f, upChange.frame));
-    const tealK = Math.max(pulse, 0.4 * lit) * (1 - down);
+    const tealK = Math.max(pulse, 0.4 * lit) * (1 - Math.max(down, left));
     const coralK = Math.max(crashPulse, 0.75 * crashed, 0.6 * down, 0.75 * lbDead);
 
     // counter + load
@@ -532,8 +538,8 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     }
 
     const lbDown = sched && show.health && n.kind === 'server' ? healthAt(sched, n.id, f).lb === 'down' : false;
-    const status: 'none' | 'crashed' | 'down' = lbDown || down > 0.5 || lbDead > 0 || (isDirect && crashed > 0) ? 'down' : crashed > 0 ? 'crashed' : 'none';
-    const statusOp = status === 'down' ? Math.max(lbDead, isDirect ? crashed : 0, down > 0.5 ? 1 : 0, lbDown ? 1 : 0) : crashed;
+    const status: 'none' | 'crashed' | 'down' | 'left' = lbDown || down > 0.5 || lbDead > 0 || (isDirect && crashed > 0) ? 'down' : crashed > 0 ? 'crashed' : left > 0.5 ? 'left' : 'none';
+    const statusOp = status === 'down' ? Math.max(lbDead, isDirect ? crashed : 0, down > 0.5 ? 1 : 0, lbDown ? 1 : 0) : status === 'left' ? left : crashed;
 
     return (
       <div key={`n-${n.id}`} style={{ position: 'absolute', left: c.x, top: c.y, width: 0, height: 0, opacity: dimOf(n.id) }}>
@@ -547,7 +553,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
         ) : null)}
         <div style={{
           position: 'absolute', left: -base.w / 2, top: -base.h / 2, width: base.w, height: base.h,
-          opacity: e.op * (1 - 0.65 * down),
+          opacity: e.op * (1 - 0.65 * Math.max(down, left)),
           transform: `translate(${e.tx.toFixed(2)}px, ${e.ty.toFixed(2)}px) scale(${(e.scale * s).toFixed(4)})`,
           transformOrigin: e.origin,
           filter: e.blur > 0.05 ? `blur(${e.blur.toFixed(2)}px)` : undefined,
@@ -618,15 +624,15 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
           return (
             <>
               {here.map((c, i) => chip(`cart-${c.client}`, clientLetter(c.client), i, COLORS.blueSoft, ramp(f, c.since, 6, EASE.linear), mix(0.7, 1, ramp(f, c.since, 10, EASE.overshoot))))}
-              {lost.map((c, i) => chip(`lost-${c.client}`, clientLetter(c.client), here.length + i, COLORS.coral, 1 - ramp(f, c.at + 30, 22, EASE.out), 1))}
+              {lost.map((c, i) => chip(`lost-${c.client}`, clientLetter(c.client), here.length + i, crisp ? COLORS.ink2 : COLORS.coral, 1 - ramp(f, c.at + 30, 22, EASE.out), 1))}
               {miss.map((c, mi) => (
                 <div key={`miss-${c.client}-${c.at}`} style={{
                   // in the cart row, after this server's own carts. The row sits LEFT of the node, growing leftwards (TASK-012: the ×1.4 chips no longer fit between servers)
                   position: 'absolute', right: (base.w / 2) * s + 14 + (here.length + lost.length + mi) * 128, top: -34, height: 68, padding: '0 18px', borderRadius: 14, display: 'flex', alignItems: 'center', gap: 12, boxSizing: 'border-box',
-                  background: alpha(COLORS.coral, 0.16), border: `2.5px solid ${COLORS.coral}`, opacity: e.op * ramp(f, c.at, 6, EASE.linear),
-                  transform: `scale(${mix(0.7, 1, ramp(f, c.at, 8, EASE.overshoot)).toFixed(3)})`, transformOrigin: '100% 50%', fontFamily: FONT.mono, fontSize: 50, fontWeight: 700, color: COLORS.coral, whiteSpace: 'nowrap',
+                  background: crisp ? alpha(COLORS.ink, 0.08) : alpha(COLORS.coral, 0.16), border: `${crisp ? 3 : 2.5}px solid ${crisp ? COLORS.ink2 : COLORS.coral}`, opacity: e.op * ramp(f, c.at, 6, EASE.linear),
+                  transform: `scale(${mix(0.7, 1, ramp(f, c.at, 8, EASE.overshoot)).toFixed(3)})`, transformOrigin: '100% 50%', fontFamily: FONT.mono, fontSize: 50, fontWeight: 700, color: crisp ? COLORS.ink : COLORS.coral, whiteSpace: 'nowrap',
                 }}>
-                  <svg width={30} height={30} viewBox="-10 -10 20 20"><path d="M -7 -7 L 7 7 M 7 -7 L -7 7" stroke={COLORS.coral} strokeWidth={3.6} strokeLinecap="round" /></svg>
+                  <svg width={30} height={30} viewBox="-10 -10 20 20"><path d="M -7 -7 L 7 7 M 7 -7 L -7 7" stroke={crisp ? COLORS.ink : COLORS.coral} strokeWidth={3.6} strokeLinecap="round" /></svg>
                   {clientLetter(c.client)}
                 </div>
               ))}
@@ -637,12 +643,12 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
           <div style={{
             position: 'absolute', right: (-base.w / 2) * s - 14, top: (-base.h / 2) * s - 34, height: 60, padding: '0 18px', borderRadius: 30,
             display: 'flex', alignItems: 'center', boxSizing: 'border-box',
-            background: mixHex(COLORS.bg[1], COLORS.coral, 0.22), border: `2.5px solid ${COLORS.coral}`,
-            fontFamily: FONT.mono, fontSize: 42, fontWeight: 700, color: COLORS.coral,
+            background: status === 'left' ? alpha(COLORS.surface2, 0.96) : mixHex(COLORS.bg[1], COLORS.coral, 0.22), border: `${status === 'left' ? 3 : 2.5}px solid ${status === 'left' ? COLORS.ink2 : COLORS.coral}`,
+            fontFamily: FONT.mono, fontSize: 42, fontWeight: 700, color: status === 'left' ? COLORS.ink : COLORS.coral,
             opacity: e.op * statusOp,
-            transform: status === 'down' ? undefined : `scale(${mix(0.7, 1, ramp(f, lastAliveChange(sched!, n.id, f)!.frame, 10, EASE.out)).toFixed(3)})`,
+            transform: status === 'down' || status === 'left' ? undefined : `scale(${mix(0.7, 1, ramp(f, lastAliveChange(sched!, n.id, f)!.frame, 10, EASE.out)).toFixed(3)})`,
             transformOrigin: '100% 100%',
-          }}>{status === 'down' ? 'DOWN' : '?'}</div>
+          }}>{status === 'down' ? 'DOWN' : status === 'left' ? 'LEFT' : '?'}</div>
         )}
       </div>
     );

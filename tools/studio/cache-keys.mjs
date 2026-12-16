@@ -319,6 +319,8 @@ export function sceneKey(data, scene, settingsKey) {
     // TASK-016: the optional burned-in bug depends on the scene's absolute start and the other scenes' types; when it is off nothing changes
     bug: bug ? short(JSON.stringify([bug, scene.start, all.map((x) => [x.type, x.start, x.frames, x.chapter?.intro, x.chapter?.demoteAt, x.custom?.component])])) : null,
     code, tokens: tokenParts(files), assets: assetParts(files), glue: glueParts(), settings: short(settingsKey),
+    // TASK-024: the episode look (episode.yaml `look`); present only for a non-classic look, so classic episodes keep their keys
+    ...(data.look ? { look: data.look } : {}),
   };
   return { hash: sha(JSON.stringify(parts)), parts };
 }

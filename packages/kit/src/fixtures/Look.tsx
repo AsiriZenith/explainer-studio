@@ -145,9 +145,9 @@ export const glowFilter = (color: string, strength = 0.6) =>
 // 多页叠放的镜头（擦除/转场）只画一个 Stage 做共享底，别每页各画一个——暗角和颗粒会叠两遍、接缝处露馅。
 export const Stage: React.FC<{
   look: Look; keyLight?: { x: number; y: number }; fill?: { x: number; y: number } | null;
-  horizon?: number; intensity?: number; breathe?: number; grain?: number; vignette?: number;
+  horizon?: number; intensity?: number; breathe?: number; grain?: number; vignette?: number; /** < 1 shrinks the key-light ellipse (TASK-024 crisp) */ keyScale?: number;
   children?: React.ReactNode; style?: React.CSSProperties;
-}> = ({ look, keyLight = { x: 0.5, y: 0.08 }, fill = { x: 0.85, y: 0.9 }, horizon, intensity = 1, breathe = 0, grain, vignette, children, style }) => {
+}> = ({ look, keyLight = { x: 0.5, y: 0.08 }, fill = { x: 0.85, y: 0.9 }, horizon, intensity = 1, breathe = 0, grain, vignette, keyScale = 1, children, style }) => {
   const frame = useCurrentFrame();
   const b = 1 + breathe * 0.12 * Math.sin(frame / 38);
   const [t, m, btm] = look.bg;
@@ -158,7 +158,7 @@ export const Stage: React.FC<{
       <div style={{
         position: 'absolute', inset: 0,
         background:
-          `radial-gradient(ellipse 58% 62% at ${keyLight.x * 100}% ${keyLight.y * 100}%, ${alpha(look.light, Math.min(1, k))} 0%, ${alpha(look.light, 0)} 70%)` +
+          `radial-gradient(ellipse ${58 * keyScale}% ${62 * keyScale}% at ${keyLight.x * 100}% ${keyLight.y * 100}%, ${alpha(look.light, Math.min(1, k))} 0%, ${alpha(look.light, 0)} 70%)` +
           (fill ? `, radial-gradient(ellipse 50% 46% at ${fill.x * 100}% ${fill.y * 100}%, ${alpha(look.accent2, f)} 0%, ${alpha(look.accent2, 0)} 72%)` : ''),
         mixBlendMode: look.dark ? 'screen' : 'normal',
       }} />

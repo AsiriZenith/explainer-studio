@@ -5,6 +5,7 @@ series: System Design · Interview Prep
 language: English
 target_minutes: 7
 fps: 30
+look: classic        # classic (EP01 look) | crisp (TASK-024: darker base, higher content contrast, larger small text, neutral miss/left markers)
 size: { width: 1920, height: 1080 }
 # Chapter numbers are referenced by `chapter:` in each scene's front matter. Scenes without a chapter are fine (hook, intro, recap).
 chapters:
