@@ -1,0 +1,9 @@
+reference: {'duration': 424.5, 'frames': 12735, 'size': '1920x1080', 'vcodec': 'h264', 'acodec': 'aac'}
+new:       {'duration': 424.5, 'frames': 12735, 'size': '1920x1080', 'vcodec': 'h264', 'acodec': 'aac'}
+loudness: ref -14.10 LUFS / -1.70 dBFS peak; new -14.10 LUFS / -1.60 dBFS peak
+duration difference +0.000 s, frame count equal
+still 1 at   42.45 s: mean abs difference 0.0000 / 255, max 0
+still 2 at  127.35 s: mean abs difference 0.0000 / 255, max 0
+still 3 at  212.25 s: mean abs difference 0.0000 / 255, max 0
+still 4 at  297.15 s: mean abs difference 0.0000 / 255, max 0
+still 5 at  382.05 s: mean abs difference 0.0000 / 255, max 0

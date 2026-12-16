@@ -25,7 +25,7 @@ explainer-studio/                       (git: engine only)
 ├── packages/
 │   ├── kit/                            # shared components: theme, fonts, timing, NetworkGraph …; tests + test/fixtures
 │   └── studio/                         # ONE Remotion project; EPISODE=<id>; SceneRenderer reads build/scenes.json
-├── tools/                              # studio.py (new / intake / align / build / render / export) · templates/ · lib/ (episodes-dir resolver) · studio/ (stage, run, build, render, qa, export)
+├── tools/                              # studio.py (new / voice / intake / align / build / render / export / make / review / guide) · templates/ · lib/ (episodes-dir resolver) · studio/ (stage, run, build, render, audio-mix, qa, review, export)
 └── trials/                             # one-off experiments (e.g. glow-orb-ambient)
 
 D:\my-works\video-lab\explainer-episodes\   (NOT git; env EXPLAINER_EPISODES_DIR; default ../explainer-episodes)
@@ -38,6 +38,18 @@ D:\my-works\video-lab\explainer-episodes\   (NOT git; env EXPLAINER_EPISODES_DIR
     ├── legacy/                         # script.md, narration.txt, frags.md (history only)
     ├── build/                          # generated: public/ (staged fonts, audio), scenarios.json, bundle
     └── renders/                        # scenes/ (cached chunks), audio/, qa/, final/ (YouTube export), <id>.mp4
+```
+
+## The 3-gate workflow (EP03 onward)
+
+Plan + preview (A) → Draft (B) → Final (C); details and the table in `WORKFLOW.md`. You steer from one page: after `studio make …` open
+`<episode>\renders\review\index.html`, write notes in `renders\review\NOTES.md`, then tell Claude Code the gate is passed. Gate task skeletons: `docs/tasks/TEMPLATE-gate-A.md`, `-B.md`, `-C.md`.
+
+```text
+python tools/studio.py make  ep03-slug --until draft          # voice → intake → align → build → full-size draft → review (cached; re-run resumes)
+python tools/studio.py make  ep03-slug --until draft --scenes S07   # one scene changed: only its chunk re-renders
+python tools/studio.py make  ep03-slug --until final          # needs storyboard/APPROVED: final build + render + export + review
+python tools/studio.py review ep03-slug                        # just rebuild the review page
 ```
 
 ## How to run a task in Claude Code
@@ -88,6 +100,7 @@ next task. One task per session is fine — everything needed is in the files, n
 | TASK-026 | EP02 final: non-draft build, full render (7:04.5, −14.1 LUFS), export v1, upload package, guide published to the site folder, LESSONS-EP02 | REPORT-026 | You verify and upload EP02; next episode starts at TASK-029 (`episode-3/`) | **done** (ready to upload) |
 | TASK-027 | EP01: "free PDF guide" line + pill in the outro (S15), full EP01 re-render (kit changes), export v9, upload package (guide link, schedule), v6/v7 cleanup | REPORT-027 | You watch the v9 outro; then write the EP01 guide in Claude chat and `publish-guide ep01-load-balancer`; next task = TASK-028 (`episode-3/`) | **done** (awaiting your review) |
 | TASK-028 | Guides: branded PDF header/footer (`puppeteer-core`), `publish-guide --keep-pdf`, `guide_title`, EP01 guide published to the site + EP02 updated (approved PDFs shipped byte-identical) | REPORT-028 | You push `uncodedev-guides`, then upload EP01 | **done** (awaiting your review) |
+| TASK-029 | Pipeline: `studio make` (one cached chain), direct ffmpeg audio mixer (default), full-size draft, `studio review` page, `align --scenes` merge, 3-gate workflow + gate templates | REPORT-029 (`docs/reports/pipeline/`) | You read the report and open the first review page; EP03 tasks start at TASK-030 | **done** (awaiting your review) |
 | EP02 | Consistent Hashing (`ep02-consistent-hashing`, ≈ 8 min). Tasks/reports in `docs/tasks/episode-2/` and `docs/reports/episode-2/`. TASK-021 = simpler visuals (A/B previews; the user chose A "Zones"). TASK-022 = HashZones scene type + NetworkGraph moved-keys counter + full voice. TASK-023 = storyboard + draft build/render of all 13 scenes. TASK-025 = last fixes + guide + site + upload package. TASK-026 = final build, render, export. Status: **ready to upload**. Next episode starts at TASK-029 in `episode-3/` | — | — | ready to upload |
 
 Decisions that override older docs: `reports/episode-1/REPORT-001-feedback.md`, `reports/episode-1/REPORT-002-feedback.md`, `reports/episode-1/REPORT-002A-feedback.md`, `reports/episode-1/REPORT-002B-feedback.md`, `reports/episode-1/REPORT-003-feedback.md`, `reports/episode-1/REPORT-004-feedback.md`, `reports/episode-1/REPORT-004B-feedback.md`, `reports/episode-1/REPORT-007-feedback.md`, `reports/episode-1/REPORT-015-feedback.md`.
@@ -101,6 +114,7 @@ Decisions that override older docs: `reports/episode-1/REPORT-001-feedback.md`, 
 
 ## Naming conventions
 
+- Tool/pipeline tasks live in `docs/tasks/pipeline/` (reports in `docs/reports/pipeline/`); numbering stays global. Gate templates: `docs/tasks/TEMPLATE-gate-*.md`.
 - Tasks: `TASK-001.md` (number only). Reports: `REPORT-001.md` (same number as its task).
 - **Task numbers stay global and sequential** across episodes. EP02's first task is TASK-019, not TASK-001.
 - A task and its report go in the `episode-N/` folder of the episode that was in production when the task ran

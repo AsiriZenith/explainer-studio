@@ -6,8 +6,10 @@
   python tools/studio.py intake <episode> [--allow-missing-audio]
   python tools/studio.py align  <episode> [--allow-missing-audio] [--model small.en] [--scenes S04,S08]
   python tools/studio.py build  <episode> [--draft] [--scenes S02,S04,S08] [--bgm NAME]   (TASK-008: specs + alignment -> build/scenes.json)
-  python tools/studio.py render <episode> [--scenes S03,S07] [--draft] [--force] [--explain-cache] [--dry-run]            (TASK-009: chunked cached render + audio master + QA)
+  python tools/studio.py render <episode> [--scenes S03,S07] [--draft | --quick] [--force] [--explain-cache] [--dry-run] [--audio-engine ffmpeg|remotion] [--concurrency N]   (TASK-009/029)
   python tools/studio.py export <episode>                                                    (TASK-009: renders/final/ YouTube deliverables)
+  python tools/studio.py make   <episode> [--until voice|align|build|draft|final] [--scenes S03,S07] [--skip voice,align] [--no-review]   (TASK-029: the whole chain, cached)
+  python tools/studio.py review <episode> [--gate preview|draft|final]                       (TASK-029: renders/review/index.html)
   python tools/studio.py guide <episode>                                                     (TASK-025: companion/*-guide.md -> <slug>-guide.pdf + .html)
   python tools/studio.py publish-guide <episode> [--keep-pdf]                                             (TASK-025: copy the guide into the guides site folder, regenerate index)
 
@@ -575,10 +577,31 @@ def cmd_align(a):
         print(f"{sid}: skipped - audio {why}")
     doc = {"episode": r["episode"], "model": a.model, "language": "en", "scenes": out_scenes,
            "skipped": [{"id": s, "reason": w} for s, w in skipped]}
-    write_json(os.path.join(ed, "build", "alignment.json"), doc)
+    ap_path = os.path.join(ed, "build", "alignment.json")
+    if want and os.path.isfile(ap_path):     # TASK-029: --scenes REPLACES only the named scenes, the rest of the file stays
+        doc = merge_alignment(json.load(open(ap_path, encoding="utf-8")), doc, [s["id"] for s in scenes], want)
+        print(f"merged into build/alignment.json: {len(doc['scenes'])} scene(s) in the file, {len(out_scenes)} replaced")
+    write_json(ap_path, doc)
     write_text(os.path.join(ed, "build", "alignment.md"), alignment_md(doc))
     print(f"model {a.model} loaded in {t_load:.1f}s; transcription {asr_s:.1f}s for {audio_s:.1f}s of audio (uncached)")
     print("wrote build/alignment.json, build/alignment.md")
+
+
+def merge_alignment(old, new, order, replaced):
+    """TASK-029: `align --scenes S15` must not drop the other scenes. `new` holds the freshly aligned scenes (and the skipped list for
+    the named ones); every scene of `old` that is not named in `replaced` is kept. Scenes are written in script order."""
+    keep = {s["id"]: s for s in old.get("scenes", []) if s["id"] not in replaced}
+    keep.update({s["id"]: s for s in new["scenes"]})
+    skipped = {s["id"]: s for s in old.get("skipped", []) if s["id"] not in replaced}
+    skipped.update({s["id"]: s for s in new.get("skipped", [])})
+    for i in list(skipped):
+        if i in keep:
+            del skipped[i]
+    rank = {sid: n for n, sid in enumerate(order)}
+    out = dict(new)
+    out["scenes"] = sorted(keep.values(), key=lambda s: rank.get(s["id"], 10 ** 6))
+    out["skipped"] = sorted(skipped.values(), key=lambda s: rank.get(s["id"], 10 ** 6))
+    return out
 
 
 def alignment_md(doc):
@@ -674,6 +697,20 @@ def cmd_typecheck(a):
     sys.exit(1 if typecheck() else 0)
 
 
+def _count_expect(node):
+    """number of story-check entries (`expect:` lists) anywhere inside a scene spec"""
+    n = 0
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k == "expect" and isinstance(v, dict):
+                n += sum(len(x) for x in v.values() if isinstance(x, list))
+            else:
+                n += _count_expect(v)
+    elif isinstance(node, list):
+        n += sum(_count_expect(x) for x in node)
+    return n
+
+
 def cmd_build(a):
     ed = episode_dir(a.episode)
     if not getattr(a, "skip_typecheck", False):
@@ -737,6 +774,9 @@ def cmd_build(a):
     for p_ in res.get("pending", []):
         print(f"component pending: {p_['scene']} - " + "; ".join(p_["items"]))
     write_json(os.path.join(ed, "build", "build-meta.json"), {"draft": bool(a.draft), "scenes": want, "bgm": (ep_in.get("bgm") or {}).get("track")})
+    # TASK-029: kept for `studio review` (lint warnings per scene; story checks = the `expect:` entries a scene's spec carries, they FAIL the build when wrong)
+    write_json(os.path.join(ed, "build", "build-warnings.json"), {"warnings": res.get("warnings", []), "pending": res.get("pending", []),
+                                                                   "expect": {sid: _count_expect(sp) for sid, sp in specs.items()}})
     print(f"built {'slice ' + ','.join(want) if want else 'episode'}: {res['totalFrames']} frames{' (draft)' if a.draft else ''}")
     print("wrote build/scenes.json, build/timeline.md")
 
@@ -750,7 +790,11 @@ def cmd_render(a):
     ed = episode_dir(a.episode)
     args = [os.path.basename(ed)]
     if a.scenes: args += ["--scenes", a.scenes]
-    if a.draft: args.append("--draft")
+    if a.quick: args.append("--quick")
+    elif a.draft: args.append("--draft")
+    if a.audio_engine: args += ["--audio-engine", a.audio_engine]
+    if a.concurrency: args += ["--concurrency", str(a.concurrency)]
+    if a.tag: args += ["--tag", a.tag]
     if a.force: args.append("--force")
     if a.no_qa: args.append("--no-qa")
     if a.explain_cache: args.append("--explain-cache")
@@ -775,6 +819,278 @@ def cmd_publish_guide(a):
 def cmd_export(a):
     ed = episode_dir(a.episode)
     _node("export.mjs", [os.path.basename(ed), *(["--allow-draft"] if a.allow_draft else [])])
+
+
+# ---------------------------------------------------------------- make / review (TASK-029)
+MAKE_STAGES = ["voice", "align", "build", "draft", "final"]
+
+
+class StepFailed(Exception):
+    def __init__(self, step, message, scene=None):
+        super().__init__(message)
+        self.step, self.message = step, message
+        self.scene = scene or (re.search(r"\bS\d{2}\b", message) or [None])[0]
+
+
+def _jload(path, default=None):
+    try:
+        return json.load(open(path, encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def _files_sig(paths):
+    """cheap change signature of files: [(name, size, mtime_ns)]"""
+    out = []
+    for p in sorted(paths):
+        try:
+            st = os.stat(p)
+            out.append((os.path.basename(p), st.st_size, st.st_mtime_ns))
+        except OSError:
+            pass
+    return out
+
+
+def _tree_sha(dirs, skip=("node_modules", "out", "bundle", ".remotion")):
+    h = hashlib.sha1()
+    for d in dirs:
+        for root, ds, fs_ in os.walk(d):
+            ds[:] = sorted(x for x in ds if x not in skip)
+            for f in sorted(fs_):
+                if f.lower().endswith((".md", ".txt")):
+                    continue
+                p = os.path.join(root, f)
+                h.update(os.path.relpath(p, _REPO).replace("\\", "/").encode())
+                h.update(open(p, "rb").read())
+    return h.hexdigest()
+
+
+def _tool_run(args, quiet=False):
+    """run `studio.py <args>` as a child process, stream its output, return (exit code, lines)"""
+    p = subprocess.Popen([sys.executable, "-X", "utf8", os.path.abspath(__file__), *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         text=True, encoding="utf-8", errors="replace", cwd=_REPO, env={**os.environ, "PYTHONUTF8": "1"})
+    lines, warn = [], 0
+    for line in p.stdout:
+        clean = line.rstrip()
+        if re.match(r"^(Rendered|Encoded|Bundled|Piping|Muting|Compositing) ?\d*", clean) and "/" in clean[:40] or clean.startswith(("Rendered ", "Encoded ")):
+            continue                  # Remotion progress lines: hundreds per chunk
+        if clean.startswith("warning: "):
+            warn += 1                 # lint warnings go to the review page; here only the count
+            lines.append(clean)
+            continue
+        lines.append(clean)
+        if not quiet:
+            print(line, end="", flush=True)
+    if warn and not quiet:
+        print(f"({warn} build warning(s): listed per scene on the review page)", flush=True)
+    p.wait()
+    return p.returncode, lines
+
+
+def _fail_text(lines, n=3):
+    """what to tell the user about a failed step: the exception line of a traceback, else the last meaningful lines"""
+    keep = [re.sub(r"\x1b\[[0-9;]*m", "", l).rstrip() for l in lines]
+    keep = [l.strip() for l in keep if l.strip() and not re.fullmatch(r"[\s\^~]+", l) and not l.strip().startswith(("Rendered ", "Encoded ", "Bundled ", "at ", "File \"", "Traceback", "raise ", "return "))]
+    exc = [l for l in keep if re.match(r"^[\w.]*(Error|Exception|Exit)\b.*", l)]
+    out = exc[-1:] if exc else keep[-n:]
+    return " / ".join(out) if out else "(no output)"
+
+
+def _fmt_s(sec):
+    return f"{int(sec // 60)}m{int(sec % 60):02d}s" if sec >= 60 else f"{sec:.1f}s"
+
+
+def cmd_make(a):
+    import time
+    ed = episode_dir(a.episode)
+    eid = os.path.basename(ed)
+    until = a.until
+    until_i = MAKE_STAGES.index(until)
+    scenes = [x.strip() for x in a.scenes.split(",")] if a.scenes else None
+    skip = {x.strip() for x in (a.skip or "").split(",") if x.strip()}
+    sc_args = ["--scenes", ",".join(scenes)] if scenes else []
+    build_dir = os.path.join(ed, "build")
+    stamps_path = os.path.join(build_dir, "make-stamps.json")
+    stamps = _jload(stamps_path, {})
+    rows, t_all = [], time.time()
+    gate = "preview" if until_i <= 2 else "draft" if until == "draft" else "final"
+    print(f"make {eid} --until {until}" + (f" --scenes {','.join(scenes)}" if scenes else "") + f"   (gate: {gate})")
+
+    def run_step(name, fn):
+        t0 = time.time()
+        print(f"\n== {name}", flush=True)
+        try:
+            res, note = fn()
+        except StepFailed as e:
+            rows.append((name, "FAILED", time.time() - t0, e.message[:140]))
+            raise
+        rows.append((name, res, time.time() - t0, note))
+        print(f"== {name}: {res}" + (f" ({note})" if note else ""), flush=True)
+
+    def sig_save():
+        write_json(stamps_path, stamps)
+
+    # ---- voice
+    def s_voice():
+        if "voice" in skip:
+            return "skipped", "--skip voice"
+        adir = os.path.join(ed, "audio")
+        before = _files_sig(os.path.join(adir, f) for f in os.listdir(adir) if f.lower().endswith(AUDIO_EXT)) if os.path.isdir(adir) else []
+        code, lines = _tool_run(["voice", eid, *sc_args])
+        if code:
+            raise StepFailed("voice", _fail_text(lines))
+        after = _files_sig(os.path.join(adir, f) for f in os.listdir(adir) if f.lower().endswith(AUDIO_EXT)) if os.path.isdir(adir) else []
+        return ("HIT", "narration unchanged") if before == after else ("MISS", "narration generated")
+
+    # ---- intake (always runs: it has its own per-file cache; cheap)
+    def s_intake():
+        adir = os.path.join(ed, "build", "audio")
+        before = _files_sig(os.path.join(adir, f) for f in os.listdir(adir) if f.endswith(".wav")) if os.path.isdir(adir) else []
+        r = run_intake(ed, False, quiet=True)
+        if r["errors"]:
+            raise StepFailed("intake", "; ".join(r["errors"][:3]))
+        after = _files_sig(os.path.join(adir, f) for f in os.listdir(adir) if f.endswith(".wav"))
+        return ("HIT", f"{len(r['scenes'])} scenes, {len(r['warnings'])} warning(s)") if before == after else ("MISS", "audio converted")
+
+    # ---- align (per-scene stamp: text + audio + model; only changed scenes are re-aligned, merged into alignment.json)
+    def s_align():
+        if "align" in skip:
+            return "skipped", "--skip align"
+        r = run_intake(ed, False, quiet=True)
+        _, ep_scenes, _, _ = load_episode(ed)
+        model = "small.en"
+        cur = {}
+        for sc in ep_scenes:
+            info = next((x for x in r["scenes"] if x["id"] == sc["id"]), None)
+            if info and isinstance(info["audio"], dict):
+                cur[sc["id"]] = hashlib.sha1((sc["text"] + "|" + model + "|" + sha1(os.path.join(ed, info["audio"]["wav"]))).encode()).hexdigest()
+        ap_path = os.path.join(ed, "build", "alignment.json")
+        al = _jload(ap_path)
+        have = {x["id"] for x in al["scenes"]} if al else set()
+        old = (stamps.get("align") or {}).get("scenes")
+        if old is None and al:        # episodes aligned before TASK-029: trust alignment.json when it is newer than every input
+            newest = max([os.path.getmtime(os.path.join(ed, "build", "audio", f)) for f in os.listdir(os.path.join(ed, "build", "audio")) if f.endswith(".wav")] +
+                         [os.path.getmtime(os.path.join(ed, "script", f)) for f in os.listdir(os.path.join(ed, "script"))] + [0])
+            if os.path.getmtime(ap_path) >= newest:
+                old = dict(cur)
+        old = old or {}
+        todo = [sid for sid in cur if (not scenes or sid in scenes) and (sid not in have or old.get(sid) != cur[sid])]
+        if not todo:
+            stamps["align"] = {"scenes": {**old, **{k: v for k, v in cur.items() if k in have}}}
+            sig_save()
+            return "HIT", f"{len(have)} scenes aligned, none changed"
+        whole = al is None or set(todo) == set(cur)
+        code, lines = _tool_run(["align", eid, *([] if whole else ["--scenes", ",".join(todo)])])
+        if code:
+            raise StepFailed("align", _fail_text(lines))
+        stamps["align"] = {"scenes": {**old, **{k: cur[k] for k in todo}}}
+        sig_save()
+        return "MISS", f"aligned {', '.join(todo)}" + ("" if not whole else " (whole episode)")
+
+    # ---- build (full episode every time: a slice would shift every frame offset and miss the render cache)
+    def s_build():
+        final = until == "final"
+        if final and read_approved(ed) is None:
+            raise StepFailed("build", "storyboard/APPROVED is missing: the user approves scenes (lists their ids there, or `all`) before a final build.")
+        inputs = []
+        for sub in ("storyboard", "script"):
+            d = os.path.join(ed, sub)
+            for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+                p = os.path.join(d, f)
+                if os.path.isfile(p):
+                    inputs.append((f"{sub}/{f}", sha1(p)))
+        for rel in ("episode.yaml", os.path.join("build", "alignment.json")):
+            p = os.path.join(ed, rel)
+            inputs.append((rel, sha1(p) if os.path.isfile(p) else None))
+        code_sha = _tree_sha([os.path.join(_REPO, "packages", "kit", "src"), os.path.join(_REPO, "packages", "kit", "public"),
+                              os.path.join(_REPO, "packages", "studio", "src")])
+        tool_sha = hashlib.sha1(b"".join(open(os.path.join(HERE, "studio", f), "rb").read() for f in ("build.mjs", "build-entry.ts"))).hexdigest()
+        sig = hashlib.sha1(json.dumps([inputs, code_sha, tool_sha, "final" if final else "draft", a.bgm or ""]).encode()).hexdigest()
+        meta = _jload(os.path.join(build_dir, "build-meta.json"), {})
+        if stamps.get("build") == sig and os.path.isfile(os.path.join(build_dir, "scenes.json")) and bool(meta.get("draft")) == (not final) and not meta.get("scenes"):
+            return "HIT", "inputs and code unchanged"
+        code, lines = _tool_run(["build", eid, *([] if final else ["--draft"]), *(["--bgm", a.bgm] if a.bgm else [])])
+        if code:
+            raise StepFailed("build", _fail_text(lines, 4))
+        stamps["build"] = sig
+        sig_save()
+        return "MISS", ("final build" if final else "draft build") + f": {next((l for l in lines if l.startswith('built')), '')}"
+
+    # ---- render (its own per-scene cache says HIT/MISS)
+    def s_render():
+        mode_flags = ["--quick"] if a.quick and until != "final" else ["--draft"] if until != "final" else []
+        args = ["render", eid, *mode_flags, *sc_args]
+        if a.force: args.append("--force")
+        if a.audio_engine: args += ["--audio-engine", a.audio_engine]
+        if a.concurrency: args += ["--concurrency", str(a.concurrency)]
+        code, lines = _tool_run(args)
+        if code:
+            raise StepFailed("render", _fail_text(lines, 4))
+        lr = _jload(os.path.join(ed, "renders", "last-render-quick.json" if "--quick" in mode_flags else "last-render-draft.json" if mode_flags else "last-render.json"), {})
+        n_all, n_new = len(lr.get("scenes", [])), len(lr.get("rendered", []))
+        if lr.get("qa") == "FAILED":
+            qs = _jload(os.path.join(ed, "renders", "qa-quick" if "--quick" in mode_flags else "qa-draft" if mode_flags else "qa", "summary.json"), {})
+            raise StepFailed("render", "QA failed: " + "; ".join(qs.get("failures", ["see the render output"])[:2]))
+        note = f"{n_new}/{n_all} chunks rendered" + (f" ({', '.join(lr.get('rendered', [])[:6])}{'…' if n_new > 6 else ''})" if n_new else "") + f"; audio {'re-mixed' if lr.get('audioRendered') else 'cached'}"
+        return ("MISS" if n_new or lr.get("audioRendered") else "HIT"), note
+
+    # ---- export
+    def s_export():
+        if scenes:
+            return "skipped", "--scenes given: export needs the whole episode"
+        code, lines = _tool_run(["export", eid])
+        if code:
+            raise StepFailed("export", _fail_text(lines, 4))
+        m = next((l for l in lines if "v" in l and l.strip().startswith("export")), "")
+        return "MISS", m.strip()[:100]
+
+    # ---- review
+    def s_review():
+        r = subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "studio", "review.py"), eid, "--gate", gate], capture_output=True, text=True, encoding="utf-8", cwd=_REPO)
+        if r.returncode:
+            raise StepFailed("review", (r.stderr or r.stdout).strip().splitlines()[-1] if (r.stderr or r.stdout).strip() else "review failed")
+        line = next((l for l in r.stdout.splitlines() if l.startswith("review:")), "")
+        return "done", line.replace("review: ", "")
+
+    ok, failure = True, None
+    try:
+        run_step("voice", s_voice)
+        if until_i >= 1:
+            run_step("intake", s_intake)
+            run_step("align", s_align)
+        if until_i >= 2:
+            run_step("build", s_build)
+        if until_i >= 3:
+            run_step("render", s_render)
+        if until == "final":
+            run_step("export", s_export)
+        if not a.no_review:
+            run_step("review", s_review)
+    except StepFailed as e:
+        ok, failure = False, e
+
+    total = time.time() - t_all
+    table = ["| step | result | time | note |", "|---|---|---|---|"] + [f"| {n} | {r} | {_fmt_s(t)} | {note} |" for n, r, t, note in rows]
+    print("\n" + "\n".join(table))
+    print(f"total {_fmt_s(total)}")
+    head = f"## {time.strftime('%Y-%m-%d %H:%M')} — make --until {until}" + (f" --scenes {','.join(scenes)}" if scenes else "") + f" — {'ok' if ok else 'STOPPED'} — {_fmt_s(total)}"
+    entry = head + "\n\n" + "\n".join(table) + "\n\n"
+    log_path = os.path.join(build_dir, "make-log.md")
+    old_log = open(log_path, encoding="utf-8").read() if os.path.isfile(log_path) else f"# make log — {eid} (newest first)\n\n"
+    marker = old_log.index("\n\n") + 2
+    write_text(log_path, old_log[:marker] + entry + old_log[marker:])
+    if not ok:
+        e = failure
+        print(f"\nSTOPPED at {e.step}" + (f" (scene {e.scene})" if e.scene else "") + f": {e.message}")
+        print(f"Fix that, then run the same command again: finished steps are cached and it resumes from here.")
+        sys.exit(1)
+    print(f"\nmake log: {log_path}")
+
+
+def cmd_review(a):
+    ed = episode_dir(a.episode)
+    r = subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "studio", "review.py"), os.path.basename(ed), *(["--gate", a.gate] if a.gate else [])], cwd=_REPO)
+    sys.exit(r.returncode)
 
 
 # ---------------------------------------------------------------- main
@@ -823,7 +1139,11 @@ def main():
     p = sub.add_parser("render", help="chunked, cached render (tools/studio/render.mjs): renders/scenes/SNN.mp4 + audio master + QA")
     p.add_argument("episode")
     p.add_argument("--scenes", help="render/concat only these scenes, e.g. S03,S07")
-    p.add_argument("--draft", action="store_true", help="half resolution, fast preview")
+    p.add_argument("--draft", action="store_true", help="full size (1920x1080), cheaper encode (CRF 24, veryfast): judge layout and sharpness (TASK-029)")
+    p.add_argument("--quick", action="store_true", help="the old half-size preview (960x540, CRF 30); own cache (renders/scenes-quick)")
+    p.add_argument("--audio-engine", choices=["ffmpeg", "remotion"], help="audio master: ffmpeg = direct mixer (default, seconds), remotion = the old Remotion audio render (minutes)")
+    p.add_argument("--concurrency", help="Remotion frame-render concurrency per chunk (default 4, env STUDIO_CONCURRENCY)")
+    p.add_argument("--tag", help="write renders/<id>-<tag>.mp4 instead of <id>.mp4 (verification renders)")
     p.add_argument("--force", action="store_true", help="ignore the cache")
     p.add_argument("--no-qa", action="store_true")
     p.add_argument("--explain-cache", action="store_true", help="print HIT/MISS per scene and the audio pass, with the input that changed (then render)")
@@ -833,6 +1153,22 @@ def main():
     p.add_argument("episode")
     p.add_argument("--allow-draft", action="store_true", help="export from a --draft build (test only; recorded in the manifest)")
     p.set_defaults(fn=cmd_export)
+    p = sub.add_parser("make", help="one command: voice -> intake -> align -> build -> render -> export, stops after --until, skips cached steps, ends with `review` (TASK-029)")
+    p.add_argument("episode")
+    p.add_argument("--until", choices=MAKE_STAGES, default="draft", help="voice | align | build | draft (build --draft + full-size draft render) | final (build + render + export; needs storyboard/APPROVED)")
+    p.add_argument("--scenes", help="comma list passed to voice, align and render (build always covers the whole episode), e.g. S03,S07")
+    p.add_argument("--skip", help="comma list of steps to skip: voice,align (e.g. audio recorded by hand)")
+    p.add_argument("--quick", action="store_true", help="draft stage renders the old half-size preview")
+    p.add_argument("--force", action="store_true", help="render: ignore the cache")
+    p.add_argument("--audio-engine", choices=["ffmpeg", "remotion"])
+    p.add_argument("--concurrency")
+    p.add_argument("--bgm", help="build: override the episode's bed for this build")
+    p.add_argument("--no-review", action="store_true", help="do not write renders/review/index.html at the end")
+    p.set_defaults(fn=cmd_make)
+    p = sub.add_parser("review", help="renders/review/index.html: stills, pace, lint, QA audio, what changed, your notes (static page, opens from disk)")
+    p.add_argument("episode")
+    p.add_argument("--gate", choices=["preview", "draft", "final"])
+    p.set_defaults(fn=cmd_review)
     p = sub.add_parser("guide", help="build the free PDF guide: <episode>/companion/*-guide.md -> <episode>/<slug>-guide.pdf + .html (Chrome print, embedded fonts)")
     p.add_argument("episode")
     p.set_defaults(fn=cmd_guide)

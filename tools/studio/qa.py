@@ -9,7 +9,7 @@ Checks (exit 1 when one fails):
     (a) BGM-only windows -30 LUFS +-1.5 · (b) BGM under VO <= -40 and VO-BGM margin >= 28 dB per scene
     (c) no window without VO louder than -20 LUFS momentary · (d) intro card section >= 8 dB below the VO loudness
 
-  python tools/studio/qa.py <episode> [--draft] [--scenes S03,S07]
+  python tools/studio/qa.py <episode> [--draft | --quick] [--scenes S03,S07]
 """
 import json, os, re, subprocess, sys, tempfile
 
@@ -105,6 +105,41 @@ def grab(chunk, frame, fps, dst):
     subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-y", "-i", chunk, "-vf", f"select=eq(n\\,{frame})", "-vframes", "1", dst], check=True)
 
 
+def audio_levels(sc, adir, fps):
+    """VO-vs-BGM margin per scene + the BGM-only windows, from the stems in `adir` (pre-master levels).
+    -> (margins [(id, vo, bgm, margin)], failures, rest windows, rest LUFS, total seconds). Also used by audio-compare.py."""
+    failures, margins = [], []
+    vo_s, bgm_s = os.path.join(adir, "stem-vo.wav"), os.path.join(adir, "stem-bgm.wav")
+    for s in sc["scenes"]:
+        if not s["vo"] or not s["words"]:
+            continue
+        a = (s["start"] + s["words"][0]["f"]) / fps
+        b = (s["start"] + s["vo"]["at"]) / fps + s["vo"]["durationS"]
+        if s["vo"].get("segments"):  # think-holds lengthen the scene: the VO ends later than at + durationS
+            b = (s["start"] + s["frames"]) / fps
+        if True:  # voSpans already exclude the silent holds
+            # only narration spans inside the scene (a >2 s pause inside a scene legitimately un-ducks the bed)
+            wins = [(max(a, sp["startFrame"] / fps), min(b, sp["endFrame"] / fps)) for sp in sc.get("voSpans", [])
+                    if sp["endFrame"] / fps > a and sp["startFrame"] / fps < b]
+            wins = [w for w in wins if w[1] - w[0] > 1.0] or [(a, b)]
+        # worst window decides (a margin must hold wherever the voice is speaking)
+        per = [(lufs(vo_s, x, y), lufs(bgm_s, x, y)) for x, y in wins if y - x > 0.5]
+        per = [(pv, pg) for pv, pg in per if pv is not None and pg is not None] or [(lufs(vo_s, a, b), lufs(bgm_s, a, b))]
+        v, g = min(per, key=lambda t: t[0] - t[1])
+        margins.append((s["id"], v, g, v - g))
+        if v - g < MARGIN_MIN_DB:
+            failures.append(f"VO-BGM margin {s['id']}: {v - g:.1f} dB (< {MARGIN_MIN_DB})")
+    total = sc["totalFrames"] / fps
+    rest, prev = [], 0.0
+    for sp in sc["voSpans"] + [{"startFrame": total * fps, "endFrame": total * fps}]:
+        lo, hi = max(prev + 1.2, 2.0), min(sp["startFrame"] / fps - 0.8, total - 3.0)
+        if hi - lo >= 1.5:
+            rest.append((lo, hi))
+        prev = sp["endFrame"] / fps
+    rest_l = [lufs(bgm_s, lo, hi) for lo, hi in rest[:6]]
+    return margins, failures, rest, rest_l, total
+
+
 def main():
     args = sys.argv[1:]
     if "--offset-only" in args:      # render.mjs: check an audio file right after the audio pass:  qa.py <ep> --offset-only <wav>
@@ -113,7 +148,9 @@ def main():
         rows = vo_offsets(ep, sc["scenes"], args[args.index("--offset-only") + 1], sc["episode"]["fps"])
         print(json.dumps(rows))
         sys.exit(1 if any(abs(o) > OFFSET_MAX_FRAMES for _, o in rows) else 0)
-    draft = "--draft" in args
+    quick = "--quick" in args
+    draft = "--draft" in args or quick
+    sfx = "-quick" if quick else "-draft" if draft else ""
     scenes_arg = args[args.index("--scenes") + 1].split(",") if "--scenes" in args else None
     ep = episode_dir(args[0])
     eid = os.path.basename(ep)
@@ -121,10 +158,11 @@ def main():
     fps = sc["episode"]["fps"]
     byid = {s["id"]: s for s in sc["scenes"]}
     subset = [byid[i] for i in scenes_arg] if scenes_arg else sc["scenes"]
-    chunks = os.path.join(ep, "renders", "scenes-draft" if draft else "scenes")
-    qa = os.path.join(ep, "renders", "qa-draft" if draft else "qa")
+    chunks = os.path.join(ep, "renders", "scenes" + sfx)
+    qa = os.path.join(ep, "renders", "qa" + sfx)
     os.makedirs(os.path.join(qa, "stills"), exist_ok=True)
-    name = (f"{eid}-{'+'.join(scenes_arg)}" if scenes_arg else eid) + ("-draft" if draft else "")
+    tag = args[args.index("--tag") + 1] if "--tag" in args else None
+    name = (f"{eid}-{'+'.join(scenes_arg)}" if scenes_arg else eid) + (f"-{tag}" if tag else "") + sfx
     final = os.path.join(ep, "renders", name + ".mp4")
     failures = []
 
@@ -166,35 +204,9 @@ def main():
     adir = os.path.join(ep, "renders", "audio-draft" if draft else "audio")
     vo_s, bgm_s = os.path.join(adir, "stem-vo.wav"), os.path.join(adir, "stem-bgm.wav")
     if os.path.isfile(vo_s) and os.path.isfile(bgm_s):
-        for s in sc["scenes"]:
-            if not s["vo"] or not s["words"]:
-                continue
-            a = (s["start"] + s["words"][0]["f"]) / fps
-            b = (s["start"] + s["vo"]["at"]) / fps + s["vo"]["durationS"]
-            if s["vo"].get("segments"):  # think-holds lengthen the scene: the VO ends later than at + durationS
-                b = (s["start"] + s["frames"]) / fps
-            if True:  # voSpans already exclude the silent holds
-                # only narration spans inside the scene (a >2 s pause inside a scene legitimately un-ducks the bed)
-                wins = [(max(a, sp["startFrame"] / fps), min(b, sp["endFrame"] / fps)) for sp in sc.get("voSpans", [])
-                        if sp["endFrame"] / fps > a and sp["startFrame"] / fps < b]
-                wins = [w for w in wins if w[1] - w[0] > 1.0] or [(a, b)]
-            # worst window decides (a margin must hold wherever the voice is speaking)
-            per = [(lufs(vo_s, x, y), lufs(bgm_s, x, y)) for x, y in wins if y - x > 0.5]
-            per = [(pv, pg) for pv, pg in per if pv is not None and pg is not None] or [(lufs(vo_s, a, b), lufs(bgm_s, a, b))]
-            v, g = min(per, key=lambda t: t[0] - t[1])
-            margins.append((s["id"], v, g, v - g))
-            if v - g < MARGIN_MIN_DB:
-                failures.append(f"VO-BGM margin {s['id']}: {v - g:.1f} dB (< {MARGIN_MIN_DB})")
-        total = sc["totalFrames"] / fps
-        rest, prev = [], 0.0
-        for sp in sc["voSpans"] + [{"startFrame": total * fps, "endFrame": total * fps}]:
-            lo, hi = max(prev + 1.2, 2.0), min(sp["startFrame"] / fps - 0.8, total - 3.0)
-            if hi - lo >= 1.5:
-                rest.append((lo, hi))
-            prev = sp["endFrame"] / fps
-        mj = json.load(open(os.path.join(adir, "master.json"), encoding="utf-8"))
-        gain = mj["gainDb"]
-        rest_l = [lufs(bgm_s, lo, hi) for lo, hi in rest[:6]]
+        margins, failures_m, rest, rest_l, total = audio_levels(sc, adir, fps)
+        failures += failures_m
+        gain = json.load(open(os.path.join(adir, "master.json"), encoding="utf-8"))["gainDb"]
         # --- TASK-012 final-mix checks (stems carry the pre-master level; the master gain is one constant) ---
         vo_all = (lufs(vo_s, 0, total) or -99) + gain
         for (lo, hi), x in zip(rest, rest_l):

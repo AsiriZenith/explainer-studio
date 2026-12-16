@@ -72,6 +72,8 @@ python tools/studio.py align  ep02-caching          # forced alignment: every sc
 python tools/studio.py build  ep02-caching          # (Claude runs this) storyboard specs + alignment -> build/scenes.json + timeline.md
 python tools/studio.py render ep02-caching          # (TASK-009) per-scene chunks + cache, audio master -14 LUFS, QA -> renders/
 python tools/studio.py render ep02-caching --explain-cache   # (TASK-017) HIT/MISS per scene + the input that changed; add --dry-run to print it and stop
+python tools/studio.py make   ep02-caching --until draft   # (TASK-029) the whole chain above, cached: voice → intake → align → build → full-size draft → review
+python tools/studio.py review ep02-caching          # (TASK-029) renders/review/index.html: stills, pace, lint, audio checks, what changed, notes file
 python tools/studio.py export ep02-caching          # (TASK-009) renders/final/: <id>-vN.mp4 + chapters.txt + thumbnails + manifest.json; renders/final/youtube/captions-vN.en.srt
 ```
 
@@ -81,7 +83,7 @@ Never put an `.srt` / `.ass` / `.vtt` next to a video with the video's base name
 
 **Approving scenes.** `storyboard/APPROVED` is yours: list the approved scene ids, one per line (or `all`; `#` starts a comment).
 `build` without `--draft` only accepts scenes listed there; edit a scene's spec and you re-approve it. `export` needs a real (non-draft) build.
-**Render options.** `render --scenes S03,S07` renders/concats only those scenes; `--draft` = half size, fast; `--force` ignores the cache.
+**Render options.** `render --scenes S03,S07` renders/concats only those scenes; `--draft` = full size (1920×1080), cheaper encode, judge sharpness on it (TASK-029); `--quick` = the old half-size preview; `--force` ignores the cache.
 **Background bed.** `episode.yaml`: `bgm: { track: audio/bgm/calm-ambient-piano.mp3 }` (beds in `packages/kit/public/audio/bgm/`, see its CREDITS.md);
 `build --bgm <name>` overrides it for one build (ear-check). Short beds loop with a 3 s crossfade.
 

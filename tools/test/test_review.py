@@ -1,0 +1,33 @@
+"""python -m unittest discover tools/test   (TASK-029: review page helpers)"""
+import importlib.util, os, sys, unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "lib"))
+spec = importlib.util.spec_from_file_location("review", os.path.join(HERE, "..", "studio", "review.py"))
+review = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(review)
+
+
+class Plain(unittest.TestCase):
+    def test_cache_reasons_become_sentences(self):
+        self.assertIn("scene content changed", review.plain("spec"))
+        self.assertEqual(review.plain("code: network/NetworkGraph.tsx"), "component code changed (NetworkGraph.tsx)")
+        self.assertIn("no earlier render", review.plain("no chunk on disk"))
+        self.assertIn("audio engine", review.plain("loudness"))
+        self.assertEqual(review.plain("something new"), "something new")      # unknown reasons pass through
+
+
+class Stills(unittest.TestCase):
+    def test_pick_keeps_first_and_last(self):
+        items = list(range(9))
+        got = review.pick_stills(items, 4)
+        self.assertEqual(len(got), 4)
+        self.assertEqual((got[0], got[-1]), (0, 8))
+        self.assertEqual(review.pick_stills([1, 2], 4), [1, 2])
+
+    def test_mmss(self):
+        self.assertEqual(review.mmss(75.4), "1:15")
+
+
+if __name__ == "__main__":
+    unittest.main()

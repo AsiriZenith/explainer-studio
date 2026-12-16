@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // `studio render` (TASK-009): chunked, cached render of a built episode (build/scenes.json).
-//   node tools/studio/render.mjs <episode> [--scenes S03,S07] [--draft] [--force] [--no-qa] [--explain-cache] [--dry-run]
+//   node tools/studio/render.mjs <episode> [--scenes S03,S07] [--draft | --quick] [--force] [--no-qa] [--explain-cache] [--dry-run] [--audio-engine ffmpeg|remotion] [--concurrency N]
+//   --draft  full size (1920x1080), cheaper encode (CRF 24, x264 veryfast): judgeable for layout AND sharpness (TASK-029). Chunks in renders/scenes-draft/
+//   --quick  the old half-size preview (960x540, CRF 30). Chunks in renders/scenes-quick/ (its own cache)
 //
 // Pipeline
 //   1. stage → bundle (only when something has to be rendered)
@@ -12,7 +14,8 @@
 //   3. cache (TASK-017, tools/studio/cache-keys.mjs): per-scene key = resolved spec + (mask-wipe) the next scene's frame 0 + the kit modules the
 //      scene actually imports (TS import graph) + the theme tokens it reads + its assets + studio glue + render settings. Unchanged → skipped.
 //      renders/<scenes dir>/cache.json keeps the named parts, so `--explain-cache` can say which input changed.
-//   4. AUDIO: one full-episode pass (VO + SFX + BGM ducking) → loudnorm two-pass to −14 LUFS / TP ≤ −1.5 (constant gain + peak limiter, see normalise) → renders/audio/master.wav
+//   4. AUDIO (TASK-029: default engine `ffmpeg` = tools/studio/audio-mix.mjs, ~4 s; `remotion` = the old full-episode Remotion audio render, ~15 min, kept as --audio-engine remotion):
+//      one full-episode pass (VO + SFX + BGM ducking) → loudnorm two-pass to −14 LUFS / TP ≤ −1.5 (constant gain + peak limiter, see normalise) → renders/audio/master.wav
 //      (+ vo/bgm/sfx stems for the margin report; not in --draft). Cached on the audio timeline + audio files + audio modules only (a visual change never re-runs it).
 //   5. concat chunks (ffmpeg -c copy) + master audio → renders/<id>.mp4 (draft: <id>-draft.mp4; --scenes: <id>-S03+S07.mp4)
 //   6. QA (tools/studio/qa.py): key-beat stills, contact sheet per chapter, VO offset, VO-vs-BGM margins → renders/qa/
@@ -24,10 +27,19 @@ import { fileURLToPath } from 'node:url';
 import { episodeDir, REPO } from '../lib/episodes-dir.mjs';
 import { cleanRepoTmp, useRepoTmp } from '../lib/tmp.mjs';
 import { stage } from './stage.mjs';
+import os from 'node:os';
 import { audioKey, coverageWarnings, diffParts, sceneKey } from './cache-keys.mjs';
 
 export const TARGET_LUFS = -14;
-export const TARGET_TP = -1.5; // the brief says ≤ −1 dBTP; the extra 0.5 dB covers inter-sample overs after the AAC encode
+export const TARGET_TP = -1.5;
+/** TASK-029: draft = FULL size (judge layout and sharpness) with a cheaper encode; quick = the old half-size preview. */
+export const SETTINGS = {
+  final: { scale: 1, crf: 18, label: 'final' },
+  draft: { scale: 1, crf: 24, preset: 'veryfast', label: 'draft' },
+  quick: { scale: 0.5, crf: 30, label: 'draft' },
+};
+/** Remotion --concurrency for chunk renders: see REPORT-029 (measured on 8 cores). */
+export const DEFAULT_CONCURRENCY = 4; // the brief says ≤ −1 dBTP; the extra 0.5 dB covers inter-sample overs after the AAC encode
 
 const sha = (s) => crypto.createHash('sha1').update(s).digest('hex');
 const fileSha = (p) => crypto.createHash('sha1').update(fs.readFileSync(p)).digest('hex');
@@ -126,9 +138,13 @@ export const normalise = (src, dst) => {
 };
 
 export function parseArgs(argv) {
-  const a = { episode: argv[0], scenes: null, draft: false, force: false, qa: true, explain: false, dryRun: false };
+  const a = { episode: argv[0], scenes: null, draft: false, quick: false, force: false, qa: true, explain: false, dryRun: false, audioEngine: null, concurrency: null, tag: null };
   for (let i = 1; i < argv.length; i++) {
     if (argv[i] === '--draft') a.draft = true;
+    else if (argv[i] === '--quick') { a.quick = true; a.draft = true; }
+    else if (argv[i] === '--audio-engine') { a.audioEngine = argv[++i]; if (!['ffmpeg', 'remotion'].includes(a.audioEngine)) throw new Error('--audio-engine must be ffmpeg or remotion'); }
+    else if (argv[i] === '--concurrency') a.concurrency = argv[++i];
+    else if (argv[i] === '--tag') a.tag = argv[++i]; // output name <id>-<tag>.mp4 (verification renders that must not replace the working file)
     else if (argv[i] === '--force') a.force = true;
     else if (argv[i] === '--no-qa') a.qa = false;
     else if (argv[i] === '--explain-cache') a.explain = true;
@@ -136,7 +152,7 @@ export function parseArgs(argv) {
     else if (argv[i] === '--scenes') a.scenes = argv[++i].split(',').map((s) => s.trim()).filter(Boolean);
     else throw new Error(`unknown option ${argv[i]}`);
   }
-  if (!a.episode) throw new Error('Usage: render.mjs <episode> [--scenes S03,S07] [--draft] [--force] [--no-qa] [--explain-cache] [--dry-run]');
+  if (!a.episode) throw new Error('Usage: render.mjs <episode> [--scenes S03,S07] [--draft | --quick] [--force] [--no-qa] [--explain-cache] [--dry-run] [--audio-engine ffmpeg|remotion] [--concurrency N]');
   return a;
 }
 
@@ -157,11 +173,15 @@ export function render(a) {
 
   const ver = versions();
   const renders = path.join(ep, 'renders');
-  const chunkDir = path.join(renders, a.draft ? 'scenes-draft' : 'scenes');
+  const mode = a.quick ? 'quick' : a.draft ? 'draft' : 'final';
+  const sfxMode = mode === 'final' ? '' : `-${mode}`; // renders/scenes-draft, qa-quick, <id>-draft.mp4 …
+  const engine = a.audioEngine ?? process.env.STUDIO_AUDIO_ENGINE ?? 'ffmpeg';
+  const concurrency = String(a.concurrency ?? process.env.STUDIO_CONCURRENCY ?? DEFAULT_CONCURRENCY);
+  const chunkDir = path.join(renders, `scenes${sfxMode}`);
   fs.mkdirSync(chunkDir, { recursive: true });
   const cachePath = path.join(chunkDir, 'cache.json');
   const cache = fs.existsSync(cachePath) ? JSON.parse(fs.readFileSync(cachePath, 'utf8')) : {};
-  const settings = a.draft ? { scale: 0.5, crf: 30, label: 'draft' } : { scale: 1, crf: 18, label: 'final' };
+  const settings = SETTINGS[mode];
   const settingsKey = JSON.stringify({ ...settings, fps, w: data.episode.width, h: data.episode.height });
 
   // keys (cache-keys.mjs); entries from before TASK-017 (no `parts`) are adopted once if the OLD formula still matches the current code
@@ -186,8 +206,8 @@ export function render(a) {
   const voHashes = all.filter((s) => s.vo).map((s) => fileSha(path.join(build, 'audio', `${s.id}.wav`)));
   const sfxMap = Object.fromEntries([...fs.readFileSync(path.join(REPO, 'packages', 'kit', 'src', 'audio', 'sfx.ts'), 'utf8').matchAll(/(\w+):\s*'audio\/sfx\/([^']+)'/g)].map((m) => [m[1], m[2]]));
   const sfxFiles = all.flatMap((s) => s.sfx.map((c) => sfxMap[c.sound]).filter(Boolean));
-  const ak = audioKey(data, voHashes, sfxFiles, path.join(REPO, 'packages', 'kit', 'public', data.bgm.src), { TARGET_LUFS, TARGET_TP, draft: a.draft });
-  const audioDir = path.join(renders, a.draft ? 'audio-draft' : 'audio');
+  const ak = audioKey(data, voHashes, sfxFiles, path.join(REPO, 'packages', 'kit', 'public', data.bgm.src), { TARGET_LUFS, TARGET_TP, draft: a.draft, ...(engine === 'ffmpeg' ? { engine: 'ffmpeg', mixer: sha(fs.readFileSync(path.join(REPO, 'tools', 'studio', 'audio-mix.mjs'), 'utf8') + fs.readFileSync(path.join(REPO, 'tools', 'studio', 'audio-entry.ts'), 'utf8')).slice(0, 12) } : {}) });
+  const audioDir = path.join(renders, a.draft ? 'audio-draft' : 'audio'); // draft and quick share the audio (it does not depend on picture size)
   fs.mkdirSync(audioDir, { recursive: true });
   const masterPath = path.join(audioDir, 'master.wav');
   const audioMetaPath = path.join(audioDir, 'master.json');
@@ -196,13 +216,13 @@ export function render(a) {
   if (a.force) audioWhy = ['--force'];
   else if (!audioMeta || !fs.existsSync(masterPath)) audioWhy = ['no master on disk'];
   else if (!audioMeta.parts) {
-    if (audioMeta.hash === legacyAudioHash(data, voHashes, ver, a.draft)) { audioMeta.hash = ak.hash; audioMeta.parts = ak.parts; audioMeta.adopted = 'pre-TASK-017 entry, code unchanged since it was rendered'; fs.writeFileSync(audioMetaPath, JSON.stringify(audioMeta, null, 1)); }
+    if (engine === 'remotion' && audioMeta.hash === legacyAudioHash(data, voHashes, ver, a.draft)) { audioMeta.hash = ak.hash; audioMeta.parts = ak.parts; audioMeta.adopted = 'pre-TASK-017 entry, code unchanged since it was rendered'; fs.writeFileSync(audioMetaPath, JSON.stringify(audioMeta, null, 1)); }
     else audioWhy = ['pre-TASK-017 audio entry, and the code changed since'];
   } else if (audioMeta.hash !== ak.hash) audioWhy = diffParts(audioMeta.parts, ak.parts);
   const audioStale = !!audioWhy;
 
   if (a.explain) {
-    console.log(`cache (${a.draft ? 'draft' : 'final'}), engine v${keys[all[0].id].parts.glue.ENGINE_CACHE_VERSION}:`);
+    console.log(`cache (${mode}), engine v${keys[all[0].id].parts.glue.ENGINE_CACHE_VERSION}:`);
     for (const s of subset) {
       const w = why[s.id];
       console.log(`  ${s.id.padEnd(4)} ${w ? 'MISS' : 'HIT '}  ${s.type}${s.custom ? '/' + s.custom.component : ''}${w ? '  ← ' + w.slice(0, 6).join('; ') + (w.length > 6 ? `; … (+${w.length - 6})` : '') : cache[s.id]?.adopted ? '  (adopted from the pre-TASK-017 cache)' : ''}`);
@@ -212,16 +232,25 @@ export function render(a) {
     if (a.dryRun) return null;
   }
 
-  const staged = stage(id);
+  const needRemotion = stale.length > 0 || (audioStale && engine === 'remotion');
+  const staged = needRemotion ? stage(id) : null;
   const bundleDir = path.join(build, 'bundle');
-  console.log(`render ${id}${a.draft ? ' (draft)' : ''}: ${subset.length}/${all.length} scene(s); kit ${ver.kit} studio ${ver.studio}`);
+  console.log(`render ${id}${mode === 'final' ? '' : ` (${mode})`}: ${subset.length}/${all.length} scene(s); kit ${ver.kit} studio ${ver.studio}; audio engine ${engine}; concurrency ${concurrency}`);
   console.log(`  video chunks: ${subset.length - stale.length} cached, ${stale.length} to render${stale.length ? ' (' + stale.map((s) => s.id).join(', ') + ')' : ''}; audio: ${audioStale ? 'render' : 'cached'}`);
   if (!a.explain) for (const s of stale) console.log(`    ${s.id}: ${why[s.id].slice(0, 4).join('; ')}`);
 
-  if (stale.length || audioStale) {
-    const t = Date.now();
-    remotion(id, staged.pub, ['bundle', 'src/index.ts', `--out-dir=${bundleDir}`]);
-    lap('bundle', t);
+  if (needRemotion) {
+    // the bundle holds the code + build/scenes.json: it is reused while neither changed (stamp), a bundle takes ~1 min
+    const stamp = sha(JSON.stringify([ver, fileSha(scenesPath), id]));
+    const stampPath = path.join(bundleDir, '.stamp');
+    if (fs.existsSync(stampPath) && fs.readFileSync(stampPath, 'utf8') === stamp) { console.log('  bundle: reused (code and scenes.json unchanged)'); timings.bundle = 0; }
+    else {
+      const t = Date.now();
+      fs.rmSync(stampPath, { force: true });
+      remotion(id, staged.pub, ['bundle', 'src/index.ts', `--out-dir=${bundleDir}`]);
+      fs.writeFileSync(stampPath, stamp);
+      lap('bundle', t);
+    }
   }
 
   // 2. video chunks
@@ -229,8 +258,9 @@ export function render(a) {
   for (const s of stale) {
     const t = Date.now();
     const tmp = path.join(chunkDir, `${s.id}.partial.mp4`);
-    const args = ['render', bundleDir, `Scene-${s.id}`, tmp, '--codec=h264', `--crf=${settings.crf}`, '--pixel-format=yuv420p', '--muted', '--concurrency=4', '--timeout=90000', '--overwrite'];
-    if (a.draft) args.push('--scale=0.5');
+    const args = ['render', bundleDir, `Scene-${s.id}`, tmp, '--codec=h264', `--crf=${settings.crf}`, '--pixel-format=yuv420p', '--muted', `--concurrency=${concurrency}`, '--timeout=90000', '--overwrite'];
+    if (settings.scale !== 1) args.push(`--scale=${settings.scale}`);
+    if (settings.preset) args.push(`--x264-preset=${settings.preset}`);
     // A font delayRender retry can leave one extra/missing frame in a chunk (seen: +1). The frame count is checked and the chunk
     // re-rendered (up to 3 tries) rather than shipping a chunk that would shift every later scene.
     for (let attempt = 1; ; attempt++) {
@@ -264,38 +294,52 @@ export function render(a) {
   };
   if (audioStale) {
     const t = Date.now();
-    const raw = path.join(build, '_audio-raw.wav');
-    const mprops = path.join(build, '_stem-all.json');
-    fs.writeFileSync(mprops, JSON.stringify({ stem: 'all', audioOnly: true }));
-    const attempts = { master: renderChecked('master', raw, [`--props=${mprops}`]) };
-    fs.rmSync(mprops, { force: true });
-    const n = normalise(raw, masterPath);
-    fs.rmSync(raw, { force: true });
     const stems = {};
-    if (!a.draft) {
-      for (const stem of ['vo', 'bgm', 'sfx']) {
-        const props = path.join(build, `_stem-${stem}.json`);
-        fs.writeFileSync(props, JSON.stringify({ stem, audioOnly: true }));
-        const dst = path.join(audioDir, `stem-${stem}.wav`);
-        remotion(id, staged.pub, ['render', bundleDir, 'Episode', dst, '--codec=wav', `--props=${props}`, '--timeout=90000', '--overwrite']);
-        if (stem === 'vo') { // informational: stems only feed the margin report (±0.1 s of window shift does not change a dB margin); the master is what ships
-          const c = checkOffset(dst);
-          attempts.voStemOffsets = c.rows;
-          if (!c.ok) console.warn(`  note: VO stem offsets ${c.rows} (stem renders can lag a few frames after font retries; the shipped master was checked separately)`);
+    const attempts = {};
+    let n;
+    if (engine === 'ffmpeg') {
+      // direct mixer: master + the three stems from ONE pass of audio-mix.mjs (a few seconds); loudnorm/limiter are the same `normalise`
+      const r = run('node', [path.join(REPO, 'tools', 'studio', 'audio-mix.mjs'), id, '--out', audioDir, '--master']);
+      process.stdout.write(r.stdout.split(/\r?\n/).filter((l) => l.startsWith('master:')).map((l) => `  audio ${l}\n`).join(''));
+      const m = JSON.parse(fs.readFileSync(path.join(audioDir, 'master.json'), 'utf8'));
+      n = { in: m.in, out: m.out, gainDb: m.gainDb, type: m.type, limiterReductionDb: m.limiterReductionDb };
+      Object.assign(stems, m.stems);
+      const c = checkOffset(masterPath);
+      attempts.voOffsets = c.rows;
+      if (!c.ok) throw new Error(`master: VO offset out of tolerance: ${c.rows}`);
+    } else {
+      const raw = path.join(build, '_audio-raw.wav');
+      const mprops = path.join(build, '_stem-all.json');
+      fs.writeFileSync(mprops, JSON.stringify({ stem: 'all', audioOnly: true }));
+      attempts.master = renderChecked('master', raw, [`--props=${mprops}`]);
+      fs.rmSync(mprops, { force: true });
+      n = normalise(raw, masterPath);
+      fs.rmSync(raw, { force: true });
+      if (!a.draft) {
+        for (const stem of ['vo', 'bgm', 'sfx']) {
+          const props = path.join(build, `_stem-${stem}.json`);
+          fs.writeFileSync(props, JSON.stringify({ stem, audioOnly: true }));
+          const dst = path.join(audioDir, `stem-${stem}.wav`);
+          remotion(id, staged.pub, ['render', bundleDir, 'Episode', dst, '--codec=wav', `--props=${props}`, '--timeout=90000', '--overwrite']);
+          if (stem === 'vo') { // informational: stems only feed the margin report (±0.1 s of window shift does not change a dB margin); the master is what ships
+            const c = checkOffset(dst);
+            attempts.voStemOffsets = c.rows;
+            if (!c.ok) console.warn(`  note: VO stem offsets ${c.rows} (stem renders can lag a few frames after font retries; the shipped master was checked separately)`);
+          }
+          fs.rmSync(props, { force: true });
+          stems[stem] = path.basename(dst);
         }
-        fs.rmSync(props, { force: true });
-        stems[stem] = path.basename(dst);
       }
     }
-    fs.writeFileSync(audioMetaPath, JSON.stringify({ v: 2, hash: ak.hash, parts: ak.parts, ...n, stems, attempts, targetLufs: TARGET_LUFS, targetTp: TARGET_TP }, null, 1));
+    fs.writeFileSync(audioMetaPath, JSON.stringify({ v: 2, hash: ak.hash, parts: ak.parts, engine, ...n, stems, attempts, targetLufs: TARGET_LUFS, targetTp: TARGET_TP }, null, 1));
     lap('audio', t);
   }
   const am = JSON.parse(fs.readFileSync(audioMetaPath, 'utf8'));
 
   // 5. concat + mux
   const t5 = Date.now();
-  const name = a.scenes ? `${id}-${a.scenes.join('+')}` : id;
-  const outMp4 = path.join(renders, `${name}${a.draft ? '-draft' : ''}.mp4`);
+  const name = (a.scenes ? `${id}-${a.scenes.join('+')}` : id) + (a.tag ? `-${a.tag}` : '');
+  const outMp4 = path.join(renders, `${name}${sfxMode}.mp4`);
   const list = path.join(build, '_concat.txt');
   fs.writeFileSync(list, subset.map((s) => `file '${chunkFile(s).replace(/\\/g, '/')}'`).join('\n') + '\n');
   const videoOnly = path.join(build, '_video.mp4');
@@ -316,14 +360,21 @@ export function render(a) {
   let qa = null;
   if (a.qa) {
     const t = Date.now();
-    const r = run('python', [path.join(REPO, 'tools', 'studio', 'qa.py'), id, ...(a.draft ? ['--draft'] : []), ...(a.scenes ? ['--scenes', a.scenes.join(',')] : [])], { allowFail: true });
+    const r = run('python', [path.join(REPO, 'tools', 'studio', 'qa.py'), id, ...(a.quick ? ['--quick'] : a.draft ? ['--draft'] : []), ...(a.scenes ? ['--scenes', a.scenes.join(',')] : []), ...(a.tag ? ['--tag', a.tag] : [])], { allowFail: true });
     process.stdout.write(r.stdout ?? '');
     if (r.status !== 0) process.stderr.write(r.stderr ?? '');
     qa = r.status === 0 ? 'ok' : 'FAILED';
     lap('qa', t);
   }
   timings.total = +((Date.now() - t0) / 1000).toFixed(1);
-  fs.writeFileSync(path.join(renders, a.draft ? 'last-render-draft.json' : 'last-render.json'), JSON.stringify({ video: path.basename(outMp4), scenes: subset.map((s) => s.id), frames, versions: ver, cacheMisses: Object.fromEntries(stale.map((s) => [s.id, why[s.id]])), audioMiss: audioWhy, rendered: stale.map((s) => s.id), audioRendered: audioStale, audio: { in: am.in, out: am.out, gainDb: am.gainDb, type: am.type, limiterReductionDb: am.limiterReductionDb }, timings, qa, buildDraft: meta.draft }, null, 1));
+  // change log for `studio review` ("what changed since the last review"): one entry per render that had a cache MISS
+  if (stale.length || audioStale) {
+    const logPath = path.join(renders, 'change-log.json');
+    const log = fs.existsSync(logPath) ? JSON.parse(fs.readFileSync(logPath, 'utf8')) : [];
+    log.push({ date: new Date().toISOString(), mode, scenes: Object.fromEntries(stale.map((s) => [s.id, why[s.id]])), audio: audioWhy });
+    fs.writeFileSync(logPath, JSON.stringify(log.slice(-60), null, 1));
+  }
+  fs.writeFileSync(path.join(renders, `last-render${sfxMode}.json`), JSON.stringify({ mode, date: new Date().toISOString(), audioEngine: engine, concurrency, video: path.basename(outMp4), scenes: subset.map((s) => s.id), frames, versions: ver, cacheMisses: Object.fromEntries(stale.map((s) => [s.id, why[s.id]])), audioMiss: audioWhy, rendered: stale.map((s) => s.id), audioRendered: audioStale, audio: { in: am.in, out: am.out, gainDb: am.gainDb, type: am.type, limiterReductionDb: am.limiterReductionDb }, timings, qa, buildDraft: meta.draft }, null, 1));
   console.log(`done: ${path.relative(process.cwd(), outMp4) || outMp4}  ${fmt(frames, fps)}  audio ${am.out.I?.toFixed(1)} LUFS / ${am.out.TP?.toFixed(1)} dBTP (${am.type})  timings ${JSON.stringify(timings)}`);
   return { out: outMp4, ep, id, data, subset, ver, timings, audioMeta: am, draft: a.draft, chunkFile };
 }

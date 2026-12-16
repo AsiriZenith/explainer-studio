@@ -36,7 +36,9 @@ Diagrams are computed by a simulation (e.g. a load balancer's real decisions), s
 | `intake <ep>` | validate script/audio, convert to `build/audio`, measure pace and silences → `build/intake.md` |
 | `align <ep>` | forced alignment → `build/alignment.json`, `alignment.md` (read the mismatches) |
 | `build <ep> [--draft] [--scenes …] [--bgm NAME] [--skip-typecheck]` | specs → `build/scenes.json` + `timeline.md`; warnings = lints; non-draft needs `storyboard/APPROVED` |
-| `render <ep> [--scenes …] [--draft] [--force] [--explain-cache [--dry-run]]` | cached chunk render + audio master + QA |
+| `render <ep> [--scenes …] [--draft \| --quick] [--force] [--explain-cache [--dry-run]] [--audio-engine ffmpeg\|remotion] [--concurrency N]` | cached chunk render + audio master + QA. `--draft` = full size, cheaper encode; `--quick` = old half-size; audio master from the direct ffmpeg mixer (seconds) |
+| `make <ep> [--until voice\|align\|build\|draft\|final] [--scenes …] [--skip voice,align] [--no-review]` | **the whole chain, cached** (HIT/MISS per step, timing table in `build/make-log.md`, resumes after a failure), ends with `review` |
+| `review <ep> [--gate preview\|draft\|final]` | `renders/review/index.html` (stills, pace, lint, audio checks, what changed, Watch these, fresh-eyes) + `NOTES.md` for the user's notes |
 | `export <ep>` | final mp4 vN, chapters, thumbnails, captions SRT, manifest |
 | `typecheck` | `tsc --noEmit` for kit and studio (also run by `build`) |
 Also `python tools/studio/channel_art.py <ep>` (profile/banner/watermark), `python packages/kit/scripts/brand-extract.py` (logo layers).

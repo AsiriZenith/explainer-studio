@@ -67,6 +67,29 @@ added by REPORT-001: CALLOUT, SCALE, REVEAL, CAPTION, AMBIENT.
 
 Phase gates are hard stops. Never build the full episode before the vertical slice is approved.
 
+## The 3-gate workflow (standard from EP03; TASK-029)
+
+An episode takes **three gates** (three tasks), not eight. Everything between gates is automatic and cached: `studio make` chains
+`voice → intake → align → build → render → export` and skips every step whose inputs did not change, so a re-render after a small change
+takes minutes. The user watches and steers at the gates through ONE page, `renders/review/index.html` (`studio review`).
+
+| Gate | Task does | User decides |
+|---|---|---|
+| A — Plan + preview | scaffold, BRIEF, scripts, any new component as a spike, voiced preview of the hardest 2–3 scenes, fresh-eyes check, `studio review` | scripts + preview OK (notes in `NOTES.md`) |
+| B — Draft | fixes from A, full voice, storyboard all scenes, `studio make --until draft`, fresh-eyes on the whole draft, `studio review`; guide written in Claude chat meanwhile | writes `storyboard/APPROVED` |
+| C — Final | fixes from B, `studio make --until final`, thumbnails, upload package, `publish-guide --keep-pdf`, LESSONS file | uploads |
+
+- A gate task may be split only if a spike fails (say so in the report).
+- **Draft = full size** (1920×1080, cheaper encode): judge layout and sharpness on it. `--quick` is the old half-size preview, only for a fast look.
+- **Audio master** comes from the direct ffmpeg mixer (`tools/studio/audio-mix.mjs`, seconds), not from a Remotion audio render (`--audio-engine remotion` keeps the old path).
+- **Reports stay short:** Summary, Decisions, Problems, Questions, **Watch these** (point to the review page; the task writes `renders/review/watch.md`, one
+  line each `mm:ss — what to check`), Cleanup. No long "For you to verify" lists.
+- **The user's notes** go in `renders/review/NOTES.md` (one heading per scene, created by `studio review`). The next task reads it as feedback.
+- **Fresh-eyes check** (LESSONS-EP02): a subagent that sees only frames explains the topic; its answer goes in `renders/review/fresh-eyes.md` and shows on the page.
+- Task skeletons: `docs/tasks/TEMPLATE-gate-A.md`, `-B.md`, `-C.md` (Claude chat fills them in).
+
+The phases table above is the long form; the gates are how it is run now.
+
 ## Look, fonts, captions (decided)
 
 - **Look:** dark, abyss-derived. Tokens: background teal-black gradient + grain + vignette;
