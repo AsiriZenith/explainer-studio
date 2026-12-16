@@ -34,9 +34,9 @@ Note: `publish-guide` also regenerated `ep0N/<slug>.html` and `.fragment.html` i
 - `explainer-studio`: code + docs commit "TASK-028: ..." (local only).
 Push (you run it):
 ```
-git -C D:\my-works\video-lab\uncodedev-guides push
+git -C D:\my-works\video-lab\uncodedev-guides push origin main
 ```
-(remote/branch as set up for the site repo `uncodedev-org/uncodedev-org.github.io`; if no upstream is set: `git -C D:\my-works\video-lab\uncodedev-guides push -u origin <branch>`.)
+(remote `origin` = `uncodedev-org/uncodedev-org.github.io`, branch `main`.)
 Links after the push: https://uncodedev-org.github.io/ep01/ · https://uncodedev-org.github.io/ep02/
 
 ## Decisions made (and why)
