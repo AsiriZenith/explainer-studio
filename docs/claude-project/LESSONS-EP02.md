@@ -19,6 +19,10 @@
 - Chapter list in `episode.yaml` creates chapter cards; a recap without a card is added by hand in `upload.md` (≥ 10 s).
 - Review frames at 640×360 every 5 s are enough for a final pass; mid-animation frames (chapter title morphing into the header) look like bugs but are not — check at 1080p before fixing.
 
+## Render engine
+- **Font-load `delayRender` stalls (28 s) were a stale timer, not a slow load** (TASK-029 follow-up): Remotion drops a module-level handle from its list, so `continueRender` does not clear the timeout. `kit/theme/fonts.ts` clears it by hand (`dropLeftoverTimer`). Any new module-level `delayRender` needs the same care. Remotion reloads a render tab about every 100 frames; a stall shows only in tabs that outlive the timeout.
+- The audio master comes from the ffmpeg mixer (`tools/studio/audio-mix.mjs`), 44 s instead of 15 min; `--audio-engine remotion` is the fallback. Draft is full size.
+
 ## Companion guide and site
 - Guides are written in chat as `companion\<slug>-guide.md` + SVG figures; `studio guide` builds PDF/HTML with embedded fonts only (no system fonts); `studio publish-guide` copies it into the static site `uncodedev-guides` (own git repo, push by the user).
 - Site: https://uncodedev-org.github.io/ ; episode page `/epNN/`. Link goes on description line 2, in the pinned comment, and the outro pill ("Free PDF guide ↓", timed `until` option).

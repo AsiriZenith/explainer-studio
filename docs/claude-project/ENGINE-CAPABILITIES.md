@@ -68,3 +68,4 @@ Series look (dark "abyss" stage, grain, vignette, per-chapter hue `CHAPTER_HUES`
 - **Draft is full size** (1920×1080, CRF 24, x264 veryfast, own cache `renders/scenes-draft/`); `--quick` = old half size (`scenes-quick/`). Final unchanged (CRF 18).
 - **Audio master = direct ffmpeg mixer** (`tools/studio/audio-mix.mjs`; same ducking/loop/SFX functions as the composition, bundled from the kit): ~4 s instead of 15 min, stems for free (also in drafts). `--audio-engine remotion` keeps the old path. `python tools/studio/audio-compare.py <ep> <dirA> <dirB>` compares two masters.
 - `align --scenes S15` now **merges** into `build/alignment.json` (it used to replace the whole file).
+- Font loading (`kit/theme/fonts.ts`): the render-tab font `delayRender` stalls are fixed (stale Remotion timer cleared by hand, safety timeout 8 s). Font-hang lines per two-scene draft: 8–18 → 0.

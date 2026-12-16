@@ -58,3 +58,24 @@ EP02 / EP01, Remotion master (A) vs ffmpeg master (B):
 
 ## Cleanup
 Deleted (mine): `renders\ep02-consistent-hashing-verify.mp4` (98 MB), the S05+S07 / S07 test clips. Scratch in `explainer-studio\.cache\scratch` (~700 MB of test mixes): proposed, delete when you want. Kept: `renders\audio-compare\` (A/B clips).
+
+## Follow-up (fonts, cleanup)
+User answers 2026-12-16: fix the font hangs, keep ffmpeg audio, delete the A/B clips and the scratch folder.
+
+**Root cause found (it was not the font load).** Fonts load in ~80 ms. Remotion clears a `delayRender` timeout in `continueRender()` only while the handle is still in `window.remotion_delayRenderHandles`, and that list is reset after the module-level `delayRender()` in `kit/src/theme/fonts.ts` has run. So the 30 s timer stayed armed after the fonts were ready and fired in any render tab that lived longer than it. Remotion reloads a tab about every 100 frames (66 page loads in one S05 render), so some tabs outlived the timer: random-looking stalls of 28 s with the label "Loading font Inter 400". Half-size chunks were short-lived, which is why `--quick` never showed them. Things I tried first that did **not** help: embedding the fonts as base64 (12 hangs, removed again), a capped `face.load()` wait (still hung), and a shorter timeout alone (24–60 hang lines and failed renders, because the stale timer then fires sooner).
+**Fix** (`packages/kit/src/theme/fonts.ts`, +18 lines): after `continueRender` the leftover timer is cleared by hand (`dropLeftoverTimer`); the `delayRender` timeout is now 8 s and only a safety net for a real load failure.
+
+| S05 + S07 draft, `--force`, concurrency 4 | font-hang lines | video s (S05 / S07) |
+|---|---|---|
+| REPORT-029 (before) | 8 | 49.7 / 53.3 |
+| after, run 1 | **0** | 57.0 / 65.5 |
+| after, run 2 | **0** | 63.5 / 68.4 |
+
+- **Hangs: 8–18 → 0 in both runs (target met).**
+- **Speed: not faster.** The times are 7–15 s slower than the 49.7/53.3 reference, and the audio step was also slower in some runs (44–61 s, same code), so the machine was noisier today. The stalls were being absorbed by the other three tabs; removing them removes the +1-frame chunk retries and the random 2 min outliers, not the steady render cost. I will not claim a speed-up.
+- **Pixels:** 3 stills per scene (frames 150, 450, 750) of the new S05/S07 draft chunks vs the previous draft chunks: mean absolute difference 0.0000, max 0 for all six.
+- **Cache:** `fonts.ts` is imported by every scene, so the final-mode chunk caches of EP01 (15 scenes) and EP02 (13) are now MISS (expected, accepted; exported mp4s untouched). The next EP03 render starts on the new code.
+- Tests: kit 175 passed (1 skipped), `tsc` clean (kit, studio).
+- **Audio:** the A/B pair sounds the same (user listened) → ffmpeg stays the default.
+- **Cleanup (done):** `…\ep01-load-balancerendersudio-compare\` (12 MB) and `…\ep02-consistent-hashingendersudio-compare\` (12 MB); `explainer-studio\.cache\scratch` (592 MB; listed before deleting); temporary logs, a verbose render log and a baseline copy of two draft chunks in `.cache` (a few MB).
+- LESSONS-EP02 and ENGINE-CAPABILITIES updated (see below).
