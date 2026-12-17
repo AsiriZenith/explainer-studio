@@ -8,7 +8,7 @@
 - Keep clients visible when a graph parks (S03 lesson); no empty checkbox rows in a recap; a row/cell that is never spoken should not be on screen.
 - No 7–9 s static openings: first motion on the first sentence. A static table gets a **focus row** that follows the narration (S11).
 - A label must never sit on a card/chip: tag layout is automatic (12 px gap, 4 sides + 4 shifted corners); the build warns when no free spot exists.
-- Never show the narration twice; captions carry it. Burned-in captions only.
+- Never show the narration twice. **Decide burned-in captions vs the YouTube CC track before the first upload**: EP01 shipped v9 with burned-in captions and had to be re-rendered and re-uploaded as v10 (YouTube cannot replace a video file). Current choice (2026-12-17): CC `.srt` only, no burned-in captions.
 
 ## Time and holds
 - **Think-holds are 3 s (90 f)** with the visible cue "Pause & think" + dots — silence must look intentional.

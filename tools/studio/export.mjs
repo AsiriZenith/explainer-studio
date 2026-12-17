@@ -78,7 +78,7 @@ export async function exportEpisode(episode, { allowDraft = false } = {}) {
   const kit = await loadKit();
   const cues = [];
   for (const s of data.scenes) {
-    if (!s.captions || !s.words.length) continue;
+    if (!s.words.length) continue; // SRT comes from the words even when captions are not burned in (TASK-027B)
     const until = s.transitionOut?.type === 'mask-wipe' ? s.transitionOut.at : s.frames;
     for (const c of kit.buildCues(s.words, { karaoke: s.karaoke, until })) cues.push({ a: (s.start + c.start) / fps, b: (s.start + c.end) / fps, text: c.text });
   }
