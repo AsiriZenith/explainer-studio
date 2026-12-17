@@ -1,6 +1,7 @@
 // Registry for `type: custom` scenes (TASK-008 escape hatch): name → kit component. Components live HERE, in packages/kit
 // (props-driven, tested) — never in an episode folder.
 import type React from 'react';
+import { CacheFlow, timeline as cacheFlowTimeline } from './CacheFlow';
 import { CompareTable, timeline as compareTableTimeline } from './CompareTable';
 import { FlipCards, timeline as flipCardsTimeline } from './FlipCards';
 import { HashRing, timeline as hashRingTimeline } from './HashRing';
@@ -13,7 +14,7 @@ import type { CustomTimeline } from './timeline';
 
 export type CustomHold = { at: number; frames: number; cue: 'pause' | 'none' };
 export type CustomSceneProps = { sceneFrames: number; props: Record<string, unknown>; holds?: CustomHold[] };
-export const CUSTOM_COMPONENTS: Record<string, React.ComponentType<CustomSceneProps>> = { StepList, CompareTable, FlipCards, Outro, HashRing, HashZones };
+export const CUSTOM_COMPONENTS: Record<string, React.ComponentType<CustomSceneProps>> = { StepList, CompareTable, FlipCards, Outro, HashRing, HashZones, CacheFlow };
 
 /** TASK-018: activity windows per custom component, read by the empty-stage lint (a new custom component adds its `timeline` here — docs/STORYBOARD-PLAYBOOK.md). */
-export const CUSTOM_TIMELINES: Record<string, CustomTimeline> = { StepList: stepListTimeline, CompareTable: compareTableTimeline, FlipCards: flipCardsTimeline, Outro: outroTimeline, HashRing: hashRingTimeline, HashZones: hashZonesTimeline, HashRoad: hashRoadTimeline };
+export const CUSTOM_TIMELINES: Record<string, CustomTimeline> = { StepList: stepListTimeline, CompareTable: compareTableTimeline, FlipCards: flipCardsTimeline, Outro: outroTimeline, HashRing: hashRingTimeline, HashZones: hashZonesTimeline, HashRoad: hashRoadTimeline, CacheFlow: cacheFlowTimeline };

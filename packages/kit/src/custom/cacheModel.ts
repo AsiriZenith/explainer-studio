@@ -1,0 +1,145 @@
+// CacheFlow model (TASK-030): turns resolved props (frames) into the timeline the view draws. Pure and deterministic; every number on screen
+// comes from cache/simulate.ts. One fixed picture: App → Cache → Database; only the slots, the DB values and the moving request change.
+import { simulateCache, type CacheEventInput, type CacheSim, type CacheState, type CacheInit, type Evict, type WriteMode } from '../cache';
+import type { ActivityWindow } from './timeline';
+
+export type CacheFlowEvent = { id: string; at: number; kind: 'read' | 'write' | 'expire' | 'reset'; key?: string; value?: string; mode?: WriteMode };
+export type CacheFlowProps = {
+  slots: number; evict: Evict; db: Record<string, string>;
+  cacheInit: Array<{ key: string; value?: string; at?: number }>;
+  events: CacheFlowEvent[];
+  counter?: { at: number; pulses: number[] };
+  /** chips "1 ms" / "50 ms" + the label "toy numbers", from this frame */
+  timingAt?: number;
+  steps: Array<{ no: number; edge: CacheEdge; at: number }>;
+  ttl?: { key: string; at: number; until: number };
+  focus: Array<{ part: 'app' | 'cache' | 'db' | 'all'; at: number }>;
+  notes: Array<{ at: number; text: string; len: number }>;
+  lruPointer?: { at: number; off?: number };
+  fullAt?: number;
+  hue: string;
+};
+export type CacheEdge = 'app_cache' | 'cache_db' | 'db_cache' | 'cache_app';
+
+/** frames the layout of the slots takes to move (reorder, slide out, drop in) */
+export const TRANS = 20;
+/** frames a card that leaves the cache (evicted, expired, deleted) stays visible while it fades, so the viewer can see it go */
+export const LEAVE = 44;
+/** frames after an event at which a read counts in "hits N / M" (the request reached the cache) */
+export const COUNT_DELAY = 18;
+export const MIN_NOTE_LEN = 30;
+
+export type EventTimes = { at: number; dur: number; /** when the cache's contents change on screen */ tCache: number; /** when the database's values change on screen */ tDb: number };
+
+/** per kind: how long the request animation runs, and when cache / database change inside it (frames after the event's `at`) */
+export const eventTimes = (e: CacheFlowEvent, st: CacheState): EventTimes => {
+  const { at } = e;
+  if (e.kind === 'read') {
+    if (st.hit) return { at, dur: 52, tCache: at + 30, tDb: at + 52 };
+    if (st.served === null) return { at, dur: 52, tCache: at + 52, tDb: at + 52 };
+    return { at, dur: 110, tCache: at + 76, tDb: at + 110 };
+  }
+  if (e.kind === 'expire') return { at, dur: 24, tCache: at, tDb: at + 24 };
+  if (e.kind === 'reset') return { at, dur: 28, tCache: at + 8, tDb: at + 8 };
+  switch (e.mode) {
+    case 'cache_aside_delete': return { at, dur: 90, tCache: at + 52, tDb: at + 40 };
+    case 'write_through': return { at, dur: 64, tCache: at + 36, tDb: at + 36 };
+    case 'write_back': return { at, dur: 130, tCache: at + 22, tDb: at + 130 };
+    default: return { at, dur: 70, tCache: at + 70, tDb: at + 40 }; // db_only
+  }
+};
+
+export type CacheModel = {
+  props: CacheFlowProps; sim: CacheSim; events: CacheFlowEvent[]; times: EventTimes[];
+  /** frames at which state i+1 is in effect, for the story checks (cache contents / database) */
+  cacheFrames: number[]; dbFrames: number[]; eventFrames: number[];
+};
+
+const toInput = (e: CacheFlowEvent): CacheEventInput => {
+  if (e.kind === 'read') return { id: e.id, kind: 'read', key: e.key! };
+  if (e.kind === 'expire') return { id: e.id, kind: 'expire', key: e.key! };
+  if (e.kind === 'reset') return { id: e.id, kind: 'reset' };
+  return { id: e.id, kind: 'write', key: e.key!, value: e.value!, mode: e.mode! };
+};
+const TTL_ID = (key: string) => `ttl_${key}`;
+
+export const buildCache = (props: CacheFlowProps): CacheModel => {
+  // a TTL ends in an `expire` event at `until`
+  const events = [...props.events];
+  if (props.ttl && !events.some((e) => e.id === TTL_ID(props.ttl!.key))) events.push({ id: TTL_ID(props.ttl.key), at: props.ttl.until, kind: 'expire', key: props.ttl.key });
+  events.sort((a, b) => a.at - b.at);
+  const sim = simulateCache({ slots: props.slots, evict: props.evict, db: props.db, cacheInit: props.cacheInit as CacheInit[], events: events.map(toInput) });
+  const times = events.map((e, i) => eventTimes(e, sim.states[i + 1]));
+  return { props, sim, events, times, cacheFrames: times.map((t) => t.tCache), dbFrames: times.map((t) => t.tDb), eventFrames: events.map((e) => e.at) };
+};
+
+/** state i is in effect once i events have taken effect (monotone because events are spaced by their durations) */
+export const countDone = (frames: number[], f: number): number => { let n = 0; for (const t of frames) if (t <= f) n++; else break; return n; };
+
+/** the build rejects events closer together than the previous one's animation (the picture would overlap itself) */
+export const eventSpacingProblems = (m: CacheModel): string[] => {
+  const out: string[] = [];
+  m.events.forEach((e, i) => {
+    if (i === 0) return;
+    const prev = m.times[i - 1];
+    if (e.at < prev.at + prev.dur) out.push(`CacheFlow: event ${e.id} (f${e.at}) comes ${prev.at + prev.dur - e.at} frames before the animation of ${m.events[i - 1].id} ends (f${prev.at + prev.dur}); move its anchor later or the earlier one sooner`);
+  });
+  return out;
+};
+
+export type CardLayout = { key: string; value: string; prevValue?: string; from: number | null; to: number | null; evicted: boolean; removedKind?: 'expire' | 'delete' };
+
+/** the cards on screen at frame f with their slot index before / after the layout change in effect (u = progress 0..1) */
+export const layoutAt = (m: CacheModel, f: number): { cards: CardLayout[]; u: number; leaveU: number; stateIdx: number; prev: CacheState; cur: CacheState } => {
+  const k = countDone(m.cacheFrames, f);
+  const cur = m.sim.states[k], prev = m.sim.states[Math.max(0, k - 1)];
+  const since = k > 0 ? f - m.cacheFrames[k - 1] : Infinity;
+  const moving = k > 0 && since < LEAVE;
+  const u = moving ? Math.min(1, since / TRANS) : 1;
+  const leaveU = moving ? since / LEAVE : 1;
+  const cards: CardLayout[] = [];
+  cur.order.forEach((e, i) => {
+    const pi = prev.order.findIndex((x) => x.key === e.key);
+    cards.push({ key: e.key, value: e.value, ...(moving && pi >= 0 && prev.order[pi].value !== e.value ? { prevValue: prev.order[pi].value } : {}), from: moving ? (pi >= 0 ? pi : null) : i, to: i, evicted: false });
+  });
+  if (moving) {
+    prev.order.forEach((e, pi) => {
+      if (cur.order.some((x) => x.key === e.key)) return;
+      const ev = cur.event;
+      const kind = ev && ev.kind === 'expire' ? 'expire' : 'delete';
+      cards.push({ key: e.key, value: e.value, from: pi, to: null, evicted: cur.evicted === e.key, ...(cur.evicted === e.key ? {} : { removedKind: kind as 'expire' | 'delete' }) });
+    });
+  }
+  return { cards, u, leaveU, stateIdx: k, prev, cur };
+};
+
+/** stale keys on screen: cache value (layout state) vs database value (db state), shown some frames after both settled */
+export const staleAt = (m: CacheModel, f: number): Array<{ key: string; since: number }> => {
+  const kc = countDone(m.cacheFrames, f), kd = countDone(m.dbFrames, f);
+  const c = m.sim.states[kc], d = m.sim.states[kd];
+  const settle = Math.max(kc > 0 ? m.cacheFrames[kc - 1] : 0, kd > 0 ? m.dbFrames[kd - 1] : 0);
+  return c.order.filter((e) => d.db[e.key] !== e.value && !(c.pending[e.key] === e.value)).map((e) => ({ key: e.key, since: settle }));
+};
+
+export const counterAt = (m: CacheModel, f: number): { hits: number; reads: number } => {
+  const k = countDone(m.events.map((e) => e.at + COUNT_DELAY), f);
+  const s = m.sim.states[k];
+  return { hits: s.hits, reads: s.reads };
+};
+
+/** the activity windows for the empty-stage lint */
+export const cacheWindows = (p: CacheFlowProps): ActivityWindow[] => {
+  const m = buildCache(p);
+  const w: ActivityWindow[] = [];
+  m.events.forEach((e, i) => w.push({ from: e.at, to: e.at + m.times[i].dur }));
+  p.cacheInit.forEach((c) => { if (c.at !== undefined) w.push({ from: c.at, to: c.at + 18 }); });
+  if (p.counter) { w.push({ from: p.counter.at, to: p.counter.at + 18 }); p.counter.pulses.forEach((a) => w.push({ from: a, to: a + 18 })); }
+  if (p.timingAt !== undefined) w.push({ from: p.timingAt, to: p.timingAt + 24 });
+  p.steps.forEach((s) => w.push({ from: s.at, to: s.at + 18 }));
+  if (p.ttl) w.push({ from: p.ttl.at, to: p.ttl.until });
+  p.focus.forEach((x) => w.push({ from: x.at, to: x.at + 16 }));
+  p.notes.forEach((n) => w.push({ from: n.at, to: n.at + 18 }));
+  if (p.lruPointer) w.push({ from: p.lruPointer.at, to: p.lruPointer.at + 18 });
+  if (p.fullAt !== undefined) w.push({ from: p.fullAt, to: p.fullAt + 18 });
+  return w.sort((a, b) => a.from - b.from);
+};

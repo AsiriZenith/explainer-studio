@@ -3,6 +3,8 @@ import { normTokens } from './anchors';
 import { checkRing, type ResolvedWindow } from '../ring';
 import { MIN_EVENT_GAP, buildRingModel, type HashRingProps } from '../custom/hashRingModel';
 import { buildZones, type ZonesProps } from '../custom/zonesModel';
+import { buildCache, eventSpacingProblems, MIN_NOTE_LEN, type CacheFlowProps } from '../custom/cacheModel';
+import { checkCache } from '../cache';
 import type { Anchor, CustomSpec } from './schema';
 
 type R = (a: Anchor, label: string) => number;
@@ -88,6 +90,39 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
       for (const l of lookups) if (l.showAt !== undefined && l.showAt > l.at) fail(`HashZones lookup ${l.key}: the key shows (f${l.showAt}) after its arrow (f${l.at})`);
       return out as unknown as Record<string, unknown>;
     }
+    case 'CacheFlow': {
+      const p = spec.props;
+      const keysOf = Object.keys(p.db);
+      const opt = (a: Anchor | undefined, l: string) => (a ? R(a, l) : undefined);
+      const events = p.events.map((e) => {
+        if (e.kind !== 'reset' && !e.key) fail(`CacheFlow event ${e.id}: ${e.kind} needs a key`);
+        if (e.key && e.kind === 'write' && !keysOf.includes(e.key)) fail(`CacheFlow event ${e.id}: write to "${e.key}", which is not a database row`);
+        if (e.kind === 'write' && (!e.value || !e.mode)) fail(`CacheFlow event ${e.id}: a write needs a value and a mode`);
+        return { id: e.id, at: R(e.at, `CacheFlow event ${e.id}`), kind: e.kind, ...(e.key ? { key: e.key } : {}), ...(e.value ? { value: e.value } : {}), ...(e.mode ? { mode: e.mode } : {}) };
+      });
+      if (new Set(events.map((e) => e.id)).size !== events.length) fail('CacheFlow: duplicate event id');
+      for (const c of p.cache_init) if (c.value === undefined && !keysOf.includes(c.key)) fail(`CacheFlow cache_init "${c.key}" is not a database row (give it a value)`);
+      if (p.cache_init.length > p.slots) fail(`CacheFlow: cache_init has ${p.cache_init.length} entries for ${p.slots} slots`);
+      const timingAt = p.timing === true ? 0 : p.timing === false ? undefined : R(p.timing.at, 'CacheFlow timing chips');
+      const fullAt = opt(p.full_at, 'CacheFlow full tag');
+      const out: CacheFlowProps = {
+        slots: p.slots, evict: p.evict, db: p.db, events: events as CacheFlowProps['events'],
+        cacheInit: p.cache_init.map((c) => ({ key: c.key, ...(c.value ? { value: c.value } : {}), ...(c.at ? { at: R(c.at, `CacheFlow cache_init ${c.key}`) } : {}) })),
+        ...(p.counter ? { counter: { at: R(p.counter.at, 'CacheFlow counter'), pulses: p.counter.pulses.map((a) => R(a, 'CacheFlow counter pulse')) } } : {}),
+        ...(timingAt !== undefined ? { timingAt } : {}),
+        steps: p.steps.map((s) => ({ no: s.no, edge: s.edge, at: R(s.at, `CacheFlow step ${s.no}`) })),
+        ...(p.ttl ? (keysOf.includes(p.ttl.key) ? { ttl: { key: p.ttl.key, at: R(p.ttl.at, 'CacheFlow ttl ring'), until: R(p.ttl.until, 'CacheFlow ttl expiry') } } : fail(`CacheFlow ttl: "${p.ttl.key}" is not a database row`)) : {}),
+        focus: p.focus.map((x) => ({ part: x.part, at: R(x.at, 'CacheFlow focus') })),
+        notes: p.notes.map((n, i) => ({ at: R(n.at, `CacheFlow note ${i + 1} "${n.text}"`), text: n.text, len: n.len })),
+        ...(p.lru_pointer ? { lruPointer: { at: R(p.lru_pointer.at, 'CacheFlow LRU pointer'), ...(p.lru_pointer.off ? { off: R(p.lru_pointer.off, 'CacheFlow LRU pointer off') } : {}) } } : {}),
+        ...(fullAt !== undefined ? { fullAt } : {}),
+        hue: '',
+      };
+      out.notes.forEach((n, i) => { if (i && n.at < out.notes[i - 1].at + Math.min(out.notes[i - 1].len, MIN_NOTE_LEN * 4)) fail(`CacheFlow: note "${n.text}" (f${n.at}) starts before the note "${out.notes[i - 1].text}" is gone (f${out.notes[i - 1].at + out.notes[i - 1].len}); shorten its len`); });
+      if (out.ttl && out.ttl.until <= out.ttl.at) fail('CacheFlow ttl: it expires before the ring starts');
+      for (const x of eventSpacingProblems(buildCache(out))) fail(x);
+      return out as unknown as Record<string, unknown>;
+    }
     case 'HashRing': {
       const p = spec.props;
       const servers = p.servers.map((s) => ({ id: s.id, label: s.label ?? s.id, ...(s.hash_name ? { hashName: s.hash_name } : {}), vnodes: s.vnodes, weight: s.weight, active: s.active, at: s.at ? R(s.at, `HashRing server ${s.id} lands`) : 0 }));
@@ -132,4 +167,13 @@ export const ringStoryChecks = (spec: CustomSpec, cprops: Record<string, unknown
   const ex = spec.expect;
   const msgs = checkRing(m.sim, m.eventFrames, sceneFrames, ex as never, { owner_of: (ex.owner_of ?? []).map((c) => win(c.window)), arc_share: (ex.arc_share ?? []).map((c) => win(c.window)) });
   for (const x of msgs) fail(x);
+};
+
+/** TASK-030: CacheFlow `expect:` - simulate the cache and fail the build when the story is wrong (cache/checks.ts). */
+export const cacheStoryChecks = (spec: CustomSpec, cprops: Record<string, unknown>, sceneFrames: number, R: R, fail: Fail): void => {
+  if (spec.custom !== 'CacheFlow' || !spec.expect) return;
+  const m = buildCache(cprops as unknown as CacheFlowProps);
+  const win = (w?: [Anchor, Anchor]): [number, number] | undefined => (w ? [R(w[0], 'CacheFlow expect window from'), R(w[1], 'CacheFlow expect window to')] : undefined);
+  const ex = spec.expect;
+  for (const x of checkCache(m.sim, m.eventFrames, m.cacheFrames, sceneFrames, ex as never, { hits: (ex.hits ?? []).map((c) => win(c.window)), cache_has: (ex.cache_has ?? []).map((c) => win(c.window)), stale: (ex.stale ?? []).map((c) => win(c.window)) })) fail(x);
 };

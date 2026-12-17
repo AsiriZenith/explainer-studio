@@ -287,6 +287,50 @@ export const HashZonesPropsSchema = z.strictObject({
   zero_off: AnchorSchema.optional(),
 });
 
+// ── CacheFlow (TASK-030): EP03's fixed picture App → Cache → Database, drawn from cache/simulate.ts ──────────────────
+/** CacheFlow story checks (`expect:` beside `props:`): fail the build when the picture would teach something wrong. Windows are [from, to] anchors. */
+export const CacheExpectSchema = z.strictObject({
+  /** hits among the read events (inside the window if given) */
+  hits: z.array(z.strictObject({ ...RingRange, window: RingWindow.optional() })).optional(),
+  /** the value the app is served by that read */
+  served: z.array(z.strictObject({ event: RingId, value: z.string() })).optional(),
+  /** the key that leaves the cache to make room on that event (null = none) */
+  evicted: z.array(z.strictObject({ event: RingId, key: z.string().nullable() })).optional(),
+  /** in every cache state on screen in the window the key is cached (with that value) */
+  cache_has: z.array(z.strictObject({ key: z.string(), value: z.string().optional(), window: RingWindow.optional() })).optional(),
+  /** in every cache state on screen in the window the key is stale (`is: false`: it must not be) */
+  stale: z.array(z.strictObject({ key: z.string(), is: z.boolean().optional(), window: RingWindow.optional() })).optional(),
+});
+/** CacheFlow: 1-5 slots (newest on the left), a small database table, one request token. Events (`read`, `write`, `expire`, `reset`) happen on their words; at least ~2-4 s apart (a miss takes 110 f). */
+export const CacheFlowPropsSchema = z.strictObject({
+  slots: z.number().int().min(1).max(5).default(3),
+  evict: z.enum(['lru', 'fifo']).default('lru'),
+  /** the database: key → value (the source of truth) */
+  db: z.record(z.string().min(1), z.string().min(1)).refine((d) => Object.keys(d).length >= 1 && Object.keys(d).length <= 4, 'db needs 1-4 rows'),
+  /** what the cache holds at the start, newest first; `at` makes the card appear on that word */
+  cache_init: z.array(z.strictObject({ key: z.string().min(1), value: z.string().min(1).optional(), at: AnchorSchema.optional() })).default([]),
+  events: z.array(z.strictObject({
+    id: RingId, at: AnchorSchema, kind: z.enum(['read', 'write', 'expire', 'reset']),
+    key: z.string().min(1).optional(), value: z.string().min(1).optional(),
+    mode: z.enum(['cache_aside_delete', 'write_through', 'write_back', 'db_only']).optional(),
+  })).default([]),
+  /** "hits N / M" above the cache; `at` = the word where it appears, `pulses` = words that bump it */
+  counter: z.strictObject({ at: AnchorSchema, pulses: z.array(AnchorSchema).default([]) }).optional(),
+  /** toy timing chips ("1 ms", "50 ms") + the label "toy numbers" from this word (true = from the start) */
+  timing: z.union([z.boolean(), z.strictObject({ at: AnchorSchema })]).default(false),
+  steps: z.array(z.strictObject({ no: z.number().int().min(1).max(9), edge: z.enum(['app_cache', 'cache_db', 'db_cache', 'cache_app']), at: AnchorSchema })).default([]),
+  /** a ring around one card that empties from `at` to `until`; at `until` the entry expires */
+  ttl: z.strictObject({ key: z.string().min(1), at: AnchorSchema, until: AnchorSchema }).optional(),
+  /** dim the other parts: the latest entry wins */
+  focus: z.array(z.strictObject({ part: z.enum(['app', 'cache', 'db', 'all']), at: AnchorSchema })).default([]),
+  /** one short caption chip below the picture at a time (a beat for the voice; `len` frames, default 100) */
+  notes: z.array(z.strictObject({ at: AnchorSchema, text: z.string().min(1).max(40), len: z.number().int().min(30).max(300).default(100) })).default([]),
+  /** "LRU" pointer under the last (least recently used) card */
+  lru_pointer: z.strictObject({ at: AnchorSchema, off: AnchorSchema.optional() }).optional(),
+  /** the "full" tag when every slot is taken, from this word */
+  full_at: AnchorSchema.optional(),
+});
+
 export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('StepList', StepListPropsSchema),
   custom('CompareTable', CompareTablePropsSchema),
@@ -294,8 +338,9 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('Outro', OutroPropsSchema),
   custom('HashRing', HashRingPropsSchema, { expect: RingExpectSchema.optional() }),
   custom('HashZones', HashZonesPropsSchema, { expect: RingExpectSchema.optional() }),
+  custom('CacheFlow', CacheFlowPropsSchema, { expect: CacheExpectSchema.optional() }),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });

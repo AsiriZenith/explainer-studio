@@ -8,7 +8,7 @@ Read first: `CLAUDE.md`, `docs/README.md`, `docs/WORKFLOW.md` (3-gate workflow),
 
 ## Do
 1. `python tools/studio.py new epNN-slug`; fill `BRIEF.md` and `episode.yaml` from the brief below.
-2. Write `script/S01…` (all scenes). Pace target 150 wpm; no scene > 180 wpm at the chosen voice speed.
+2. Write `script/S01…` (all scenes). Pace target 150 wpm; no scene > 180 wpm at the chosen voice speed. Every scene spec sets `captions: off` (no burned-in captions from EP03).
 3. Any new visual = a kit component, built first as a **spike** (props-driven, tested, one scene using it). If a spike fails, say so and stop: this gate may then be split.
 4. Voice only the hardest 2–3 scenes: `python tools/studio.py make epNN-slug --until draft --scenes Sxx,Syy,Szz` (voice → align → build → full-size draft → review).
 5. Fresh-eyes check (LESSONS-EP02): a subagent gets only frames of the preview and explains the topic in 5 sentences. Save its answer to `renders/review/fresh-eyes.md`.

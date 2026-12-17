@@ -946,7 +946,7 @@ def cmd_make(a):
     def s_intake():
         adir = os.path.join(ed, "build", "audio")
         before = _files_sig(os.path.join(adir, f) for f in os.listdir(adir) if f.endswith(".wav")) if os.path.isdir(adir) else []
-        r = run_intake(ed, False, quiet=True)
+        r = run_intake(ed, bool(scenes), quiet=True)  # TASK-030: a partial gate (--scenes) may leave other scenes without audio
         if r["errors"]:
             raise StepFailed("intake", "; ".join(r["errors"][:3]))
         after = _files_sig(os.path.join(adir, f) for f in os.listdir(adir) if f.endswith(".wav"))
@@ -956,7 +956,7 @@ def cmd_make(a):
     def s_align():
         if "align" in skip:
             return "skipped", "--skip align"
-        r = run_intake(ed, False, quiet=True)
+        r = run_intake(ed, bool(scenes), quiet=True)  # TASK-030: a partial gate (--scenes) may leave other scenes without audio
         _, ep_scenes, _, _ = load_episode(ed)
         model = "small.en"
         cur = {}
@@ -980,7 +980,7 @@ def cmd_make(a):
             sig_save()
             return "HIT", f"{len(have)} scenes aligned, none changed"
         whole = al is None or set(todo) == set(cur)
-        code, lines = _tool_run(["align", eid, *([] if whole else ["--scenes", ",".join(todo)])])
+        code, lines = _tool_run(["align", eid, *([] if whole else ["--scenes", ",".join(todo)]), *(["--allow-missing-audio"] if scenes else [])])
         if code:
             raise StepFailed("align", _fail_text(lines))
         stamps["align"] = {"scenes": {**old, **{k: cur[k] for k in todo}}}
@@ -1005,11 +1005,11 @@ def cmd_make(a):
         code_sha = _tree_sha([os.path.join(_REPO, "packages", "kit", "src"), os.path.join(_REPO, "packages", "kit", "public"),
                               os.path.join(_REPO, "packages", "studio", "src")])
         tool_sha = hashlib.sha1(b"".join(open(os.path.join(HERE, "studio", f), "rb").read() for f in ("build.mjs", "build-entry.ts"))).hexdigest()
-        sig = hashlib.sha1(json.dumps([inputs, code_sha, tool_sha, "final" if final else "draft", a.bgm or ""]).encode()).hexdigest()
+        sig = hashlib.sha1(json.dumps([inputs, code_sha, tool_sha, "final" if final else "draft", a.bgm or "", sorted(scenes) if (scenes and not final) else []]).encode()).hexdigest()
         meta = _jload(os.path.join(build_dir, "build-meta.json"), {})
-        if stamps.get("build") == sig and os.path.isfile(os.path.join(build_dir, "scenes.json")) and bool(meta.get("draft")) == (not final) and not meta.get("scenes"):
+        if stamps.get("build") == sig and os.path.isfile(os.path.join(build_dir, "scenes.json")) and bool(meta.get("draft")) == (not final) and sorted(meta.get("scenes") or []) == (sorted(scenes) if (scenes and not final) else []):
             return "HIT", "inputs and code unchanged"
-        code, lines = _tool_run(["build", eid, *([] if final else ["--draft"]), *(["--bgm", a.bgm] if a.bgm else [])])
+        code, lines = _tool_run(["build", eid, *([] if final else ["--draft"]), *(["--scenes", ",".join(sorted(scenes))] if (scenes and not final) else []), *(["--bgm", a.bgm] if a.bgm else [])])  # TASK-030: a partial gate (--scenes) builds only those scenes
         if code:
             raise StepFailed("build", _fail_text(lines, 4))
         stamps["build"] = sig

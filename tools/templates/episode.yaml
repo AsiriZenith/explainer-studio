@@ -6,6 +6,7 @@ language: English            # video + caption language on YouTube: English (Uni
 guide_summary: "One sentence for the free PDF guide card on the guides site."
 target_minutes: 7
 fps: 30
+# Burned-in captions are OFF for every episode from EP03: every scene spec sets `captions: off` (kit default is still on). The YouTube CC .srt is the only caption track.
 look: crisp          # crisp = default since TASK-025 (darker base, higher content contrast, larger small text, neutral miss/left markers) | classic (EP01 look)
 size: { width: 1920, height: 1080 }
 # Chapter numbers are referenced by `chapter:` in each scene's front matter. Scenes without a chapter are fine (hook, intro, recap).
