@@ -55,7 +55,7 @@ python tools/studio.py review ep03-slug                        # just rebuild th
 ## Series defaults
 
 - **Burned-in captions are off for new episodes** (viewers get the CC `.srt` only). User's decision 2026-12-17, made for EP01 (v10). The kit default stays `captions: on`; set `captions: off` in the scene specs. `export` writes the SRT from the words either way.
-- **Question for EP02:** EP02 v1 still has burned-in captions. Keep them, or re-render without? (Not done in TASK-027B.)
+- EP02 v2 (TASK-026B) also has no burned-in captions; v1 can be deleted after the v2 upload.
 
 ## How to run a task in Claude Code
 
@@ -105,6 +105,7 @@ next task. One task per session is fine — everything needed is in the files, n
 | TASK-026 | EP02 final: non-draft build, full render (7:04.5, −14.1 LUFS), export v1, upload package, guide published to the site folder, LESSONS-EP02 | REPORT-026 | You verify and upload EP02; next episode starts at TASK-029 (`episode-3/`) | **done** (ready to upload) |
 | TASK-027 | EP01: "free PDF guide" line + pill in the outro (S15), full EP01 re-render (kit changes), export v9, upload package (guide link, schedule), v6/v7 cleanup | REPORT-027 | You watch the v9 outro; then write the EP01 guide in Claude chat and `publish-guide ep01-load-balancer`; next task = TASK-028 (`episode-3/`) | **done** (awaiting your review) |
 | TASK-028 | Guides: branded PDF header/footer (`puppeteer-core`), `publish-guide --keep-pdf`, `guide_title`, EP01 guide published to the site + EP02 updated (approved PDFs shipped byte-identical) | REPORT-028 | You push `uncodedev-guides`, then upload EP01 | **done** (awaiting your review) |
+| TASK-026B | EP02: burned-in captions removed (all scenes `captions: off`), v2 export with the old Remotion mixer so audio is bit-identical to v1, upload.md (Wed 23 Dec 8:30 PM SL, one-line credits, end screen) | REPORT-026B | You watch a few spots of v2, then upload EP02 (scheduled Wed 23 Dec, 8:30 PM SL) | **done** (awaiting your review) |
 | TASK-027B | EP01: burned-in captions removed (all scenes `captions: off`), export builds the SRT from the words, v10 + upload.md (re-upload steps, thumbnail 4, one-line credits, playlist) | REPORT-027B | You watch start / S09 / outro of v10, then re-upload on YouTube (v8/v9 deleted by you afterwards) | **done** (awaiting your review) |
 | TASK-029 | Pipeline: `studio make` (one cached chain), direct ffmpeg audio mixer (default), full-size draft, `studio review` page, `align --scenes` merge, 3-gate workflow + gate templates | REPORT-029 (`docs/reports/pipeline/`) | You read the report and open the first review page; EP03 tasks start at TASK-030 | **done** (awaiting your review) |
 | EP02 | Consistent Hashing (`ep02-consistent-hashing`, ≈ 8 min). Tasks/reports in `docs/tasks/episode-2/` and `docs/reports/episode-2/`. TASK-021 = simpler visuals (A/B previews; the user chose A "Zones"). TASK-022 = HashZones scene type + NetworkGraph moved-keys counter + full voice. TASK-023 = storyboard + draft build/render of all 13 scenes. TASK-025 = last fixes + guide + site + upload package. TASK-026 = final build, render, export. Status: **ready to upload**. Next episode starts at TASK-029 in `episode-3/` | — | — | ready to upload |

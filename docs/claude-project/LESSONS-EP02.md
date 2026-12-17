@@ -8,6 +8,8 @@
 - A view that shows an exception to a rule (8 points for the weighted server) must tag it on screen ("2× points") and remove derived totals that would contradict the narration.
 - Pie/ring scenes: keep labels off hatching; a counter must sit above badges, not under them. Cells that appear before they are spoken are a deliberate trade-off — say so in the report.
 
+- **Captions off (TASK-026B):** EP02 v2 has no burned-in captions; the SRT (same as v1, built from the words) is the only caption source. A v1 made before TASK-029 used the Remotion audio mixer: re-export with `STUDIO_AUDIO_ENGINE=remotion` to keep audio bit-identical (took ≈ 30 min total).
+
 ## Voice and time
 - **Trimming words does not lower wpm; speed and pauses do.** wpm is a rate. One voice setting for the whole episode.
 - Kokoro `sentence_pause` needs `pause_per_sentence: true`. Changing one sentence means re-running `voice`, then `align` + `build`; a changed S13 shifts every later audio offset, so the final audio master re-runs (≈ 7–25 min).
