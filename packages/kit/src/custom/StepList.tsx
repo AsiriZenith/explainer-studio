@@ -13,7 +13,8 @@ import React from 'react';
 import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, bezier, ramp } from '../fixtures/Polish';
 import { alpha } from '../fixtures/Look';
-import { COLORS } from '../theme/tokens';
+import { COLORS, VIVID } from '../theme/tokens';
+import { useVivid } from '../theme/look';
 import type { CustomTimeline } from './timeline';
 
 export type StepListItem = { no?: string; title: string; gist?: string; at: number };
@@ -37,6 +38,7 @@ export const timeline: CustomTimeline = (props) => {
 
 export const StepList: React.FC<{ sceneFrames: number; props: Record<string, unknown> }> = ({ sceneFrames, props }) => {
   const f = useCurrentFrame();
+  const vivid = useVivid();
   const { mode, items, pulses = [] } = props as unknown as StepListProps;
   const pu = pulses.map((a) => (f - a) / 24).find((x) => x >= 0 && x < 1);
   const pulse = pu === undefined ? 0 : Math.sin(Math.PI * pu);
@@ -56,7 +58,7 @@ export const StepList: React.FC<{ sceneFrames: number; props: Record<string, unk
         const p = SOFT_BACK(lin);
         const pNo = SOFT_BACK(ramp(f, it.at + 2, STEP_ENTER, EASE.linear));
         const isNewest = i === newest;
-        const col = isNewest ? COLORS.teal : COLORS.blueSoft;
+        const col = vivid ? (isNewest ? VIVID.cache : VIVID.app) : isNewest ? COLORS.teal : COLORS.blueSoft;
         const ghost = !landed;
         if (check && ghost) return null; // TASK-012: the recap has no empty checkbox rows; each row (box + text) appears when its sentence is spoken
         const tick = ramp(f, it.at + 6, 10, EASE.out);
@@ -65,7 +67,7 @@ export const StepList: React.FC<{ sceneFrames: number; props: Record<string, unk
         return (
           <div key={i} style={{
             position: 'absolute', left: 0, top: i * (rowH + gap), width, height: rowH, borderRadius: 26, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 26, padding: '0 38px 0 30px',
-            background: ghost ? 'transparent' : `linear-gradient(180deg, ${alpha(COLORS.surface2, 0.96)} 0%, ${alpha(COLORS.surface, 0.97)} 100%)`,
+            background: ghost ? 'transparent' : vivid ? `linear-gradient(180deg, ${alpha(col, 0.28)} 0%, ${alpha(col, 0.12)} 100%), #0a1030` : `linear-gradient(180deg, ${alpha(COLORS.surface2, 0.96)} 0%, ${alpha(COLORS.surface, 0.97)} 100%)`,
             border: ghost ? `2.5px dashed ${alpha(COLORS.ink3, 0.4)}` : `3px solid ${alpha(col, isNewest ? 1 : 0.62)}`,
             boxShadow: ghost ? undefined : `0 16px 36px -16px ${alpha(COLORS.shadow, 0.9)}${isNewest ? `, 0 0 ${(30 + 36 * pulse).toFixed(0)}px ${alpha(COLORS.teal, 0.18 + 0.5 * pulse)}` : ''}`,
             filter: landed && lin < 1 ? `blur(${((1 - EASE.out(lin)) * 8).toFixed(2)}px)` : undefined,

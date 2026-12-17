@@ -148,7 +148,7 @@ export const StepListPropsSchema = z.strictObject({
 
 const TableCell = z.strictObject({ text: z.string().min(1), at: AnchorSchema });
 /** CompareTable (gap component): two columns, labelled rows, cells reveal on their words, marker underlines, footer line. */
-export const CompareTablePropsSchema = z.strictObject({
+const CompareTableCore = z.strictObject({
   columns: z.tuple([
     z.strictObject({ head: z.string().min(1), at: AnchorSchema }),
     z.strictObject({ head: z.string().min(1), at: AnchorSchema }),
@@ -160,6 +160,9 @@ export const CompareTablePropsSchema = z.strictObject({
   underlines: z.array(z.strictObject({ row: z.number().int().min(0), col: z.union([z.literal(0), z.literal(1)]), word: z.string().min(1), at: AnchorSchema })).default([]),
   footer: z.strictObject({ text: z.string().min(1), at: AnchorSchema }).optional(),
 });
+/** TASK-031 (EP03 S10): an optional second table replaces the first at `swap_at` (the first fades out; the second reveals on its own words) */
+export const CompareTablePropsSchema = CompareTableCore.extend({ then: CompareTableCore.optional(), swap_at: AnchorSchema.optional() })
+  .refine((p) => (p.then === undefined) === (p.swap_at === undefined), 'then and swap_at go together');
 
 /** FlipCards (card-flip-reveal): question cards that flip to answers. Scene `holds` give the think-pause between question and answer. */
 export const FlipCardsPropsSchema = z.strictObject({
@@ -310,7 +313,7 @@ export const CacheFlowPropsSchema = z.strictObject({
   /** what the cache holds at the start, newest first; `at` makes the card appear on that word */
   cache_init: z.array(z.strictObject({ key: z.string().min(1), value: z.string().min(1).optional(), at: AnchorSchema.optional() })).default([]),
   events: z.array(z.strictObject({
-    id: RingId, at: AnchorSchema, kind: z.enum(['read', 'write', 'expire', 'reset']),
+    id: RingId, at: AnchorSchema, kind: z.enum(['read', 'direct', 'write', 'expire', 'reset']),
     key: z.string().min(1).optional(), value: z.string().min(1).optional(),
     mode: z.enum(['cache_aside_delete', 'write_through', 'write_back', 'db_only']).optional(),
   })).default([]),
@@ -329,6 +332,12 @@ export const CacheFlowPropsSchema = z.strictObject({
   lru_pointer: z.strictObject({ at: AnchorSchema, off: AnchorSchema.optional() }).optional(),
   /** the "full" tag when every slot is taken, from this word */
   full_at: AnchorSchema.optional(),
+  /** hook scene: the cache box slides in on this word; before it the app reads the database directly (`direct` events) */
+  cache_at: AnchorSchema.optional(),
+  /** small badges top-right, shown from `at` until `until` (S03: the "EP 03" badge and the "Free PDF guide ↓" pill) */
+  pills: z.array(z.strictObject({ text: z.string().min(1).max(30), icon: z.enum(['doc', 'none']).default('none'), at: AnchorSchema, until: AnchorSchema })).default([]),
+  /** database load bar: eases to `to` (0..1) from the word `at` */
+  load: z.array(z.strictObject({ at: AnchorSchema, to: z.number().min(0).max(1) })).default([]),
 });
 
 export const CustomSpecSchema = z.discriminatedUnion('custom', [

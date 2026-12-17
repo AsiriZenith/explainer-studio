@@ -7,8 +7,8 @@ import React from 'react';
 import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, ramp } from '../fixtures/Polish';
 import { alpha } from '../fixtures/Look';
-import { COLORS } from '../theme/tokens';
-import { useCrisp } from '../theme/look';
+import { COLORS, VIVID } from '../theme/tokens';
+import { useCrisp, useVivid } from '../theme/look';
 import type { CustomTimeline } from './timeline';
 
 export type CompareTableProps = {
@@ -18,6 +18,8 @@ export type CompareTableProps = {
   underlines: Array<{ row: number; col: 0 | 1; word: string; at: number }>;
   footer?: { text: string; at: number };
 };
+/** EP03 S10: the main table plus an optional second one that replaces it at `swapAt` */
+export type CompareTableSceneProps = CompareTableProps & { then?: CompareTableProps; swapAt?: number };
 
 export const FOCUS_DIM = 0.45;
 /** `look: crisp`: non-focus rows stay readable (TASK-024) */
@@ -25,7 +27,12 @@ export const FOCUS_DIM_CRISP = 0.65;
 
 /** Activity windows (TASK-018, lint): column heads, cells, marker underlines, the row-focus change when the next row starts, the footer. */
 export const timeline: CustomTimeline = (props) => {
-  const { columns, rows, underlines, footer } = props as unknown as CompareTableProps;
+  const sp = props as unknown as CompareTableSceneProps;
+  const w = tableWindows(sp);
+  if (sp.then) { w.push(...tableWindows(sp.then)); w.push({ from: sp.swapAt!, to: sp.swapAt! + 16 }); }
+  return w;
+};
+const tableWindows = ({ columns, rows, underlines, footer }: CompareTableProps) => {
   const w: Array<{ from: number; to: number }> = [];
   for (const c of columns) w.push({ from: c.at, to: c.at + 12 });
   for (const r of rows) {
@@ -79,8 +86,21 @@ const CellText: React.FC<{ text: string; mono: string[]; underline?: { word: str
 
 export const CompareTable: React.FC<{ sceneFrames: number; props: Record<string, unknown> }> = ({ props }) => {
   const f = useCurrentFrame();
-  const { columns, rows, mono, underlines, footer } = props as unknown as CompareTableProps;
+  const sp = props as unknown as CompareTableSceneProps;
+  if (!sp.then || sp.swapAt === undefined) return <Table {...sp} />;
+  const out = 1 - ramp(f, sp.swapAt, 14, EASE.swift);
+  return (
+    <>
+      {out > 0.001 && <div style={{ position: 'absolute', inset: 0, opacity: out }}><Table {...sp} /></div>}
+      {f >= sp.swapAt && <div style={{ position: 'absolute', inset: 0 }}><Table {...sp.then} /></div>}
+    </>
+  );
+};
+
+const Table: React.FC<CompareTableProps> = ({ columns, rows, mono, underlines, footer }) => {
+  const f = useCurrentFrame();
   const crisp = useCrisp();
+  const vivid = useVivid();
   const DIM = crisp ? FOCUS_DIM_CRISP : FOCUS_DIM;
   const LABEL_W = crisp ? 270 : 230;
   const COL_W = crisp ? 690 : 680;
@@ -95,11 +115,11 @@ export const CompareTable: React.FC<{ sceneFrames: number; props: Record<string,
     <>
       {columns.map((c, ci) => {
         const k = ramp(f, c.at, 12, EASE.overshoot);
-        const col = ci === 0 ? COLORS.blueSoft : COLORS.teal;
+        const col = vivid ? (ci === 0 ? VIVID.app : VIVID.cache) : ci === 0 ? COLORS.blueSoft : COLORS.teal;
         return f >= c.at ? (
           <div key={ci} style={{
             position: 'absolute', left: colX(ci), top, width: COL_W, height: HEAD_H, borderRadius: 22, boxSizing: 'border-box', display: 'flex', alignItems: 'center', padding: '0 30px', gap: 16,
-            background: alpha(col, 0.14), border: `3px solid ${col}`, opacity: Math.min(1, k * 1.5), transform: `translateY(${((1 - k) * 12).toFixed(2)}px) scale(${(0.94 + 0.06 * k).toFixed(3)})`,
+            background: alpha(col, vivid ? 0.26 : 0.14), border: `3px solid ${col}`, boxShadow: vivid ? `0 0 28px ${alpha(col, 0.4)}` : undefined, opacity: Math.min(1, k * 1.5), transform: `translateY(${((1 - k) * 12).toFixed(2)}px) scale(${(0.94 + 0.06 * k).toFixed(3)})`,
           }}>
             <div style={{ fontFamily: FONT.sans, fontSize: 46, fontWeight: 700, letterSpacing: '-0.015em', color: COLORS.ink, whiteSpace: 'nowrap' }}>{c.head}</div>
           </div>

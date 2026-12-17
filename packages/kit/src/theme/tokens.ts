@@ -81,4 +81,17 @@ export const CHAPTER_HUES: Record<string, string> = {
 };
 /** `look: crisp` (TASK-024): ch.05's muted gold looked muddy on the darker base; a clearer hue of the same (yellow-gold) family. Others unchanged. */
 export const CRISP_CHAPTER_HUES: Record<string, string> = { '05': '#e2c43c' };
-export const chapterHue = (no?: string, look: 'classic' | 'crisp' = 'classic'): string => (no !== undefined ? (look === 'crisp' ? CRISP_CHAPTER_HUES[no] : undefined) ?? CHAPTER_HUES[no] : undefined) ?? SERIES_HUE;
+/** `look: vivid` (TASK-031): every chapter hue brightened; 01–08 all differ from their neighbours; no coral / orange / red. */
+export const VIVID_CHAPTER_HUES: Record<string, string> = {
+  '01': '#7f8fff', // periwinkle
+  '02': '#38c8ff', // sky
+  '03': '#ad8bff', // violet
+  '04': '#3df0a6', // mint
+  '05': '#ffd23f', // gold
+  '06': '#e47cff', // orchid
+  '07': '#4f9dff', // azure
+  '08': '#2ee6c8', // teal
+};
+/** the vivid colour of each part of the cache picture (TASK-031): App = brand violet family, Cache = teal, Database = sky blue */
+export const VIVID = { app: '#8a73ff', cache: '#2ee6c8', db: '#46b6ff', value: '#ffe36e', hit: '#5ff5da', bgTop: '#0f1a58', bgBottom: '#060b2c', glowViolet: '#563bfe' } as const;
+export const chapterHue = (no?: string, look: 'classic' | 'crisp' | 'vivid' = 'classic'): string => (no !== undefined ? (look === 'vivid' ? VIVID_CHAPTER_HUES[no] : look === 'crisp' ? CRISP_CHAPTER_HUES[no] : undefined) ?? CHAPTER_HUES[no] : undefined) ?? SERIES_HUE;

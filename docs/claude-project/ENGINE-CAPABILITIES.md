@@ -70,3 +70,9 @@ Series look (dark "abyss" stage, grain, vignette, per-chapter hue `CHAPTER_HUES`
 - **Audio master = direct ffmpeg mixer** (`tools/studio/audio-mix.mjs`; same ducking/loop/SFX functions as the composition, bundled from the kit): ~4 s instead of 15 min, stems for free (also in drafts). `--audio-engine remotion` keeps the old path. `python tools/studio/audio-compare.py <ep> <dirA> <dirB>` compares two masters.
 - `align --scenes S15` now **merges** into `build/alignment.json` (it used to replace the whole file).
 - Font loading (`kit/theme/fonts.ts`): the render-tab font `delayRender` stalls are fixed (stale Remotion timer cleared by hand, safety timeout 8 s). Font-hang lines per two-scene draft: 8–18 → 0.
+
+## TASK-031 additions
+- **`look: vivid`** (episode.yaml): crisp behaviours + clean navy→indigo stage (no haze/grain), per-part colours, filled boxes with glow, icons, brighter chapter hues 01–08 (`VIVID_CHAPTER_HUES`, hue only colours the label), hit sparks, token trails, card pop. Used by CacheFlow, CompareTable, FlipCards, StepList, Outro pills, intro orbs, chapter label. EP01 `classic` and EP02 `crisp` unchanged.
+- **CacheFlow** extras: `events[].kind: direct` (the app asks the database, no cache yet), `cache_at` (cache box slides in; before it the app talks to the database), `load[{at,to}]` (database load bar, coral above 0.8), `pills[{text, icon: doc|none, at, until}]` (top-right badges, e.g. "EP 03", "Free PDF guide ↓").
+- **CompareTable** `then{...}` + `swap_at`: a second table replaces the first on a word (≤ 5 rows each).
+- **Outro**: pill rows are as wide as the card (Subscribe was clipped before). **`export` runs the outro last-frame check** (`tools/studio/outro-check.mjs`; frame saved in `renders\review\`).

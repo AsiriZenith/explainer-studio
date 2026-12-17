@@ -38,7 +38,8 @@ import React from 'react';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import { EASE, FONT, Grain, Vignette, ramp } from '../fixtures/Polish';
 import { TextReveal, alpha, type } from '../fixtures/Look';
-import { BRAND, COLORS, ORB_PALETTE } from '../theme/tokens';
+import { BRAND, COLORS, ORB_PALETTE, VIVID } from '../theme/tokens';
+import { useVivid } from '../theme/look';
 import { BrandMark, Wordmark } from '../brand/BrandMark';
 import { mixHex } from '../brand/color';
 
@@ -121,6 +122,14 @@ export type GlowOrbIntroProps = {
  * for the last 5–20 s without covering the name or the pills.
  */
 export const OUTRO_CARD = { x: 80, w: 1060 } as const;
+/**
+ * TASK-031 fix: the pill rows live INSIDE the card (overflow hidden), so their width must be the card's width. They were 1920 / 1200 wide since
+ * TASK-025 and pushed the third pill (Subscribe) past the card edge, where it was clipped (EP01 v9/v10, EP02 v1/v2).
+ */
+export const OUTRO_PILL_ROW_W = OUTRO_CARD.w;
+export const OUTRO_PILL_GAP = 28;
+/** visibility 0..1 of an outro pill at frame f (timed pills fade out at `until`) */
+export const outroPillK = (a: OutroAction, f: number) => ramp(f, a.at, 14, EASE.snappy) * (a.until !== undefined ? 1 - ramp(f, a.until, 10, EASE.out) : 1);
 export const OUTRO_END_SCREEN_ZONE = { x: 1200, y: 120, w: 660, h: 740 } as const;
 
 export const GLOW_ORB_INTRO_DEFAULTS: GlowOrbIntroProps = {
@@ -140,6 +149,8 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
   const f = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const outro = !!p.outro;
+  const vivid = useVivid();
+  const pillHue: Record<OutroAction['icon'], string> = vivid ? { doc: '#ffd23f', like: VIVID.db, share: VIVID.app, bell: VIVID.cache } : { doc: C.teal, like: C.teal, share: C.teal, bell: C.teal };
   const brandIntro = !outro && (p.brand === 'sting' || p.brand === 'card');
   const sting = brandIntro && p.brand === 'sting';
   const logoOutro = outro && !!p.channel?.branding?.outro_logo;
@@ -159,7 +170,7 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
   const pos = ORBS.map((o) => orbPos(o, t));
   // sting: the deep-blue orb drifts part-way towards the brand violet while the ring draws (the card's glow follows); the third orb is already violet (TASK-017)
   const shift = sting ? ramp(f, 8, 50, EASE.smooth) : 0;
-  const orbC = ORBS.map((o, i) => (i === 1 ? mixHex(o.c, BRAND.violet, shift * 0.5) : o.c));
+  const orbC = ORBS.map((o, i) => (vivid ? [VIVID.cache, VIVID.db, VIVID.app][i] : i === 1 ? mixHex(o.c, BRAND.violet, shift * 0.5) : o.c));
 
   let glowK = 0, lead = 0;
   ORBS.forEach((o, i) => {
@@ -257,19 +268,19 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
               </div>
             </div>}
             {logoOutro && p.channel?.tagline && <div style={{ position: 'absolute', left: 0, right: 0, top: 414, textAlign: 'center', ...type(36, 450), color: C.ink2, opacity: ramp(f, 48, 16, EASE.out) }}>{p.channel.tagline}</div>}
-            {outro && [true, false].map((timed) => <div key={String(timed)} style={{ position: 'absolute', left: 0, width: timed ? 1200 : 1920, bottom: logoOutro ? 56 : 70, display: 'flex', justifyContent: 'center', gap: 32 }}>
+            {outro && [true, false].map((timed) => <div key={String(timed)} style={{ position: 'absolute', left: 0, width: OUTRO_PILL_ROW_W, bottom: logoOutro ? 56 : 70, display: 'flex', justifyContent: 'center', gap: OUTRO_PILL_GAP }}>
               {(p.actions ?? []).filter((a) => (a.until !== undefined) === timed).map((a) => {
-                const k = ramp(f, a.at, 14, EASE.snappy) * (a.until !== undefined ? 1 - ramp(f, a.until, 10, EASE.out) : 1);
+                const k = outroPillK(a, f);
                 // one soft swell after landing (not a slam)
                 const swell = a.pulse ? Math.sin(Math.PI * ramp(f, a.at + 14, 30, EASE.linear)) : 0;
                 return (
                   <div key={a.label} style={{
                     display: 'flex', alignItems: 'center', gap: 18, padding: '22px 40px', borderRadius: 999, ...type(48, 600), color: C.ink, whiteSpace: 'nowrap',
-                    background: alpha(C.teal, 0.10 + 0.10 * swell),
-                    boxShadow: `inset 0 0 0 2px ${alpha(C.teal, 0.55 + 0.35 * swell)}, 0 0 ${(40 * swell).toFixed(1)}px ${alpha(C.teal, 0.45 * swell)}`,
+                    background: alpha(pillHue[a.icon], (vivid ? 0.2 : 0.10) + 0.10 * swell),
+                    boxShadow: `inset 0 0 0 ${vivid ? 3 : 2}px ${alpha(pillHue[a.icon], (vivid ? 0.9 : 0.55) + 0.35 * swell)}, 0 0 ${(40 * swell + (vivid ? 22 : 0)).toFixed(1)}px ${alpha(pillHue[a.icon], (vivid ? 0.35 : 0) + 0.45 * swell)}`,
                     opacity: k, transform: `translateY(${((1 - k) * 22).toFixed(2)}px) scale(${(1 + 0.05 * swell).toFixed(4)})`,
                   }}>
-                    <svg width={52} height={52} viewBox="0 0 24 24" fill="none" stroke={C.teal} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><path d={ACTION_ICONS[a.icon]} /></svg>
+                    <svg width={52} height={52} viewBox="0 0 24 24" fill="none" stroke={pillHue[a.icon]} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><path d={ACTION_ICONS[a.icon]} /></svg>
                     {a.label}
                   </div>
                 );

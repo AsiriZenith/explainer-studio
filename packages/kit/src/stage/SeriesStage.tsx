@@ -5,8 +5,8 @@ import React from 'react';
 import { AbsoluteFill } from 'remotion';
 import { LOOKS, Stage } from '../fixtures/Look';
 import { FONT } from '../fixtures/Polish';
-import { COLORS, SERIES_HUE } from '../theme/tokens';
-import { useCrisp } from '../theme/look';
+import { COLORS, SERIES_HUE, VIVID } from '../theme/tokens';
+import { SceneHueProvider, useCrisp, useVivid } from '../theme/look';
 
 const hex = (h: string) => {
   const n = parseInt(h.replace('#', ''), 16);
@@ -26,8 +26,23 @@ export const STAGE_LOOK = {
   crisp: { intensity: 0.38, keyScale: 0.72, vignette: 0.35, grain: 0.03, wash: 0.12 },
 } as const;
 
+/** `look: vivid` (TASK-031): a clean deep navy → indigo gradient, one sharp-edged brand-violet corner glow (no key-light haze, no grain, vignette ≤ 0.2).
+ *  The chapter hue does NOT wash the background (it colours the header label and the parts instead). */
+export const VIVID_STAGE = { vignette: 0.16, grain: 0 } as const;
+const VividBase: React.FC = () => (
+  <AbsoluteFill>
+    <AbsoluteFill style={{ background: `linear-gradient(160deg, ${VIVID.bgTop} 0%, #0c1448 48%, ${VIVID.bgBottom} 100%)` }} />
+    <AbsoluteFill style={{ background: `radial-gradient(circle 520px at 100% 0%, ${alphaHex(VIVID.glowViolet, 0.62)} 0%, ${alphaHex(VIVID.glowViolet, 0.22)} 55%, ${alphaHex(VIVID.glowViolet, 0)} 100%)` }} />
+    <AbsoluteFill style={{ background: `radial-gradient(circle 420px at 0% 100%, ${alphaHex('#1b8cff', 0.28)} 0%, ${alphaHex('#1b8cff', 0)} 100%)` }} />
+    <AbsoluteFill style={{ background: `radial-gradient(ellipse 80% 80% at 50% 50%, rgba(2,4,20,0) 62%, rgba(2,4,20,${VIVID_STAGE.vignette}) 100%)` }} />
+  </AbsoluteFill>
+);
+const alphaHex = (h: string, a: number) => { const [r, g, b] = hex(h); return `rgba(${r},${g},${b},${a})`; };
+
 export const SeriesStage: React.FC<{ hue?: string; children?: React.ReactNode }> = ({ hue = SERIES_HUE, children }) => {
+  const vivid = useVivid();
   const crisp = useCrisp();
+  if (vivid) return <AbsoluteFill style={{ background: VIVID.bgBottom, fontFamily: FONT.sans, overflow: 'hidden' }}><VividBase /><SceneHueProvider hue={hue}>{children}</SceneHueProvider></AbsoluteFill>;
   const st = STAGE_LOOK[crisp ? 'crisp' : 'classic'];
   const look = hue === SERIES_HUE
     ? LOOKS.abyss

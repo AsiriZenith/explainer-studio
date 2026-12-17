@@ -5,31 +5,51 @@ import React from 'react';
 import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, ramp } from '../fixtures/Polish';
 import { alpha } from '../fixtures/Look';
-import { COLORS } from '../theme/tokens';
-import { useCrisp } from '../theme/look';
+import { COLORS, VIVID } from '../theme/tokens';
+import { useVivid } from '../theme/look';
 import { Arrow, SvgText } from './zonesShared';
-import { COUNT_DELAY, buildCache, cacheWindows, counterAt, layoutAt, staleAt, TRANS, type CacheFlowProps, type CacheModel, type CacheEdge } from './cacheModel';
+import { COUNT_DELAY, buildCache, cacheWindows, counterAt, layoutAt, loadAt, staleAt, TRANS, type CacheFlowProps, type CacheModel, type CacheEdge } from './cacheModel';
 import type { CustomTimeline } from './timeline';
 
 export const timeline: CustomTimeline = (props) => cacheWindows(props as unknown as CacheFlowProps);
 
-// geometry of the fixed picture (1920×1080; nothing below y 860)
+// geometry of the fixed picture (1920×1080), centred vertically on CY. TASK-031: boxes ≈ 20 % bigger (the old picture sat in 420 px of 1080).
+const CY = 545;
 const G = {
-  app: { x: 90, y: 330, w: 300, h: 300 },
-  cache: { x: 560, y: 270, w: 700, h: 420 },
-  db: { x: 1440, y: 330, w: 390, h: 350 },
-  laneOut: 440, laneBack: 530,
-  appX: 440, entryX: 650, dbX: 1510,
-  slotsY: 500, slotH: 150, gap: 16, pad: 30,
+  app: { x: 80, y: CY - 195, w: 340, h: 390 },
+  cache: { x: 540, y: CY - 255, w: 780, h: 510 },
+  db: { x: 1440, y: CY - 220, w: 400, h: 440 },
+  laneOut: 490, laneBack: 585,
+  appX: 470, entryX: 655, dbX: 1515,
+  slotsY: 570, slotH: 170, gap: 16, pad: 30,
 } as const;
 const GREY = COLORS.ink2;
-const slotW = (n: number) => Math.min(190, Math.floor((G.cache.w - 2 * G.pad - (n - 1) * G.gap) / n));
+const slotW = (n: number) => Math.min(200, Math.floor((G.cache.w - 2 * G.pad - (n - 1) * G.gap) / n));
 const slotX = (n: number, i: number) => G.cache.x + (G.cache.w - (n * slotW(n) + (n - 1) * G.gap)) / 2 + i * (slotW(n) + G.gap); // left edge
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const inOut = EASE.smooth;
 
+/** simple line icons, 24×24 units, drawn at `size` px centred on (x, y) */
+const ICONS = {
+  user: <><circle cx={12} cy={8} r={4} /><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7" /></>,
+  bolt: <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" />,
+  db: <><ellipse cx={12} cy={5} rx={8} ry={3} /><path d="M4 5v14c0 1.700 3.600 3 8 3s8-1.300 8-3V5" /><path d="M4 12c0 1.700 3.600 3 8 3s8-1.300 8-3" /></>,
+} as const;
+const Icon: React.FC<{ kind: keyof typeof ICONS; x: number; y: number; size: number; color: string; opacity?: number }> = ({ kind, x, y, size, color, opacity = 1 }) => (
+  <g opacity={opacity} transform={`translate(${x - size / 2} ${y - size / 2}) scale(${size / 24})`} fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">{ICONS[kind]}</g>
+);
+/** a small burst of sparks around (x, y); u = 0..1 progress */
+const Sparks: React.FC<{ x: number; y: number; u: number; color: string }> = ({ x, y, u, color }) => (
+  <g opacity={Math.max(0, 1 - u) * Math.min(1, u * 8)}>
+    {Array.from({ length: 10 }, (_, i) => {
+      const a = (i / 10) * Math.PI * 2 + 0.3, r0 = 50 + 70 * u, r1 = r0 + 22 + 16 * (1 - u);
+      return <line key={i} x1={x + Math.cos(a) * r0} y1={y + Math.sin(a) * r0} x2={x + Math.cos(a) * r1} y2={y + Math.sin(a) * r1} stroke={color} strokeWidth={5} strokeLinecap="round" />;
+    })}
+  </g>
+);
+
 const Tag: React.FC<{ x: number; y: number; text: string; tone?: 'grey' | 'teal'; opacity?: number; size?: number }> = ({ x, y, text, tone = 'grey', opacity = 1, size = 30 }) => {
-  const w = text.length * size * 0.62 + 34, c = tone === 'teal' ? COLORS.tealHi : GREY;
+  const w = text.length * size * 0.62 + 34, c = tone === 'teal' ? VIVID.hit : GREY;
   return (
     <g opacity={opacity}>
       <rect x={x - w / 2} y={y - size * 0.78} width={w} height={size * 1.56} rx={size * 0.4} fill={COLORS.bg[2]} stroke={c} strokeWidth={3.5} />
@@ -55,6 +75,12 @@ const tokensOf = (m: CacheModel, ei: number, t: number): { toks: Tok[]; pulseKey
   const e = m.events[ei], st = m.sim.states[ei + 1];
   const none = { toks: [] as Tok[], pulse: 0, missTag: 0, hitTag: 0, dbPulse: 0 };
   const fadeOut = (t0: number, t1: number) => 1 - ramp(t, t0, t1 - t0, EASE.swift);
+  if (e.kind === 'direct') {
+    const toks: Tok[] = [];
+    if (t < 48) toks.push({ ...along([{ t: 0, x: G.appX, y: G.laneOut }, { t: 44, x: G.dbX, y: G.laneOut }], t), label: e.key!, opacity: ramp(t, 0, 6), tone: 'ink' });
+    else toks.push({ ...along([{ t: 50, x: G.dbX, y: G.laneBack }, { t: 90, x: G.appX, y: G.laneBack }], t), label: st.served ?? '', opacity: fadeOut(86, 92), tone: 'ink' });
+    return { ...none, toks, dbPulse: t >= 44 && t < 64 ? Math.sin(Math.PI * (t - 44) / 20) : 0, dbKey: e.key };
+  }
   if (e.kind === 'read') {
     const key = e.key!;
     if (st.hit) {
@@ -98,7 +124,10 @@ const tokensOf = (m: CacheModel, ei: number, t: number): { toks: Tok[]; pulseKey
 
 export const CacheFlow: React.FC<{ sceneFrames: number; props: Record<string, unknown> }> = ({ props }) => {
   const f = useCurrentFrame();
-  const crisp = useCrisp();
+  const vivid = useVivid();
+  const V = VIVID;
+  const hitC = vivid ? V.hit : COLORS.tealHi;
+  const valC = vivid ? V.value : COLORS.tealHi;
   const m = React.useMemo(() => buildCache(props as unknown as CacheFlowProps), [props]);
   const P = m.props;
   const n = P.slots, sw = slotW(n);
@@ -116,7 +145,6 @@ export const CacheFlow: React.FC<{ sceneFrames: number; props: Record<string, un
   // focus: the part named by the latest `focus` entry is full strength, the rest is dimmed
   const foc = [...P.focus].filter((x) => f >= x.at).pop();
   const dim = (part: 'app' | 'cache' | 'db') => (!foc || foc.part === 'all' || foc.part === part ? 1 : 1 - 0.38 * ramp(f, foc.at, 14, EASE.out));
-  const boxStroke = COLORS.blueSoft;
 
   const timingK = P.timingAt !== undefined ? ramp(f, P.timingAt, 16, EASE.out) : 0;
   const toyK = P.timingAt !== undefined ? ramp(f, P.timingAt, 16, EASE.out) * (1 - ramp(f, P.timingAt + 170, 18, EASE.swift)) : 0;
@@ -132,41 +160,81 @@ export const CacheFlow: React.FC<{ sceneFrames: number; props: Record<string, un
   const ptrK = P.lruPointer ? ramp(f, P.lruPointer.at, 14, EASE.out) * (P.lruPointer.off !== undefined ? 1 - ramp(f, P.lruPointer.off, 12, EASE.swift) : 1) : 0;
   const ptrX = lerp(slotX(n, Math.max(0, lastPrev)), slotX(n, Math.max(0, lastIdx)), L.u < 1 ? EASE.smooth(L.u) : 1) + sw / 2;
 
+  const cacheOp = P.cacheAt !== undefined ? ramp(f, P.cacheAt, 26, EASE.out) : 1;
+  const loadV = P.load ? loadAt(P.load, f) : null;
   const note = P.notes.find((x) => f >= x.at && f < x.at + x.len);
   const ttlCard = P.ttl && f >= P.ttl.at && f <= P.ttl.until ? L.cards.find((c) => c.key === P.ttl!.key && c.to !== null) : undefined;
-  const stepPos: Record<CacheEdge, { x: number; y: number }> = { app_cache: { x: 475, y: 395 }, cache_db: { x: 1350, y: 395 }, db_cache: { x: 1350, y: 585 }, cache_app: { x: 475, y: 585 } };
+  const gapA = (G.app.x + G.app.w + G.cache.x) / 2, gapB = (G.cache.x + G.cache.w + G.db.x) / 2;
+  const stepPos: Record<CacheEdge, { x: number; y: number }> = { app_cache: { x: gapA, y: G.laneOut - 50 }, cache_db: { x: gapB, y: G.laneOut - 50 }, db_cache: { x: gapB, y: G.laneBack + 50 }, cache_app: { x: gapA, y: G.laneBack + 50 } };
   const reset = m.events.find((e) => e.kind === 'reset' && f >= e.at && f < e.at + 100);
 
-  const Box: React.FC<{ b: { x: number; y: number; w: number; h: number }; title: string; op: number; children?: React.ReactNode }> = ({ b, title, op, children }) => (
-    <g opacity={op}>
-      <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={26} fill={alpha(COLORS.surface, crisp ? 0.92 : 0.7)} stroke={boxStroke} strokeWidth={5} />
-      <SvgText x={b.x + 28} y={b.y + 44} size={44} weight={700} anchor="start">{title}</SvgText>
-      {children}
-    </g>
-  );
+  // the three parts: classic/crisp = one blue outline; vivid = a hue each, filled with a soft gradient of it, bright border + glow
+  const hueOf = { app: V.app, cache: V.cache, db: V.db } as const;
+  const Box: React.FC<{ b: { x: number; y: number; w: number; h: number }; part: 'app' | 'cache' | 'db'; title: string; op: number; flash?: number; children?: React.ReactNode }> = ({ b, part, title, op, flash = 0, children }) => {
+    const hc = hueOf[part];
+    if (!vivid) {
+      return (
+        <g opacity={op}>
+          <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={26} fill={alpha(COLORS.surface, 0.92)} stroke={COLORS.blueSoft} strokeWidth={5} />
+          <SvgText x={b.x + 28} y={b.y + 52} size={44} weight={700} anchor="start">{title}</SvgText>
+          {children}
+        </g>
+      );
+    }
+    return (
+      <g opacity={op}>
+        <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={30} fill={`url(#grad-${part})`} stroke={alpha(hc, 0.95)} strokeWidth={3.5} style={{ filter: `drop-shadow(0 0 ${22 + 20 * flash}px ${alpha(hc, 0.42 + 0.4 * flash)})` }} />
+        {flash > 0.01 && <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={30} fill={alpha(V.hit, 0.28 * flash)} />}
+        <SvgText x={b.x + 28} y={b.y + 56} size={46} weight={750} anchor="start" fill="#ffffff">{title}</SvgText>
+        {children}
+      </g>
+    );
+  };
+  const hitFlash = T && T.hitTag > 0.01 ? T.pulse : 0;
+  const cacheCard = vivid ? V.cache : COLORS.ink;
 
   return (
     <svg width={1920} height={1080} style={{ position: 'absolute', left: 0, top: 0 }}>
-      <g transform="translate(0 70)">
+      <defs>
+        {(['app', 'cache', 'db'] as const).map((p) => (
+          <linearGradient key={p} id={`grad-${p}`} x1={0} y1={0} x2={0} y2={1}>
+            <stop offset="0" stopColor={hueOf[p]} stopOpacity={0.30} />
+            <stop offset="1" stopColor={hueOf[p]} stopOpacity={0.12} />
+          </linearGradient>
+        ))}
+      </defs>
+      <g>
       {/* arrows (two lanes: out on top, back below) */}
       <g opacity={0.85}>
-        <Arrow pts={[{ x: G.app.x + G.app.w + 10, y: G.laneOut }, { x: G.cache.x - 12, y: G.laneOut }]} color={COLORS.blueSoft} w={5} head={18} />
-        <Arrow pts={[{ x: G.cache.x - 12, y: G.laneBack }, { x: G.app.x + G.app.w + 10, y: G.laneBack }]} color={COLORS.blueSoft} w={5} head={18} />
-        <Arrow pts={[{ x: G.cache.x + G.cache.w + 10, y: G.laneOut }, { x: G.db.x - 12, y: G.laneOut }]} color={COLORS.blueSoft} w={5} head={18} />
-        <Arrow pts={[{ x: G.db.x - 12, y: G.laneBack }, { x: G.cache.x + G.cache.w + 10, y: G.laneBack }]} color={COLORS.blueSoft} w={5} head={18} />
+        {cacheOp < 1 && <g opacity={1 - cacheOp}>
+          <Arrow pts={[{ x: G.app.x + G.app.w + 10, y: G.laneOut }, { x: G.db.x - 12, y: G.laneOut }]} color={vivid ? V.app : COLORS.blueSoft} w={5} head={18} />
+          <Arrow pts={[{ x: G.db.x - 12, y: G.laneBack }, { x: G.app.x + G.app.w + 10, y: G.laneBack }]} color={vivid ? V.db : COLORS.blueSoft} w={5} head={18} />
+        </g>}
+        <g opacity={cacheOp}>
+        <Arrow pts={[{ x: G.app.x + G.app.w + 10, y: G.laneOut }, { x: G.cache.x - 12, y: G.laneOut }]} color={vivid ? V.app : COLORS.blueSoft} w={5} head={18} />
+        <Arrow pts={[{ x: G.cache.x - 12, y: G.laneBack }, { x: G.app.x + G.app.w + 10, y: G.laneBack }]} color={vivid ? V.cache : COLORS.blueSoft} w={5} head={18} />
+        <Arrow pts={[{ x: G.cache.x + G.cache.w + 10, y: G.laneOut }, { x: G.db.x - 12, y: G.laneOut }]} color={vivid ? V.db : COLORS.blueSoft} w={5} head={18} />
+        <Arrow pts={[{ x: G.db.x - 12, y: G.laneBack }, { x: G.cache.x + G.cache.w + 10, y: G.laneBack }]} color={vivid ? V.db : COLORS.blueSoft} w={5} head={18} />
+        </g>
       </g>
 
-      <Box b={G.app} title="App" op={dim('app')}>
-        <SvgText x={G.app.x + G.app.w / 2} y={G.app.y + 170} size={34} fill={COLORS.ink2}>shoppers</SvgText>
+      <Box b={G.app} part="app" title="App" op={dim('app')}>
+        {vivid
+          ? <g>{[-1, 0, 1].map((i) => <Icon key={i} kind="user" x={G.app.x + G.app.w / 2 + i * 92} y={G.app.y + 215 + (i === 0 ? -14 : 8)} size={i === 0 ? 98 : 80} color={i === 0 ? '#ffffff' : alpha('#ffffff', 0.78)} />)}</g>
+          : <SvgText x={G.app.x + G.app.w / 2} y={G.app.y + 190} size={34} fill={COLORS.ink2}>shoppers</SvgText>}
+        {vivid && <SvgText x={G.app.x + G.app.w / 2} y={G.app.y + G.app.h - 46} size={30} weight={600} fill={alpha('#ffffff', 0.72)}>shoppers</SvgText>}
       </Box>
 
-      <Box b={G.cache} title="Cache" op={dim('cache')}>
+      <g transform={`translate(0 ${((1 - cacheOp) * -90).toFixed(1)})`}>
+      <Box b={G.cache} part="cache" title="Cache" op={dim('cache') * cacheOp} flash={hitFlash}>
+        {vivid && <Icon kind="bolt" x={G.cache.x + 210} y={G.cache.y + 40} size={54} color={V.cache} />}
         {Array.from({ length: n }, (_, i) => <rect key={i} x={slotX(n, i)} y={G.slotsY - G.slotH / 2} width={sw} height={G.slotH} rx={18} fill="none" stroke={COLORS.ink3} strokeWidth={4} strokeDasharray="14 12" />)}
         {L.cards.map((c) => {
           const t0 = initAt(c.key);
           const born = t0 === undefined || L.stateIdx > 0 ? 1 : ramp(f, t0, 16, EASE.out);
           if (born <= 0.01) return null;
           const enter = c.from === null ? EASE.out(L.u) : 1; // a new card drops in from above
+          const pop = vivid && c.from === null && c.to !== null ? 1 + 0.16 * Math.sin(Math.PI * Math.min(1, L.u * 1.15)) * (1 - L.u * 0.4) : 1; // vivid: a new card lands with a pop
           const leave = c.to === null ? L.leaveU : 0;
           const x = c.to === null ? slotX(n, c.from ?? 0) + (c.evicted ? 170 * EASE.smooth(Math.min(1, leave * 1.6)) : 0) : cardXY(c.to, L.u, c.from);
           const y = G.slotsY - G.slotH / 2 + (c.from === null ? -70 * (1 - enter) : 0);
@@ -178,11 +246,12 @@ export const CacheFlow: React.FC<{ sceneFrames: number; props: Record<string, un
           const out = c.to === null;
           const fresh = c.prevValue !== undefined ? EASE.out(L.u) : 1;
           return (
-            <g key={c.key} opacity={op} transform={`translate(${x} ${y}) translate(${sw / 2} ${G.slotH / 2}) scale(${1 + 0.07 * pulse}) translate(${-sw / 2} ${-G.slotH / 2})`}>
-              <rect width={sw} height={G.slotH} rx={18} fill={out ? COLORS.bg[2] : alpha(COLORS.surface2, 1)} stroke={pulse > 0.01 ? COLORS.tealHi : out || (grey && oldK > 0.3) ? GREY : COLORS.ink} strokeWidth={pulse > 0.01 ? 6 : 5} />
-              <SvgText x={sw / 2} y={44} size={sw < 150 ? 32 : 38} weight={700} fill={out ? GREY : COLORS.ink}>{c.key}</SvgText>
-              <SvgText x={sw / 2} y={96} size={sw < 150 ? 36 : 44} mono weight={700} fill={out || oldK > 0.3 ? GREY : COLORS.tealHi} opacity={c.prevValue !== undefined ? fresh : 1}>{c.value}</SvgText>
-              {c.prevValue !== undefined && <SvgText x={sw / 2} y={96} size={sw < 150 ? 36 : 44} mono weight={700} fill={GREY} opacity={1 - fresh}>{c.prevValue}</SvgText>}
+            <g key={c.key} opacity={op} transform={`translate(${x} ${y}) translate(${sw / 2} ${G.slotH / 2}) scale(${(1 + 0.07 * pulse) * pop}) translate(${-sw / 2} ${-G.slotH / 2})`}>
+              <rect width={sw} height={G.slotH} rx={18} fill={out ? COLORS.bg[2] : vivid ? alpha('#0a1d3a', 0.96) : alpha(COLORS.surface2, 1)} stroke={pulse > 0.01 ? hitC : out || (grey && oldK > 0.3) ? GREY : cacheCard} strokeWidth={pulse > 0.01 ? 6 : vivid ? 4 : 5} style={vivid && !out ? { filter: `drop-shadow(0 0 ${12 + 18 * pulse}px ${alpha(V.cache, 0.35 + 0.4 * pulse)})` } : undefined} />
+              {vivid && !out && <rect width={sw} height={G.slotH} rx={18} fill={alpha(oldK > 0.3 ? GREY : V.cache, 0.2)} />}
+              <SvgText x={sw / 2} y={52} size={sw < 150 ? 32 : 40} weight={700} fill={out ? GREY : '#ffffff'}>{c.key}</SvgText>
+              <SvgText x={sw / 2} y={113} size={sw < 150 ? 38 : 48} mono weight={700} fill={out || oldK > 0.3 ? GREY : valC} opacity={c.prevValue !== undefined ? fresh : 1}>{c.value}</SvgText>
+              {c.prevValue !== undefined && <SvgText x={sw / 2} y={113} size={sw < 150 ? 38 : 48} mono weight={700} fill={GREY} opacity={1 - fresh}>{c.prevValue}</SvgText>}
               {oldK > 0 && <g opacity={oldK}><rect x={sw / 2 - 52} y={G.slotH - 6} width={104} height={44} rx={12} fill={COLORS.bg[2]} stroke={GREY} strokeWidth={4} /><SvgText x={sw / 2} y={G.slotH + 16} size={30} mono weight={700} fill={GREY}>OLD</SvgText></g>}
               {out && c.evicted && <SvgText x={sw / 2} y={G.slotH + 30} size={30} mono weight={700} fill={GREY} opacity={1 - leave * 0.5}>evicted</SvgText>}
             </g>
@@ -191,44 +260,61 @@ export const CacheFlow: React.FC<{ sceneFrames: number; props: Record<string, un
         {/* ttl ring: a thin outline that empties over the entry's time to live */}
         {ttlCard && P.ttl && (() => {
           const idx = ttlCard.to as number, left = 1 - Math.min(1, (f - P.ttl.at) / Math.max(1, P.ttl.until - P.ttl.at));
-          return <g opacity={ramp(f, P.ttl.at, 10, EASE.out)}><rect x={slotX(n, idx) - 11} y={G.slotsY - G.slotH / 2 - 11} width={sw + 22} height={G.slotH + 22} rx={26} fill="none" stroke={COLORS.tealHi} strokeWidth={7} strokeLinecap="round" pathLength={1} strokeDasharray={`${Math.max(0.001, left)} 1`} /></g>;
+          return <g opacity={ramp(f, P.ttl.at, 10, EASE.out)}><rect x={slotX(n, idx) - 11} y={G.slotsY - G.slotH / 2 - 11} width={sw + 22} height={G.slotH + 22} rx={26} fill="none" stroke={hitC} strokeWidth={7} strokeLinecap="round" pathLength={1} strokeDasharray={`${Math.max(0.001, left)} 1`} /></g>;
         })()}
         {/* LRU pointer under the last card */}
         {ptrK > 0.01 && L.cur.order.length > 0 && (
           <g opacity={ptrK}>
-            <polygon points={`${ptrX},${G.slotsY + G.slotH / 2 + 30} ${ptrX - 17},${G.slotsY + G.slotH / 2 + 56} ${ptrX + 17},${G.slotsY + G.slotH / 2 + 56}`} fill={COLORS.tealHi} />
-            <SvgText x={ptrX} y={G.slotsY + G.slotH / 2 + 84} size={36} mono weight={700} fill={COLORS.tealHi}>LRU</SvgText>
+            <polygon points={`${ptrX},${G.slotsY + G.slotH / 2 + 30} ${ptrX - 17},${G.slotsY + G.slotH / 2 + 56} ${ptrX + 17},${G.slotsY + G.slotH / 2 + 56}`} fill={hitC} />
+            <SvgText x={ptrX} y={G.slotsY + G.slotH / 2 + 84} size={36} mono weight={700} fill={hitC}>LRU</SvgText>
           </g>
         )}
+        {vivid && T && T.hitTag > 0.01 && T.pulse > 0 && (() => { const hc = L.cards.find((x) => x.key === T.pulseKey && x.to !== null); return hc ? <Sparks x={slotX(n, hc.to as number) + sw / 2} y={G.slotsY} u={Math.min(1, ((f - (m.events[ei].at + 18)) / 22))} color={V.hit} /> : null; })()}
         {full > 0.01 && <Tag x={G.cache.x + G.cache.w - 90} y={G.cache.y + 44} text="full" opacity={full} />}
         {T && T.missTag > 0.01 && <Tag x={G.cache.x + G.cache.w - 100} y={G.cache.y + 44} text="MISS" opacity={T.missTag} />}
         {T && T.hitTag > 0.01 && <Tag x={G.cache.x + G.cache.w - 100} y={G.cache.y + 44} text="HIT" tone="teal" opacity={T.hitTag} />}
         {T?.mark && T.mark.k > 0.01 && (() => { const c = L.cards.find((x) => x.key === T.mark!.key) ?? L.prev.order.map((e, i) => ({ to: i, from: i, key: e.key })).find((x) => x.key === T.mark!.key); const i = c ? (c.from ?? 0) : 0; return <Tag x={slotX(n, i) + sw / 2} y={G.slotsY + G.slotH / 2 + 40} text={T.mark.text} opacity={T.mark.k} />; })()}
       </Box>
+      </g>
 
-      <Box b={G.db} title="Database" op={dim('db')}>
+      <Box b={G.db} part="db" title="Database" op={dim('db')}>
+        {vivid && <Icon kind="db" x={G.db.x + G.db.w - 52} y={G.db.y + 46} size={56} color={V.db} />}
         {dbKeys.map((k, i) => {
-          const y = G.db.y + 108 + i * 62;
+          const y = G.db.y + 138 + i * 72;
           const flash = T && T.dbKey === k ? T.dbPulse : 0;
           const changed = kd.db[k] !== kdPrev.db[k] && dbSince < 36;
           const u = changed ? EASE.out(dbSince / 24) : 1;
           return (
             <g key={k}>
-              <rect x={G.db.x + 22} y={y - 28} width={G.db.w - 44} height={56} rx={12} fill={flash > 0.01 || changed ? alpha(COLORS.teal, 0.2 + 0.2 * Math.max(flash, 1 - u)) : 'none'} stroke={flash > 0.01 ? COLORS.tealHi : COLORS.ink3} strokeWidth={flash > 0.01 ? 5 : 3} />
+              <rect x={G.db.x + 22} y={y - 31} width={G.db.w - 44} height={62} rx={12} fill={flash > 0.01 || changed ? alpha(vivid ? V.db : COLORS.teal, 0.2 + 0.2 * Math.max(flash, 1 - u)) : vivid ? alpha(V.db, 0.1) : 'none'} stroke={flash > 0.01 ? (vivid ? V.db : COLORS.tealHi) : vivid ? alpha(V.db, 0.6) : COLORS.ink3} strokeWidth={flash > 0.01 ? 5 : 3} />
               <SvgText x={G.db.x + 44} y={y} size={36} weight={600} anchor="start">{k}</SvgText>
-              <SvgText x={G.db.x + G.db.w - 44} y={y} size={40} mono weight={700} anchor="end" fill={COLORS.tealHi} opacity={u}>{kd.db[k]}</SvgText>
+              <SvgText x={G.db.x + G.db.w - 44} y={y} size={40} mono weight={700} anchor="end" fill={valC} opacity={u}>{kd.db[k]}</SvgText>
               {changed && <SvgText x={G.db.x + G.db.w - 44} y={y} size={40} mono weight={700} anchor="end" fill={GREY} opacity={1 - u}>{kdPrev.db[k]}</SvgText>}
             </g>
           );
         })}
       </Box>
 
+      {/* database load bar (hook scene): fills as the direct requests pile up, drops once the cache is in; coral only when it is overloaded */}
+      {loadV !== null && (() => {
+        const bx = G.db.x, by = G.db.y + G.db.h + 52, bw = G.db.w, over = loadV > 0.8;
+        const c = over ? COLORS.coral : vivid ? V.db : COLORS.blueSoft;
+        return (
+          <g opacity={dim('db')}>
+            <SvgText x={bx} y={by - 22} size={30} weight={650} anchor="start" fill={COLORS.ink2}>database load</SvgText>
+            <rect x={bx} y={by} width={bw} height={30} rx={15} fill={alpha('#ffffff', 0.08)} stroke={alpha(c, 0.7)} strokeWidth={3} />
+            <rect x={bx} y={by} width={Math.max(30, bw * loadV)} height={30} rx={15} fill={c} style={vivid ? { filter: `drop-shadow(0 0 12px ${alpha(c, 0.6)})` } : undefined} />
+            {over && <SvgText x={bx + bw} y={by - 22} size={30} mono weight={700} anchor="end" fill={COLORS.coral}>slow</SvgText>}
+          </g>
+        );
+      })()}
+
       {/* timing chips: toy numbers */}
       {timingK > 0.01 && (
         <g opacity={timingK}>
-          <Tag x={475} y={345} text="1 ms" tone="teal" size={34} />
-          <Tag x={1350} y={345} text="50 ms" size={34} />
-          <SvgText x={960} y={725} size={34} fill={COLORS.ink2} opacity={toyK}>toy numbers</SvgText>
+          <Tag x={gapA} y={G.laneOut - 150} text="1 ms" tone="teal" size={34} />
+          <Tag x={gapB} y={G.laneOut - 150} text="50 ms" size={34} />
+          <SvgText x={960} y={G.cache.y + G.cache.h + 50} size={34} fill={COLORS.ink2} opacity={toyK}>toy numbers</SvgText>
         </g>
       )}
 
@@ -236,36 +322,56 @@ export const CacheFlow: React.FC<{ sceneFrames: number; props: Record<string, un
       {P.steps.map((s, i) => {
         const k = ramp(f, s.at, 12, EASE.overshoot), p = stepPos[s.edge];
         if (k <= 0.01) return null;
-        return <g key={i} opacity={Math.min(1, k * 1.6)} transform={`translate(${p.x} ${p.y}) scale(${0.6 + 0.4 * k})`}><circle r={28} fill={COLORS.teal} stroke={COLORS.ink} strokeWidth={4} /><SvgText x={0} y={1} size={36} weight={800} fill={COLORS.bg[2]}>{String(s.no)}</SvgText></g>;
+        return <g key={i} opacity={Math.min(1, k * 1.6)} transform={`translate(${p.x} ${p.y}) scale(${0.6 + 0.4 * k})`}><circle r={28} fill={vivid ? V.cache : COLORS.teal} stroke={COLORS.ink} strokeWidth={4} /><SvgText x={0} y={1} size={36} weight={800} fill={COLORS.bg[2]}>{String(s.no)}</SvgText></g>;
       })}
 
       {/* counter: hits N / M above the cache box */}
       {ctr && ctrK > 0.01 && (
-        <g opacity={ctrK} transform={`translate(${G.cache.x + G.cache.w / 2} 222) scale(${1 + 0.1 * ctrPulse}) translate(${-(G.cache.x + G.cache.w / 2)} -222)`}>
-          <SvgText x={G.cache.x + G.cache.w / 2} y={222} size={50} mono weight={700} fill={ctrPulse > 0.05 ? COLORS.tealHi : COLORS.ink}>{`hits ${ctr.hits} / ${ctr.reads}`}</SvgText>
-          <SvgText x={G.cache.x + G.cache.w / 2} y={262} size={28} fill={COLORS.ink2}>hits / requests</SvgText>
+        <g opacity={ctrK} transform={`translate(${G.cache.x + G.cache.w / 2} ${G.cache.y - 48}) scale(${1 + 0.1 * ctrPulse}) translate(${-(G.cache.x + G.cache.w / 2)} ${-(G.cache.y - 48)})`}>
+          <SvgText x={G.cache.x + G.cache.w / 2} y={G.cache.y - 48} size={50} mono weight={700} fill={ctrPulse > 0.05 ? hitC : COLORS.ink}>{`hits ${ctr.hits} / ${ctr.reads}`}</SvgText>
+          <SvgText x={G.cache.x + G.cache.w / 2} y={G.cache.y - 8} size={28} fill={COLORS.ink2}>hits / requests</SvgText>
         </g>
       )}
 
-      {/* the moving request */}
+      {/* the moving request (vivid: a glowing pill with a short trail) */}
       {T?.toks.map((t, i) => {
         const w = Math.max(120, t.label.length * 24 + 44);
-        const c = t.tone === 'teal' ? COLORS.tealHi : t.tone === 'grey' ? GREY : COLORS.ink;
+        const c = vivid ? (t.tone === 'teal' ? V.hit : t.tone === 'grey' ? GREY : '#ffffff') : t.tone === 'teal' ? COLORS.tealHi : t.tone === 'grey' ? GREY : COLORS.ink;
+        const glow = vivid ? (t.tone === 'grey' ? GREY : t.tone === 'teal' ? V.hit : V.app) : c;
+        const trail = vivid && ei >= 0 ? [1, 2, 3, 4].map((k) => {
+          const past = tokensOf(m, ei, f - m.events[ei].at - k * 2.5).toks[i];
+          return past ? { x: past.x, y: past.y, o: t.opacity * 0.42 / k } : null;
+        }).filter((x): x is { x: number; y: number; o: number } => !!x) : [];
         return (
-          <g key={i} opacity={t.opacity} transform={`translate(${t.x} ${t.y})`}>
-            <rect x={-w / 2} y={-30} width={w} height={60} rx={30} fill={COLORS.bg[2]} stroke={c} strokeWidth={5} strokeDasharray={t.dashed ? '10 8' : undefined} />
-            <SvgText x={0} y={1} size={34} mono weight={700} fill={c}>{t.label}</SvgText>
-            {t.sub && <g><rect x={-38} y={36} width={76} height={38} rx={10} fill={COLORS.bg[2]} stroke={GREY} strokeWidth={3.5} /><SvgText x={0} y={56} size={26} mono weight={700} fill={GREY}>{t.sub}</SvgText></g>}
+          <g key={i}>
+            {trail.map((q, k) => <rect key={k} x={q.x - w / 2 + 8 * k} y={q.y - 30 + 4 * k} width={w - 16 * k} height={60 - 8 * k} rx={30} fill={alpha(glow, 0.5)} opacity={q.o} />)}
+            <g opacity={t.opacity} transform={`translate(${t.x} ${t.y})`}>
+              <rect x={-w / 2} y={-30} width={w} height={60} rx={30} fill={vivid ? alpha('#0a1030', 0.95) : COLORS.bg[2]} stroke={c} strokeWidth={5} strokeDasharray={t.dashed ? '10 8' : undefined} style={vivid ? { filter: `drop-shadow(0 0 16px ${alpha(glow, 0.8)})` } : undefined} />
+              <SvgText x={0} y={1} size={34} mono weight={700} fill={c}>{t.label}</SvgText>
+              {t.sub && <g><rect x={-38} y={36} width={76} height={38} rx={10} fill={COLORS.bg[2]} stroke={GREY} strokeWidth={3.5} /><SvgText x={0} y={56} size={26} mono weight={700} fill={GREY}>{t.sub}</SvgText></g>}
+            </g>
           </g>
         );
       })}
 
       </g>
-      {reset && <Tag x={960} y={176} text="replay from the start" opacity={ramp(f, reset.at, 8, EASE.out) * (1 - ramp(f, reset.at + 84, 14, EASE.swift))} size={34} />}
+      {(P.pills ?? []).map((x, i) => {
+        const k = ramp(f, x.at, 14, EASE.overshoot) * (1 - ramp(f, x.until, 12, EASE.swift));
+        if (k <= 0.01) return null;
+        const w = x.text.length * 27 + (x.icon === 'doc' ? 112 : 64), hc = x.icon === 'doc' ? '#ffd23f' : V.app;
+        return (
+          <g key={i} opacity={Math.min(1, k * 1.5)} transform={`translate(${1840 - w} ${64 + (1 - k) * -18})`}>
+            <rect width={w} height={72} rx={36} fill={alpha(hc, vivid ? 0.24 : 0.12)} stroke={alpha(hc, 0.95)} strokeWidth={3.5} style={vivid ? { filter: `drop-shadow(0 0 16px ${alpha(hc, 0.5)})` } : undefined} />
+            {x.icon === 'doc' && <g transform="translate(24 18) scale(1.5)" fill="none" stroke={hc} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h8l4 4v14H6V3zm8 0v4h4M12 11v6m-3-3l3 3 3-3" transform="translate(-4 -3) scale(0.9)" /></g>}
+            <SvgText x={x.icon === 'doc' ? 88 + (w - 88 - 28) / 2 : w / 2} y={37} size={36} weight={700} fill="#ffffff">{x.text}</SvgText>
+          </g>
+        );
+      })}
+      {reset && <Tag x={960} y={170} text="replay from the start" opacity={ramp(f, reset.at, 8, EASE.out) * (1 - ramp(f, reset.at + 84, 14, EASE.swift))} size={34} />}
       {note && (() => {
         const k = ramp(f, note.at, 12, EASE.out) * (1 - ramp(f, note.at + note.len - 12, 12, EASE.swift));
         const w = note.text.length * 24 + 64;
-        return <g opacity={k}><rect x={960 - w / 2} y={820 - 38} width={w} height={76} rx={38} fill={COLORS.bg[2]} stroke={COLORS.tealHi} strokeWidth={5} /><SvgText x={960} y={821} size={42} weight={700}>{note.text}</SvgText></g>;
+        return <g opacity={k}><rect x={960 - w / 2} y={915 - 38} width={w} height={76} rx={38} fill={COLORS.bg[2]} stroke={hitC} strokeWidth={5} /><SvgText x={960} y={916} size={42} weight={700}>{note.text}</SvgText></g>;
       })()}
     </svg>
   );

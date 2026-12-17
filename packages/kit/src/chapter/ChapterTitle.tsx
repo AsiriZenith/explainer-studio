@@ -20,6 +20,7 @@ import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, SpeedBlur, bezier, mix, ramp } from '../fixtures/Polish';
 import { TextReveal, rgbOf } from '../fixtures/Look';
 import { COLORS, LAYOUT, TYPE_ROLES } from '../theme/tokens';
+import { useSceneHue, useVivid } from '../theme/look';
 
 import { CHAPTER_CONTENT_DELAY, DEMOTE_FRAMES, chapterDemoteAt, chapterRevealFrames } from './timing';
 
@@ -57,6 +58,8 @@ export type ChapterTitleProps = {
 
 export const ChapterTitle: React.FC<ChapterTitleProps> = ({ no, title, reveal = 0, demote, settled = false, sub, subAt = 0 }) => {
   const frame = useCurrentFrame();
+  const vivid = useVivid(), sceneHue = useSceneHue();
+  const accent = vivid ? sceneHue ?? COLORS.teal : COLORS.teal; // vivid: "NN / TITLE" in the chapter hue (TASK-031)
   const hero = heroSizeFor(title);
   const LABEL_SCALE = LABEL / hero;
   const demoteAt = demote ?? chapterDemoteAt(title, reveal);
@@ -83,7 +86,7 @@ export const ChapterTitle: React.FC<ChapterTitleProps> = ({ no, title, reveal = 
       {/* "NN /" prefix: wipes in from the left before the label lands */}
       {hasNo && <div style={{
         position: 'absolute', left: LAYOUT.sectionLabel.x, top: SLOT.y, transform: 'translateY(-50%)',
-        fontFamily: FONT.mono, fontSize: LABEL, fontWeight: 600, color: COLORS.teal, whiteSpace: 'nowrap',
+        fontFamily: FONT.mono, fontSize: LABEL, fontWeight: 600, color: accent, whiteSpace: 'nowrap',
         clipPath: `inset(-10px ${((1 - numIn) * 100).toFixed(1)}% -10px 0)`, opacity: numIn,
       }}>
         {no} <span style={{ color: COLORS.ink3 }}>/</span>
@@ -96,7 +99,7 @@ export const ChapterTitle: React.FC<ChapterTitleProps> = ({ no, title, reveal = 
         }}>
           <div style={{
             position: 'absolute', left: 6, top: -58, fontFamily: FONT.mono, fontSize: 34, fontWeight: 600, textTransform: 'uppercase',
-            letterSpacing: `${(0.3 - 0.12 * eyebrowIn).toFixed(3)}em`, color: COLORS.teal,
+            letterSpacing: `${(0.3 - 0.12 * eyebrowIn).toFixed(3)}em`, color: accent,
             opacity: (hasNo ? 1 : 0) * eyebrowIn * (1 - eyebrowOut), whiteSpace: 'nowrap',
           }}>
             Chapter {no}
@@ -111,7 +114,7 @@ export const ChapterTitle: React.FC<ChapterTitleProps> = ({ no, title, reveal = 
               // at 40px and follows the real label width (it only appears once the label has landed)
               <span style={{
                 display: 'inline-block', marginLeft: 18 / LABEL_SCALE, fontSize: TYPE_ROLES.subLabel.size / LABEL_SCALE, fontWeight: 600,
-                letterSpacing: 0, textTransform: 'none', color: COLORS.teal, verticalAlign: 'baseline',
+                letterSpacing: 0, textTransform: 'none', color: accent, verticalAlign: 'baseline',
                 transform: `translateX(${((1 - subIn) * -16) / LABEL_SCALE}px)`,
                 clipPath: `inset(-40% ${((1 - subIn) * 100).toFixed(1)}% -40% 0)`, opacity: Math.min(1, subIn * 1.4),
               }}>

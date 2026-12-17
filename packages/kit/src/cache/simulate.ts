@@ -7,6 +7,8 @@ export type Evict = 'lru' | 'fifo';
 export type WriteMode = 'cache_aside_delete' | 'write_through' | 'write_back' | 'db_only';
 export type CacheEventInput =
   | { id: string; kind: 'read'; key: string }
+  /** TASK-031 (S01 hook): the app asks the database directly, there is no cache yet; nothing changes but the served value */
+  | { id: string; kind: 'direct'; key: string }
   | { id: string; kind: 'write'; key: string; value: string; mode: WriteMode }
   | { id: string; kind: 'expire'; key: string }
   /** back to the starting state (db + cache_init), used for "replay" beats */
@@ -70,6 +72,10 @@ export const simulateCache = (input: CacheSimInput): CacheSim => {
     if (ev.kind === 'reset') {
       const s: CacheState = { ...base, event: ev };
       states.push(s);
+      continue;
+    }
+    if (ev.kind === 'direct') {
+      states.push({ ...p, event: ev, hit: null, served: db[ev.key] ?? null, servedStale: false, evicted: null, removed: null });
       continue;
     }
     if (ev.kind === 'read') {

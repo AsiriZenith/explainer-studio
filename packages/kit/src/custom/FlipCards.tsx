@@ -13,8 +13,8 @@ import React from 'react';
 import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, bezier, mix, ramp } from '../fixtures/Polish';
 import { alpha, springAt } from '../fixtures/Look';
-import { COLORS } from '../theme/tokens';
-import { useCrisp } from '../theme/look';
+import { COLORS, VIVID } from '../theme/tokens';
+import { useCrisp, useVivid } from '../theme/look';
 import type { CustomTimeline } from './timeline';
 
 export type FlipCardsProps = {
@@ -64,11 +64,13 @@ export const FlipCards: React.FC<{ sceneFrames: number; props: Record<string, un
   const { cards, cueText } = props as unknown as FlipCardsProps;
   const n = cards.length;
   const crisp = useCrisp();
+  const vivid = useVivid();
+  const CARD_HUES = [VIVID.app, VIVID.cache, VIVID.db, '#ffd23f'];
   const CW = n >= 4 ? 410 : crisp ? 560 : 520;
-  const CH = crisp ? 620 : 560; // crisp: 4-line answers (TASK-025) keep >= 24 px to the card bottom
+  const CH = vivid ? 700 : crisp ? 620 : 560; // crisp: 4-line answers (TASK-025) keep >= 24 px to the card bottom
   const GAP = 48;
   const x0 = (1920 - (CW * n + GAP * (n - 1))) / 2;
-  const y0 = 188;
+  const y0 = vivid ? 200 : 188; // vivid: taller cards, centred (the stage was empty below)
   const hold = holds.find((h) => h.cue === 'pause' && f >= h.at && f < h.at + h.frames);
   const holdK = hold ? ramp(f, hold.at, 10, EASE.out) * (1 - ramp(f, hold.at + hold.frames - 8, 8, EASE.out)) : 0;
   return (
@@ -92,18 +94,18 @@ export const FlipCards: React.FC<{ sceneFrames: number; props: Record<string, un
               {/* front: the question */}
               <div style={{
                 position: 'absolute', inset: 0, backfaceVisibility: 'hidden', borderRadius: 32, overflow: 'hidden', boxSizing: 'border-box', padding: '40px 38px',
-                background: `linear-gradient(180deg, ${alpha(COLORS.surface2, 0.98)} 0%, ${alpha(COLORS.surface, 0.99)} 100%)`,
-                border: `3px solid ${alpha(focusK > 0.5 ? COLORS.teal : COLORS.blueSoft, 0.2 + 0.7 * bright)}`,
+                background: vivid ? `linear-gradient(180deg, ${alpha(CARD_HUES[i % 4], 0.3)} 0%, ${alpha(CARD_HUES[i % 4], 0.12)} 100%), #0a1030` : `linear-gradient(180deg, ${alpha(COLORS.surface2, 0.98)} 0%, ${alpha(COLORS.surface, 0.99)} 100%)`,
+                border: `3px solid ${alpha(vivid ? CARD_HUES[i % 4] : focusK > 0.5 ? COLORS.teal : COLORS.blueSoft, 0.2 + 0.7 * bright)}`,
                 boxShadow: `0 30px 60px -24px ${alpha(COLORS.shadow, 0.95)}${focusK > 0.1 ? `, 0 0 ${(46 * focusK).toFixed(0)}px ${alpha(COLORS.teal, 0.22 * focusK)}` : ''}`,
               }}>
-                <div style={{ fontFamily: FONT.mono, fontSize: 40, fontWeight: 700, color: COLORS.teal }}>{c.eyebrow}</div>
+                <div style={{ fontFamily: FONT.mono, fontSize: 40, fontWeight: 700, color: vivid ? CARD_HUES[i % 4] : COLORS.teal }}>{c.eyebrow}</div>
                 <div style={{ fontFamily: FONT.sans, fontSize: 48, fontWeight: 650, lineHeight: 1.18, letterSpacing: '-0.015em', color: COLORS.ink, marginTop: 28 }}>{c.question}</div>
                 <FaceLight angle={angle} />
               </div>
               {/* back: the answer */}
               <div style={{
                 position: 'absolute', inset: 0, backfaceVisibility: 'hidden', transform: 'rotateY(180deg)', borderRadius: 32, overflow: 'hidden', boxSizing: 'border-box', padding: '40px 38px',
-                background: `linear-gradient(180deg, ${alpha('#0f4a47', 0.98)} 0%, ${alpha('#0a2f33', 0.99)} 100%)`, border: `3px solid ${COLORS.teal}`,
+                background: vivid ? `linear-gradient(180deg, ${alpha(CARD_HUES[i % 4], 0.36)} 0%, ${alpha(CARD_HUES[i % 4], 0.16)} 100%), #0a1030` : `linear-gradient(180deg, ${alpha('#0f4a47', 0.98)} 0%, ${alpha('#0a2f33', 0.99)} 100%)`, border: `3px solid ${vivid ? CARD_HUES[i % 4] : COLORS.teal}`,
                 boxShadow: `0 30px 60px -24px ${alpha(COLORS.shadow, 0.95)}, 0 0 50px ${alpha(COLORS.teal, 0.2)}`,
               }}>
                 <div style={{ fontFamily: FONT.mono, fontSize: 40, fontWeight: 700, color: COLORS.tealHi }}>A{c.eyebrow.replace(/\D/g, '')}</div>

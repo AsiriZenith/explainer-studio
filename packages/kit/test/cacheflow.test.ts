@@ -46,3 +46,29 @@ describe('CacheFlow model', () => {
     expect(SceneSpecSchema.safeParse({ ...ok, props: { ...ok.props, slotz: 3 } }).success).toBe(false);
   });
 });
+
+import { loadAt, LOAD_FRAMES, LOAD_START } from '../src/custom/cacheModel';
+import { simulateCache } from '../src/cache';
+
+describe('hook scene (TASK-031): direct reads + database load bar', () => {
+  it('a direct read does not touch the cache and counts no read', () => {
+    const sim = simulateCache({ slots: 3, evict: 'lru', db: { shoe: '$40' }, events: [{ id: 'd1', kind: 'direct', key: 'shoe' }, { id: 'r1', kind: 'read', key: 'shoe' }] });
+    expect(sim.states[1].order).toEqual([]);
+    expect(sim.states[1].served).toBe('$40');
+    expect(sim.states[1].reads).toBe(0);
+    expect(sim.states[2].hit).toBe(false);
+  });
+  it('the load bar eases between steps and holds', () => {
+    const load = [{ at: 100, to: 0.9 }, { at: 400, to: 0.2 }];
+    expect(loadAt(load, 0)).toBe(LOAD_START);
+    expect(loadAt(load, 100 + LOAD_FRAMES / 2)).toBeCloseTo((LOAD_START + 0.9) / 2, 5);
+    expect(loadAt(load, 100 + LOAD_FRAMES)).toBeCloseTo(0.9, 5);
+    expect(loadAt(load, 399)).toBeCloseTo(0.9, 5);
+    expect(loadAt(load, 400 + LOAD_FRAMES + 5)).toBeCloseTo(0.2, 5);
+    expect(loadAt(undefined, 50)).toBe(LOAD_START);
+  });
+  it('model: a direct event animates for 92 frames', () => {
+    const p = { slots: 3, evict: 'lru', db: { shoe: '$40' }, cacheInit: [], events: [{ id: 'd1', at: 10, kind: 'direct', key: 'shoe' }], steps: [], focus: [], notes: [], hue: '' } as CacheFlowProps;
+    expect(buildCache(p).times[0].dur).toBe(92);
+  });
+});

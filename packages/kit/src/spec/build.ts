@@ -10,7 +10,7 @@ import type { GraphEdge, GraphNode } from '../network/graph';
 import { simulate } from '../network/simulate';
 import { poolMoves } from '../network/queries';
 import type { SimInput, SimNode, SimRequest, StateEvent } from '../network/types';
-import { BASE_LAYOUT, CHAPTER_HUES, CRISP_CHAPTER_HUES, SERIES_HUE } from '../theme/tokens';
+import { BASE_LAYOUT, CHAPTER_HUES, CRISP_CHAPTER_HUES, SERIES_HUE, VIVID_CHAPTER_HUES } from '../theme/tokens';
 import { MASK_WIPE_FRAMES, MASK_WIPE_HOLD_AFTER } from '../transitions/timing';
 import { CUSTOM_COMPONENTS } from '../custom/registry';
 import { validateDnsPhase, type DnsPhaseSpec } from '../network/dnsPhase';
@@ -33,7 +33,7 @@ export const WORDS_PER_SECOND = 2.5;
 // ── input / output types ──────────────────────────────────────────────────────────────────────────────────
 export type BuildInput = {
   episode: {
-    id: string; title: string; series?: string; channel?: unknown; /** `classic` (default, EP01) or `crisp` (TASK-024) */ look?: 'classic' | 'crisp'; fps?: number; size?: { width: number; height: number };
+    id: string; title: string; series?: string; channel?: unknown; /** `classic` (default, EP01), `crisp` (TASK-024) or `vivid` (TASK-031) */ look?: 'classic' | 'crisp' | 'vivid'; fps?: number; size?: { width: number; height: number };
     chapters: Array<{ no: number | string; title: string }>;
     bgm?: { track?: string; durationS?: number; loop_start?: number; loop_end?: number };
     /** build lints (warnings only): empty_stage_s = longest silent-stage stretch during narration, default 3.0 */
@@ -110,8 +110,8 @@ export type ScenesJson = {
   episode: { id: string; title: string; series: string; fps: number; width: number; height: number };
   /** resolved episode.yaml `channel` (defaults filled in): name, handle, tagline, branding */
   channel: Channel;
-  /** episode.yaml `look`; written only when `crisp` (a classic episode's scenes.json is unchanged) */
-  look?: 'crisp';
+  /** episode.yaml `look`; written only when `crisp` / `vivid` (a classic episode's scenes.json is unchanged) */
+  look?: 'crisp' | 'vivid';
   slice: boolean;
   totalFrames: number;
   /** bed file (relative to the public dir) + its length in frames (0 = unknown → played once); looped with a crossfade when shorter than the episode */
@@ -149,7 +149,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
   const chParsed = ChannelSchema.safeParse(ep.channel ?? {});
   if (!chParsed.success) return { ok: false, errors: [`episode.yaml channel: ${formatIssues(chParsed.error).join('; ')}`], warnings };
   const channel = chParsed.data;
-  if (ep.look !== undefined && ep.look !== 'classic' && ep.look !== 'crisp') return { ok: false, errors: [`episode.yaml look: "${String(ep.look)}" is not classic | crisp`], warnings };
+  if (ep.look !== undefined && ep.look !== 'classic' && ep.look !== 'crisp' && ep.look !== 'vivid') return { ok: false, errors: [`episode.yaml look: "${String(ep.look)}" is not classic | crisp | vivid`], warnings };
   const fps = ep.fps ?? 30;
   const size = ep.size ?? { width: 1920, height: 1080 };
   const chapters = new Map(ep.chapters.map((c) => [Number(c.no), c.title]));
@@ -258,7 +258,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
       const chTitle = chNo != null ? chapters.get(chNo) ?? '' : '';
       const intro = chNo != null && firstOfChapter.get(chNo) === id && spec.type !== 'intro';
       const demoteAt = intro ? chapterDemoteAt(chTitle, 0) : spec.label ? chapterDemoteAt(spec.label, 0) : undefined;
-      const hue = chNo != null ? (ep.look === 'crisp' ? CRISP_CHAPTER_HUES[chapterKey(chNo)] : undefined) ?? CHAPTER_HUES[chapterKey(chNo)] ?? SERIES_HUE : SERIES_HUE;
+      const hue = chNo != null ? (ep.look === 'vivid' ? VIVID_CHAPTER_HUES[chapterKey(chNo)] : ep.look === 'crisp' ? CRISP_CHAPTER_HUES[chapterKey(chNo)] : undefined) ?? CHAPTER_HUES[chapterKey(chNo)] ?? SERIES_HUE : SERIES_HUE;
 
       const wipe = typeof spec.transition_out === 'object' ? spec.transition_out : null;
       const defaultWipeAt = tm.frames - MASK_WIPE_FRAMES - MASK_WIPE_HOLD_AFTER;
@@ -361,7 +361,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
   const scenes: ScenesJson = {
     episode: { id: ep.id, title: ep.title, series: ep.series ?? '', fps, width: size.width, height: size.height },
     channel,
-    ...(ep.look === 'crisp' ? { look: 'crisp' as const } : {}),
+    ...(ep.look === 'crisp' || ep.look === 'vivid' ? { look: ep.look } : {}),
     slice, totalFrames: at,
     bgm: { src: ep.bgm?.track ?? 'audio/bgm/g-eazy-nba-type.mp3', durationFrames: Math.round((ep.bgm?.loop_end !== undefined ? Math.min(ep.bgm.loop_end, ep.bgm.durationS ?? ep.bgm.loop_end) : (ep.bgm?.durationS ?? 0)) * fps), loopStartFrames: Math.round((ep.bgm?.loop_start ?? 0) * fps) },
     voSpans: mergeVoSpans(spans), scenes: built,

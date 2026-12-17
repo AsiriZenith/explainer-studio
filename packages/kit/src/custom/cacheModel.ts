@@ -3,7 +3,7 @@
 import { simulateCache, type CacheEventInput, type CacheSim, type CacheState, type CacheInit, type Evict, type WriteMode } from '../cache';
 import type { ActivityWindow } from './timeline';
 
-export type CacheFlowEvent = { id: string; at: number; kind: 'read' | 'write' | 'expire' | 'reset'; key?: string; value?: string; mode?: WriteMode };
+export type CacheFlowEvent = { id: string; at: number; kind: 'read' | 'direct' | 'write' | 'expire' | 'reset'; key?: string; value?: string; mode?: WriteMode };
 export type CacheFlowProps = {
   slots: number; evict: Evict; db: Record<string, string>;
   cacheInit: Array<{ key: string; value?: string; at?: number }>;
@@ -17,6 +17,11 @@ export type CacheFlowProps = {
   notes: Array<{ at: number; text: string; len: number }>;
   lruPointer?: { at: number; off?: number };
   fullAt?: number;
+  /** S01 hook: the cache box slides in at this frame (before it: App talks to the database directly, `direct` reads) */
+  cacheAt?: number;
+  pills?: Array<{ text: string; icon: 'doc' | 'none'; at: number; until: number }>;
+  /** database load bar (0..1): eases to `to` from `at` */
+  load?: Array<{ at: number; to: number }>;
   hue: string;
 };
 export type CacheEdge = 'app_cache' | 'cache_db' | 'db_cache' | 'cache_app';
@@ -28,6 +33,22 @@ export const LEAVE = 44;
 /** frames after an event at which a read counts in "hits N / M" (the request reached the cache) */
 export const COUNT_DELAY = 18;
 export const MIN_NOTE_LEN = 30;
+/** frames the load bar takes to ease to a new value */
+export const LOAD_FRAMES = 60;
+export const LOAD_START = 0.12;
+
+/** database load (0..1) at frame f: starts at LOAD_START, each step eases (smoothstep) to its `to` over LOAD_FRAMES */
+export const loadAt = (load: Array<{ at: number; to: number }> | undefined, f: number): number => {
+  let v = LOAD_START;
+  for (const s of [...(load ?? [])].sort((a, b) => a.at - b.at)) {
+    if (f < s.at) break;
+    const u = Math.min(1, (f - s.at) / LOAD_FRAMES);
+    const e = u * u * (3 - 2 * u);
+    if (u < 1) return v + (s.to - v) * e;
+    v = s.to;
+  }
+  return v;
+};
 
 export type EventTimes = { at: number; dur: number; /** when the cache's contents change on screen */ tCache: number; /** when the database's values change on screen */ tDb: number };
 
@@ -39,6 +60,7 @@ export const eventTimes = (e: CacheFlowEvent, st: CacheState): EventTimes => {
     if (st.served === null) return { at, dur: 52, tCache: at + 52, tDb: at + 52 };
     return { at, dur: 110, tCache: at + 76, tDb: at + 110 };
   }
+  if (e.kind === 'direct') return { at, dur: 92, tCache: at, tDb: at + 92 };
   if (e.kind === 'expire') return { at, dur: 24, tCache: at, tDb: at + 24 };
   if (e.kind === 'reset') return { at, dur: 28, tCache: at + 8, tDb: at + 8 };
   switch (e.mode) {
@@ -57,6 +79,7 @@ export type CacheModel = {
 
 const toInput = (e: CacheFlowEvent): CacheEventInput => {
   if (e.kind === 'read') return { id: e.id, kind: 'read', key: e.key! };
+  if (e.kind === 'direct') return { id: e.id, kind: 'direct', key: e.key! };
   if (e.kind === 'expire') return { id: e.id, kind: 'expire', key: e.key! };
   if (e.kind === 'reset') return { id: e.id, kind: 'reset' };
   return { id: e.id, kind: 'write', key: e.key!, value: e.value!, mode: e.mode! };
@@ -141,5 +164,8 @@ export const cacheWindows = (p: CacheFlowProps): ActivityWindow[] => {
   p.notes.forEach((n) => w.push({ from: n.at, to: n.at + 18 }));
   if (p.lruPointer) w.push({ from: p.lruPointer.at, to: p.lruPointer.at + 18 });
   if (p.fullAt !== undefined) w.push({ from: p.fullAt, to: p.fullAt + 18 });
+  if (p.cacheAt !== undefined) w.push({ from: p.cacheAt, to: p.cacheAt + 30 });
+  (p.pills ?? []).forEach((x) => w.push({ from: x.at, to: x.at + 16 }));
+  (p.load ?? []).forEach((l) => w.push({ from: l.at, to: l.at + LOAD_FRAMES }));
   return w.sort((a, b) => a.from - b.from);
 };

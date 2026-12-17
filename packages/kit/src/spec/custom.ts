@@ -19,17 +19,20 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
       return { mode: p.mode, items, ...(p.pulses.length ? { pulses: p.pulses.map((a, i) => R(a, `StepList pulse ${i + 1}`)) } : {}) };
     }
     case 'CompareTable': {
+      const table = (p: typeof spec.props, tag: string) => {
+        const columns = p.columns.map((c, i) => ({ head: c.head, at: R(c.at, `CompareTable${tag} column ${i + 1} head`) }));
+        const rows = p.rows.map((r) => ({ label: r.label, cells: r.cells.map((c) => ({ text: c.text, at: R(c.at, `CompareTable${tag} "${r.label}" · ${c.text}`) })) }));
+        const underlines = p.underlines.map((u) => {
+          const cell = p.rows[u.row]?.cells[u.col];
+          if (!cell) fail(`CompareTable underline "${u.word}": no cell at row ${u.row}, col ${u.col}`);
+          else if (!normTokens(cell.text).includes(normTokens(u.word)[0])) fail(`CompareTable underline: "${u.word}" is not a word of "${cell.text}"`);
+          return { row: u.row, col: u.col, word: u.word, at: R(u.at, `CompareTable underline "${u.word}"`) };
+        });
+        for (const m of p.mono) if (!p.rows.some((r) => r.cells.some((c) => c.text.includes(m)))) fail(`CompareTable mono span "${m}" is not in any cell`);
+        return { columns, rows, mono: p.mono, underlines, ...(p.footer ? { footer: { text: p.footer.text, at: R(p.footer.at, 'CompareTable footer') } } : {}) };
+      };
       const p = spec.props;
-      const columns = p.columns.map((c, i) => ({ head: c.head, at: R(c.at, `CompareTable column ${i + 1} head`) }));
-      const rows = p.rows.map((r) => ({ label: r.label, cells: r.cells.map((c) => ({ text: c.text, at: R(c.at, `CompareTable "${r.label}" · ${c.text}`) })) }));
-      const underlines = p.underlines.map((u) => {
-        const cell = p.rows[u.row]?.cells[u.col];
-        if (!cell) fail(`CompareTable underline "${u.word}": no cell at row ${u.row}, col ${u.col}`);
-        else if (!normTokens(cell.text).includes(normTokens(u.word)[0])) fail(`CompareTable underline: "${u.word}" is not a word of "${cell.text}"`);
-        return { row: u.row, col: u.col, word: u.word, at: R(u.at, `CompareTable underline "${u.word}"`) };
-      });
-      for (const m of p.mono) if (!p.rows.some((r) => r.cells.some((c) => c.text.includes(m)))) fail(`CompareTable mono span "${m}" is not in any cell`);
-      return { columns, rows, mono: p.mono, underlines, ...(p.footer ? { footer: { text: p.footer.text, at: R(p.footer.at, 'CompareTable footer') } } : {}) };
+      return { ...table(p, ''), ...(p.then && p.swap_at ? { then: table(p.then as typeof spec.props, ' (second table)'), swapAt: R(p.swap_at, 'CompareTable swap_at') } : {}) };
     }
     case 'FlipCards': {
       const p = spec.props;
@@ -105,6 +108,7 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
       if (p.cache_init.length > p.slots) fail(`CacheFlow: cache_init has ${p.cache_init.length} entries for ${p.slots} slots`);
       const timingAt = p.timing === true ? 0 : p.timing === false ? undefined : R(p.timing.at, 'CacheFlow timing chips');
       const fullAt = opt(p.full_at, 'CacheFlow full tag');
+      const cacheAt = opt(p.cache_at, 'CacheFlow cache_at');
       const out: CacheFlowProps = {
         slots: p.slots, evict: p.evict, db: p.db, events: events as CacheFlowProps['events'],
         cacheInit: p.cache_init.map((c) => ({ key: c.key, ...(c.value ? { value: c.value } : {}), ...(c.at ? { at: R(c.at, `CacheFlow cache_init ${c.key}`) } : {}) })),
@@ -116,6 +120,9 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
         notes: p.notes.map((n, i) => ({ at: R(n.at, `CacheFlow note ${i + 1} "${n.text}"`), text: n.text, len: n.len })),
         ...(p.lru_pointer ? { lruPointer: { at: R(p.lru_pointer.at, 'CacheFlow LRU pointer'), ...(p.lru_pointer.off ? { off: R(p.lru_pointer.off, 'CacheFlow LRU pointer off') } : {}) } } : {}),
         ...(fullAt !== undefined ? { fullAt } : {}),
+        ...(cacheAt !== undefined ? { cacheAt } : {}),
+        ...(p.pills.length ? { pills: p.pills.map((x) => ({ text: x.text, icon: x.icon, at: R(x.at, `CacheFlow pill "${x.text}"`), until: R(x.until, `CacheFlow pill "${x.text}" until`) })) } : {}),
+        ...(p.load.length ? { load: p.load.map((l) => ({ at: R(l.at, 'CacheFlow load'), to: l.to })) } : {}),
         hue: '',
       };
       out.notes.forEach((n, i) => { if (i && n.at < out.notes[i - 1].at + Math.min(out.notes[i - 1].len, MIN_NOTE_LEN * 4)) fail(`CacheFlow: note "${n.text}" (f${n.at}) starts before the note "${out.notes[i - 1].text}" is gone (f${out.notes[i - 1].at + out.notes[i - 1].len}); shorten its len`); });

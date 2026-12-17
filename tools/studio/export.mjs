@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { REPO } from '../lib/episodes-dir.mjs';
 import { cleanRepoTmp, useRepoTmp } from '../lib/tmp.mjs';
 import { render, run } from './render.mjs';
+import { checkOutroFrame } from './outro-check.mjs';
 
 const sha = (p) => crypto.createHash('sha1').update(fs.readFileSync(p)).digest('hex');
 const ts = (sec, sep = ',') => {
@@ -71,6 +72,15 @@ export async function exportEpisode(episode, { allowDraft = false } = {}) {
   if (v.r_frame_rate !== `${fps}/1`) problems.push(`frame rate ${v.r_frame_rate}`);
   if (au.codec_name !== 'aac' || Math.abs(+au.bit_rate - 192000) > 12000) problems.push(`audio ${au.codec_name} ${au.bit_rate}`);
   if (problems.length) throw new Error(`encode check failed: ${problems.join('; ')}`);
+  // TASK-031: the last frame must still show Like · Share · Subscribe (the pill row was clipped once; saved to renders/review/ for the user)
+  let outroCheck = null;
+  if (data.scenes.some((s) => s.custom?.component === 'Outro')) {
+    const reviewDir = path.join(ep, 'renders', 'review');
+    fs.mkdirSync(reviewDir, { recursive: true });
+    outroCheck = checkOutroFrame(r.out, { save: path.join(reviewDir, `${base}-lastframe.png`) });
+    if (outroCheck.problems.length) throw new Error(`outro check failed, not exporting: ${outroCheck.problems.join('; ')} (frame: renders/review/${base}-lastframe.png)`);
+    console.log(`outro check: ${outroCheck.pills} pills visible at the end (renders/review/${base}-lastframe.png)`);
+  }
   const mp4 = path.join(finalDir, `${base}.mp4`);
   fs.copyFileSync(r.out, mp4);
 
@@ -135,7 +145,7 @@ export async function exportEpisode(episode, { allowDraft = false } = {}) {
     engine: { gitCommit: git(['rev-parse', 'HEAD']), workingTreeDirty: dirty, kitHash: ver.kit, studioHash: ver.studio, remotion: JSON.parse(fs.readFileSync(path.join(REPO, 'packages', 'studio', 'package.json'), 'utf8')).dependencies?.remotion },
     renderSettings: { fps, size: `${data.episode.width}x${data.episode.height}`, video: 'h264 High, crf 18, yuv420p (per-scene chunks, stream-copy concat)', audio: 'aac 192k, 48 kHz', loudnorm: { targetLufs: am.targetLufs, targetTp: am.targetTp, measured: { in: am.in, out: am.out, gainDb: am.gainDb, type: am.type } }, bgm: data.bgm.src },
     qa: { offsetsFrames: qaSummary.offsets, marginsDb: qaSummary.margins.map(([sid, , , m]) => [sid, +m.toFixed(1)]) },
-    chapterWarnings: warnings, inputHashes: inputs,
+    outroCheck: outroCheck && { pills: outroCheck.pills }, chapterWarnings: warnings, inputHashes: inputs,
     outputHashes: { [`${base}.mp4`]: sha(mp4), [`youtube/${srtName}`]: sha(path.join(ytDir, srtName)) },
   };
   fs.writeFileSync(path.join(finalDir, `manifest-${base}.json`), JSON.stringify(manifest, null, 1) + '\n');
