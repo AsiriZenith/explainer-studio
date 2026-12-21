@@ -4,7 +4,7 @@
 import React from 'react';
 import { Audio, Freeze, getInputProps, Sequence, Series, staticFile, useCurrentFrame } from 'remotion';
 import {
-  BgmBed, BrandBug, LookProvider, bugHiddenIntervals, CHAPTER_CONTENT_DELAY, ChapterTitle, CUSTOM_COMPONENTS, EASE, GlowOrbIntro, GraphCamera, GrowIn, MarkerKeyText, MaskWipe,
+  BgmBed, BrandBug, LookProvider, bugHiddenIntervals, CHAPTER_CONTENT_DELAY, ChannelIntro, ChapterTitle, CornerPills, CUSTOM_COMPONENTS, EASE, GlowOrbIntro, GraphCamera, GrowIn, MarkerKeyText, MaskWipe,
   DnsPhase, NetworkGraph, ParkFrame, PillDeal, SentenceCaptions, SeriesStage, SfxLayer, TitleStamp, TraceCallout, loadSeriesFonts, nodeMap, nodeRectAt, parkStartFor, ramp, simulate,
   type BuiltScene, type ScenesJson,
 } from './kit';
@@ -48,7 +48,10 @@ const Picture: React.FC<{ scene: BuiltScene; next?: BuiltScene; frozen?: boolean
 
   let body: React.ReactNode;
   if (s.type === 'intro' && s.intro) {
-    return <div style={{ opacity: fade }}><GlowOrbIntro {...s.intro} />{sfx}{vo}</div>;
+    // TASK-032: channel intro clip (or its logo-only fallback) — the same intro for every episode
+    if (s.intro.brand === 'clip' || s.intro.brand === 'logo') return <div style={{ opacity: fade }}><ChannelIntro clip={s.intro.clip} tagline={s.intro.tagline} />{sfx}{vo}</div>;
+    const { clip: _c, tagline: _t, ...card } = s.intro; void _c; void _t;
+    return <div style={{ opacity: fade }}><GlowOrbIntro {...card} brand={card.brand as 'sting' | 'card' | 'classic'} />{sfx}{vo}</div>;
   } else if (s.type === 'chapter' && s.chapterCard && ch) {
     body = <ChapterTitle no={ch.no} title={s.chapterCard.title} reveal={0} sub={s.chapterCard.sub} subAt={s.frames - 60} />;
   } else if (s.type === 'custom' && s.custom) {
@@ -82,6 +85,7 @@ const Picture: React.FC<{ scene: BuiltScene; next?: BuiltScene; frozen?: boolean
         <div style={{ position: 'absolute', inset: 0, opacity: stampDim * (ex?.dnsPhase ? 1 - ramp(frame, ex.dnsPhase.at, 12, EASE.out) : 1) }}>{parked}</div>
         {ex?.dnsPhase && <DnsPhase spec={ex.dnsPhase} settleAt={g.settleAt} hue={s.hue} />}
         {ex?.pills && ex.park && <PillDeal pills={ex.pills} widthPct={ex.park.widthPct} />}
+        {ex?.cornerPills && <CornerPills pills={ex.cornerPills} />}
         {ex?.stamp && <TitleStamp text={ex.stamp.text} at={ex.stamp.at} accentWord={ex.stamp.accent?.word} tone={ex.stamp.accent?.tone} place={ex.stamp.place} size={ex.stamp.size} />}
         {g.keyText && <MarkerKeyText text={g.keyText.text} wordIndex={g.keyText.wordIndex} start={g.keyText.start} x={g.keyText.x} y={g.keyText.y} align={g.keyText.align} />}
         {ch && (ch.intro

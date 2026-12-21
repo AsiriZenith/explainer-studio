@@ -66,7 +66,8 @@ export const FlipCards: React.FC<{ sceneFrames: number; props: Record<string, un
   const crisp = useCrisp();
   const vivid = useVivid();
   const CARD_HUES = [VIVID.app, VIVID.cache, VIVID.db, '#ffd23f'];
-  const CW = n >= 4 ? 410 : crisp ? 560 : 520;
+  // TASK-032: a single card (EP01 S10 "Quick check") is a wide centred card; 2–4 cards unchanged
+  const CW = n === 1 ? 960 : n >= 4 ? 410 : crisp ? 560 : 520;
   const CH = vivid ? 700 : crisp ? 620 : 560; // crisp: 4-line answers (TASK-025) keep >= 24 px to the card bottom
   const GAP = 48;
   const x0 = (1920 - (CW * n + GAP * (n - 1))) / 2;

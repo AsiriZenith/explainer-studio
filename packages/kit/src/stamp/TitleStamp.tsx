@@ -22,14 +22,16 @@ export type TitleStampProps = {
   /** index of the one accent word */
   accentWord?: number;
   tone?: 'coral' | 'teal';
-  place?: 'center' | 'top-right';
+  /** TASK-032: `bottom` = a short memory tag centred in the bottom band (y ≈ 900–1000; captions are off, nodes stay above y 860) */
+  place?: 'center' | 'top-right' | 'bottom';
   size?: number;
 };
 
 /** Frame the last word has landed (the underline follows). */
 export const stampLandedAt = (text: string, at: number) => at + 4 + STAMP_WORD_STEP * (text.split(/\s+/).length - 1) + STAMP_WORD_FRAMES;
 
-export const TitleStamp: React.FC<TitleStampProps> = ({ text, at, accentWord, tone = 'coral', place = 'center', size = 120 }) => {
+export const TitleStamp: React.FC<TitleStampProps> = ({ text, at, accentWord, tone = 'coral', place = 'center', size: sizeIn }) => {
+  const size = sizeIn ?? (place === 'bottom' ? 60 : 120);
   const f = useCurrentFrame();
   if (f < at) return null;
   const words = text.split(/\s+/);
@@ -39,10 +41,14 @@ export const TitleStamp: React.FC<TitleStampProps> = ({ text, at, accentWord, to
   const toneCol = tone === 'coral' ? COLORS.coral : COLORS.teal;
   const landed = stampLandedAt(text, at);
   const underline = ramp(f, landed - 6, 18, bezier(0.3, 0, 0.2, 1));
-  const center = place === 'center';
-  const box: React.CSSProperties = center
+  // `bottom` is laid out like `center` (centred line, centred underline), only in the bottom band
+  const center = place === 'center' || place === 'bottom';
+  const box: React.CSSProperties = place === 'center'
     ? { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', paddingBottom: 90 }
-    : { position: 'absolute', right: 96, top: 92, width: 780, display: 'flex', justifyContent: 'flex-end' };
+    : place === 'bottom'
+      ? { position: 'absolute', left: 0, right: 0, bottom: 62, display: 'flex', justifyContent: 'center' }
+      : { position: 'absolute', right: 96, top: 92, width: 780, display: 'flex', justifyContent: 'flex-end' };
+  const small = place === 'bottom';
   return (
     <div style={box}>
       <div style={{ textAlign: center ? 'center' : 'right' }}>
@@ -66,7 +72,7 @@ export const TitleStamp: React.FC<TitleStampProps> = ({ text, at, accentWord, to
           })}
         </div>
         <div style={{
-          height: center ? 7 : 5, width: center ? 240 : 150, borderRadius: 4, background: toneCol, marginTop: center ? 30 : 14, marginLeft: center ? 'auto' : 'auto', marginRight: center ? 'auto' : 0,
+          height: center && !small ? 7 : 5, width: small ? 150 : center ? 240 : 150, borderRadius: 4, background: toneCol, marginTop: small ? 12 : center ? 30 : 14, marginLeft: center ? 'auto' : 'auto', marginRight: center ? 'auto' : 0,
           transform: `scaleX(${underline.toFixed(4)})`, transformOrigin: center ? '50% 50%' : '100% 50%', boxShadow: `0 0 18px ${alpha(toneCol, 0.5)}`,
         }} />
       </div>

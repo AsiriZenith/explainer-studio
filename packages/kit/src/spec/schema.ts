@@ -81,8 +81,13 @@ const commonShape = {
 /** episode.yaml `channel:` — name/handle/tagline for the outro + upload package, `branding` for intro card, outro logo and the optional burned-in bug.
  *  Every key has a default, so an episode without `branding` (or without `channel`) still builds. */
 export const BrandingSchema = z.strictObject({
-  /** sting = logo reveal is the card's own entrance (option B) · card = static brand card (option A) · classic = no logo (pre-TASK-016) */
-  intro: z.enum(['sting', 'card', 'classic']).default('sting'),
+  /** sting = logo reveal is the card's own entrance (option B) · card = static brand card (option A) · classic = no logo (pre-TASK-016)
+   *  · clip (TASK-032) = the channel intro clip (brand/intro/channel-intro.mp4, the same for every episode: no episode title, runtime or topics)
+   *  with the logo landing in its ring; without the clip on disk the build falls back to the logo-only sting (and warns) */
+  intro: z.enum(['sting', 'card', 'classic', 'clip']).default('sting'),
+  /** clip intro: the part of the clip that plays, in seconds of the clip (the intro scene is clip_to − clip_from long) */
+  clip_from: z.number().min(0).default(1.5),
+  clip_to: z.number().positive().default(8.0),
   outro_logo: z.boolean().default(true),
   /** burned-in corner mark — FALLBACK to YouTube's own video watermark; off by default */
   bug: z.strictObject({
@@ -111,8 +116,9 @@ export const IntroSpecSchema = z.strictObject({
     series: z.string().optional(),
     episode: z.string().optional(),
     title: z.string().optional(),
-    subtitle: z.string(),
-    topics: z.array(z.string()).min(1).max(4),
+    /** card intros (sting | card | classic) need subtitle + topics; the clip intro (TASK-032) shows neither */
+    subtitle: z.string().default(''),
+    topics: z.array(z.string()).max(4).default([]),
     runtime: z.string().optional(),
   }),
 });
@@ -141,6 +147,8 @@ export const StepListPropsSchema = z.strictObject({
     /** one-line gist under the title (`list` mode) */
     gist: z.string().optional(),
     at: AnchorSchema,
+    /** TASK-033: an icon instead of the number (`fire` = a hot spot, e.g. "Not fixed: hot keys") */
+    icon: z.enum(['fire']).optional(),
   })).min(2).max(7),
   /** TASK-024: look-here beats: the newest row flashes once from each of these words (keeps a long spoken stretch from being an empty stage) */
   pulses: z.array(AnchorSchema).default([]),
@@ -187,6 +195,8 @@ export const OutroPropsSchema = z.strictObject({
   title: z.string().min(1),
   actions: z.array(z.strictObject({ icon: z.enum(['like', 'share', 'bell', 'doc']), label: z.string().min(1), at: AnchorSchema, pulse: z.boolean().default(false), /** TASK-025: a timed pill (e.g. the free PDF guide) in its own slot left of x = 1200; it fades out at `until` */ until: AnchorSchema.optional() }))
     .min(3).max(4).refine((a) => a.filter((x) => x.pulse).length <= 1, 'at most one pill pulses'),
+  /** TASK-032: `clip` = the stage behind the card is the looping brand/outro/outro-loop.mp4 (not dimmed); `orbs` = the glow-orb stage. No clip on disk → orbs (build warning). */
+  background: z.enum(['orbs', 'clip']).default('orbs'),
 });
 
 // ── HashRing (TASK-020): consistent-hash ring drawn from ring/simulate.ts ──────────────────────────────────
@@ -340,6 +350,75 @@ export const CacheFlowPropsSchema = z.strictObject({
   load: z.array(z.strictObject({ at: AnchorSchema, to: z.number().min(0).max(1) })).default([]),
 });
 
+// ── HashClock + CountOff (TASK-033): EP02 v4's two pictures, a 12-hour clock and counting off ──────────────────────────
+const Hour = z.number().int().min(1).max(12);
+const ClockColor = z.enum(['teal', 'blue', 'gold', 'orchid']);
+const MemoryTag = z.strictObject({ text: z.string().min(1).max(40), at: AnchorSchema, until: AnchorSchema.optional(), accent: z.strictObject({ word: z.number().int().min(0), tone: z.enum(['coral', 'teal']) }).optional() });
+/** HashClock story checks: the ring checks (owner_of, keys_moved) + `hours` (hours a server looks after, in every state on screen in the window) */
+export const ClockExpectSchema = z.strictObject({
+  keys_moved: z.array(z.strictObject({ event: RingId, ...RingRange })).optional(),
+  owner_of: z.array(z.strictObject({ key: z.string(), server: RingId, window: RingWindow.optional() })).optional(),
+  hours: z.array(z.strictObject({ server: RingId, min: z.number().int().min(0).max(12).optional(), max: z.number().int().min(0).max(12).optional(), window: RingWindow.optional() })).optional(),
+});
+/** HashClock: one clean 12-hour clock. Servers are pins at fixed hours (several = virtual nodes, at most 9 pins), people are dots on the rim at their hour;
+ *  each person walks clockwise to the next pin. Ownership from ring/simulate.ts (size 12). */
+export const HashClockPropsSchema = z.strictObject({
+  servers: z.array(z.strictObject({
+    id: RingId, label: z.string().min(1).max(2).optional(), color: ClockColor.optional(),
+    hours: z.array(Hour).min(1).max(3),
+    active: z.boolean().default(true),
+    /** the pin drops in on this word (default: scene start) */
+    at: AnchorSchema.optional(),
+  })).min(1).max(4),
+  people: z.array(z.strictObject({ name: z.string().min(1).max(12), hour: Hour, at: AnchorSchema.optional() })).max(8).default([]),
+  events: z.array(z.strictObject({ id: RingId, at: AnchorSchema, kind: z.enum(['crash', 'leave', 'join', 'move']), server: RingId, hours: z.array(Hour).min(1).max(3).optional() })).default([]),
+  walks: z.array(z.strictObject({ who: z.union([z.literal('all'), z.array(z.string().min(1)).min(1)]), at: AnchorSchema })).default([]),
+  /** every dot shows its owner from this word (`follow`: and follows later events) */
+  resolve_at: AnchorSchema.optional(),
+  follow: z.boolean().default(false),
+  /** the owner tint on the hours comes on here (`true` = from the start) */
+  tint: z.union([z.boolean(), z.strictObject({ at: AnchorSchema })]).default(false),
+  tags: z.array(MemoryTag).max(3).default([]),
+  center_label: z.strictObject({ text: z.string().min(1).max(20), at: AnchorSchema }).optional(),
+  counter: z.strictObject({ at: AnchorSchema, event: RingId, ghost: z.string().min(1).max(30).optional() }).optional(),
+  compare: z.strictObject({ at: AnchorSchema, rows: z.array(z.strictObject({ label: z.string().min(1).max(24), value: z.string().min(1).max(24), tone: z.enum(['grey', 'teal']).default('grey'), at: AnchorSchema })).min(1).max(2) }).optional(),
+  shares: z.strictObject({ at: AnchorSchema, fair: z.boolean().default(false) }).optional(),
+  notes: z.array(z.strictObject({ text: z.string().min(1).max(28), at: AnchorSchema })).max(2).default([]),
+  pulses: z.array(z.strictObject({ who: z.array(z.string().min(1)).min(1), at: AnchorSchema })).default([]),
+});
+/** CountOff story checks: who goes where under `hash mod n`, and how many move from ÷from to ÷to */
+export const CountOffExpectSchema = z.strictObject({
+  owner: z.array(z.strictObject({ n: z.number().int().min(1).max(4), who: z.string(), server: RingId })).optional(),
+  moved: z.array(z.strictObject({ from: z.number().int().min(1).max(4), to: z.number().int().min(1).max(4), ...RingRange })).optional(),
+});
+const CountPill = z.strictObject({ text: z.string().min(1).max(30), icon: z.enum(['doc', 'none']).default('none'), at: AnchorSchema, until: AnchorSchema });
+/** CountOff: name chips → cache boxes → database (`system`), plain dots counting off (`kids`), the hash machine (`machine`), the ÷3 vs ÷4 table (`table`). */
+export const CountOffPropsSchema = z.strictObject({
+  people: z.array(z.strictObject({ name: z.string().min(1).max(12), hash: z.number().int().min(0).max(99) })).min(1).max(6),
+  servers: z.array(z.strictObject({ id: RingId, label: z.string().min(1).max(2).optional(), color: ClockColor.optional() })).min(2).max(4),
+  system: z.strictObject({
+    at: AnchorSchema.optional(), until: AnchorSchema.optional(),
+    names: z.boolean().default(true),
+    keys_at: AnchorSchema.optional(),
+    /** one anchor for all chips (they land 6 f apart) or one per person */
+    people_at: z.union([AnchorSchema, z.array(AnchorSchema).min(1)]).optional(),
+    /** server id → the word its box lands on (missing = not in this scene) */
+    servers_at: z.record(RingId, AnchorSchema),
+    subs: z.boolean().default(false),
+    db: z.strictObject({ at: AnchorSchema.optional(), label: z.string().min(1).max(20).default('Database'), sub: z.string().min(1).max(20).optional() }),
+    rule: z.array(z.strictObject({ at: AnchorSchema, n: z.number().int().min(1).max(4) })).default([]),
+    traffic: z.strictObject({ at: AnchorSchema, until: AnchorSchema }).optional(),
+    flood: z.strictObject({ at: AnchorSchema }).optional(),
+    db_tag: z.strictObject({ text: z.string().min(1).max(16), at: AnchorSchema }).optional(),
+    question: z.strictObject({ at: AnchorSchema, who: z.string().min(1) }).optional(),
+  }).optional(),
+  kids: z.strictObject({ at: AnchorSchema.optional(), until: AnchorSchema.optional(), count: z.number().int().min(4).max(9).default(9), rounds: z.array(z.strictObject({ at: AnchorSchema, teams: z.number().int().min(2).max(4) })).min(1).max(2), moved_at: AnchorSchema.optional(), dim_at: AnchorSchema.optional() }).optional(),
+  machine: z.strictObject({ at: AnchorSchema, who: z.string().min(1), n: z.number().int().min(2).max(4), number_at: AnchorSchema, divide_at: AnchorSchema, rule_at: AnchorSchema.optional(), server_at: AnchorSchema, map_at: AnchorSchema.optional() }).optional(),
+  table: z.strictObject({ at: AnchorSchema, cols: z.tuple([z.strictObject({ n: z.number().int().min(1).max(4), at: AnchorSchema }), z.strictObject({ n: z.number().int().min(1).max(4), at: AnchorSchema })]), moved_at: AnchorSchema, counter_at: AnchorSchema, flood_at: AnchorSchema.optional(), db_at: AnchorSchema.optional() }).optional(),
+  pills: z.array(CountPill).max(2).default([]),
+  tags: z.array(MemoryTag).max(3).default([]),
+});
+
 export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('StepList', StepListPropsSchema),
   custom('CompareTable', CompareTablePropsSchema),
@@ -348,8 +427,10 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('HashRing', HashRingPropsSchema, { expect: RingExpectSchema.optional() }),
   custom('HashZones', HashZonesPropsSchema, { expect: RingExpectSchema.optional() }),
   custom('CacheFlow', CacheFlowPropsSchema, { expect: CacheExpectSchema.optional() }),
+  custom('HashClock', HashClockPropsSchema, { expect: ClockExpectSchema.optional() }),
+  custom('CountOff', CountOffPropsSchema, { expect: CountOffExpectSchema.optional() }),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });
@@ -521,7 +602,8 @@ export const GraphSpecSchema = z.strictObject({
     at: AnchorSchema,
     /** one word in a tone colour (index into the words of `text`) */
     accent: z.strictObject({ word: z.number().int().min(0), tone: z.enum(['coral', 'teal']) }).optional(),
-    place: z.enum(['center', 'top-right']).default('center'),
+    /** TASK-032: `bottom` = a short memory tag centred in the bottom band (captions are off, the band is free) */
+    place: z.enum(['center', 'top-right', 'bottom']).default('center'),
     size: z.number().min(32).max(160).optional(),
     /** opacity the graph dims to while the stamp is up */
     dim_graph: z.number().min(0).max(1).optional(),
@@ -529,6 +611,8 @@ export const GraphSpecSchema = z.strictObject({
   /** PillDeal (doc-park-left-pill-deal): the graph parks left, EXACTLY three pills deal in on the right (S03). Pill tone `coral` = failure. */
   park: z.strictObject({ scale: z.number().min(0.5).max(1), width_pct: z.number().min(30).max(60) }).optional(),
   pills: z.array(z.strictObject({ text: z.string().min(1), at: AnchorSchema, tone: z.enum(['blue', 'coral']).default('blue') })).length(3).optional(),
+  /** TASK-032 (EP01 S03): small badges top-right from `at` until `until` (the "EP 01" badge, the "Free PDF guide ↓" pill), stacked; same idea as CacheFlow `pills` */
+  corner_pills: z.array(z.strictObject({ text: z.string().min(1).max(30), icon: z.enum(['doc', 'none']).default('none'), at: AnchorSchema, until: AnchorSchema })).max(2).default([]),
   expect: ExpectSchema.optional(),
 });
 

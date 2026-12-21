@@ -3,6 +3,7 @@
 //   mod_n_moved{event,min,max}    keys that `hash mod N` would move on the SAME event and keys
 //   owner_of{key,server,window?}  during the window the key's owner is that server in every state on screen
 //   arc_share{server,min,max,window?}  during the window the server's share of the ring (percent) is within [min,max] in every state on screen
+//   hours{server,min,max,window?}      TASK-033 (HashClock, ring size 12): the same in ring units (hours of the clock)
 // Windows are scene frames [from, to]; a state is "on screen" in a window when it is in effect at some frame inside it.
 import { stateIndexAt, type RingSim } from './simulate';
 
@@ -11,6 +12,7 @@ export type RingExpect = {
   mod_n_moved?: Array<{ event: string; min?: number; max?: number }>;
   owner_of?: Array<{ key: string; server: string; window?: [number, number] }>;
   arc_share?: Array<{ server: string; min?: number; max?: number; window?: [number, number] }>;
+  hours?: Array<{ server: string; min?: number; max?: number; window?: [number, number] }>;
 };
 export type ResolvedWindow = [number, number];
 
@@ -25,7 +27,7 @@ const statesIn = (eventFrames: number[], sceneFrames: number, w?: ResolvedWindow
 /** returns the failure messages (empty = the story holds) */
 export const checkRing = (
   sim: RingSim, eventFrames: number[], sceneFrames: number,
-  ex: RingExpect, windows: { owner_of?: Array<ResolvedWindow | undefined>; arc_share?: Array<ResolvedWindow | undefined> } = {},
+  ex: RingExpect, windows: { owner_of?: Array<ResolvedWindow | undefined>; arc_share?: Array<ResolvedWindow | undefined>; hours?: Array<ResolvedWindow | undefined> } = {},
 ): string[] => {
   const fails: string[] = [];
   const stateOf = (event: string, what: string) => {
@@ -57,6 +59,14 @@ export const checkRing = (
       const pct = Math.round(sim.states[si].share[c.server] * 100);
       const bad = range(pct, c.min, c.max);
       if (bad) { fails.push(`STORY CHECK failed: ${c.server} owns ${pct}% of the ring in ring state ${si}, expected ${bad} %`); return; }
+    }
+  });
+  (ex.hours ?? []).forEach((c, i) => {
+    if (!(c.server in sim.states[0].share)) { fails.push(`STORY CHECK: hours: no server "${c.server}"`); return; }
+    for (const si of statesIn(eventFrames, sceneFrames, windows.hours?.[i])) {
+      const units = Math.round(sim.states[si].share[c.server] * sim.size);
+      const bad = range(units, c.min, c.max);
+      if (bad) { fails.push(`STORY CHECK failed: ${c.server} looks after ${units} hour(s) in clock state ${si}, expected ${bad}`); return; }
     }
   });
   return fails;

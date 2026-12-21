@@ -5,6 +5,8 @@ import { MIN_EVENT_GAP, buildRingModel, type HashRingProps } from '../custom/has
 import { buildZones, type ZonesProps } from '../custom/zonesModel';
 import { buildCache, eventSpacingProblems, MIN_NOTE_LEN, type CacheFlowProps } from '../custom/cacheModel';
 import { checkCache } from '../cache';
+import { MIN_CLOCK_EVENT_GAP, buildClock, type HashClockProps } from '../custom/clockModel';
+import { checkCountOff, type CountOffProps } from '../custom/countOffModel';
 import type { Anchor, CustomSpec } from './schema';
 
 type R = (a: Anchor, label: string) => number;
@@ -14,7 +16,7 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
   switch (spec.custom) {
     case 'StepList': {
       const p = spec.props;
-      const items = p.items.map((it, i) => ({ ...(it.no ? { no: it.no } : {}), title: it.title, ...(it.gist ? { gist: it.gist } : {}), at: R(it.at, `StepList item ${i + 1} "${it.title}"`) }));
+      const items = p.items.map((it, i) => ({ ...(it.no ? { no: it.no } : {}), title: it.title, ...(it.gist ? { gist: it.gist } : {}), ...(it.icon ? { icon: it.icon } : {}), at: R(it.at, `StepList item ${i + 1} "${it.title}"`) }));
       items.forEach((it, i) => { if (i && it.at <= items[i - 1].at) fail(`StepList: item ${i + 1} ("${it.title}") lands at f${it.at}, not after item ${i} (f${items[i - 1].at})`); });
       return { mode: p.mode, items, ...(p.pulses.length ? { pulses: p.pulses.map((a, i) => R(a, `StepList pulse ${i + 1}`)) } : {}) };
     }
@@ -51,7 +53,8 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
       const p = spec.props;
       const actions = p.actions.map((a) => ({ icon: a.icon, label: a.label, pulse: a.pulse, at: R(a.at, `Outro pill "${a.label}"`), ...(a.until ? { until: R(a.until, `Outro pill "${a.label}" until`) } : {}) }));
       actions.forEach((a, i) => { if (i && a.at <= actions[i - 1].at) fail(`Outro: pill "${a.label}" lands at f${a.at}, not after "${actions[i - 1].label}" (f${actions[i - 1].at})`); if (a.until !== undefined && a.until <= a.at) fail(`Outro: pill "${a.label}" ends before it lands`); });
-      return { ...(p.series ? { series: p.series } : {}), title: p.title, actions };
+      // TASK-032: `background` is read (and removed) by the build: it becomes `bgClip` only when the clip is on disk
+      return { ...(p.series ? { series: p.series } : {}), title: p.title, actions, ...(p.background === 'clip' ? { background: 'clip' } : {}) };
     }
     case 'HashZones': {
       const p = spec.props;
@@ -130,6 +133,96 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
       for (const x of eventSpacingProblems(buildCache(out))) fail(x);
       return out as unknown as Record<string, unknown>;
     }
+    case 'HashClock': {
+      const p = spec.props;
+      const servers = p.servers.map((s) => ({ id: s.id, label: s.label ?? s.id, ...(s.color ? { color: s.color } : {}), hours: s.hours, active: s.active, at: s.at ? R(s.at, `HashClock pin ${s.id}`) : 0 }));
+      const ids = new Set(servers.map((s) => s.id));
+      if (ids.size !== servers.length) fail('HashClock: duplicate server id');
+      const people = p.people.map((x) => ({ name: x.name, hour: x.hour, at: x.at ? R(x.at, `HashClock person ${x.name}`) : 0 }));
+      const names = people.map((x) => x.name);
+      if (new Set(names).size !== names.length) fail('HashClock: duplicate person');
+      const known = (who: string, what: string) => { if (!names.includes(who)) fail(`HashClock ${what}: no person "${who}"`); };
+      const events = p.events.map((e) => {
+        if (!ids.has(e.server)) fail(`HashClock event ${e.id}: unknown server "${e.server}"`);
+        if (e.kind === 'move' && !e.hours) fail(`HashClock event ${e.id}: move needs hours`);
+        return { id: e.id, at: R(e.at, `HashClock event ${e.id}`), kind: e.kind, server: e.server, ...(e.hours ? { hours: e.hours } : {}) };
+      });
+      events.forEach((e, i) => { if (i && e.at < events[i - 1].at + MIN_CLOCK_EVENT_GAP) fail(`HashClock: event ${e.id} (f${e.at}) must come at least ${MIN_CLOCK_EVENT_GAP} frames after ${events[i - 1].id} (f${events[i - 1].at})`); });
+      if (new Set(events.map((e) => e.id)).size !== events.length) fail('HashClock: duplicate event id');
+      const walks = p.walks.map((w, i) => { const who = w.who === 'all' ? names : w.who; who.forEach((x) => known(x, `walk ${i + 1}`)); return { who, at: R(w.at, `HashClock walk ${i + 1}`) }; });
+      const pulses = p.pulses.map((q, i) => { q.who.forEach((x) => known(x, `pulse ${i + 1}`)); return { who: q.who, at: R(q.at, `HashClock pulse ${i + 1}`) }; });
+      if (p.counter && !events.some((e) => e.id === p.counter!.event)) fail(`HashClock counter: no event "${p.counter.event}"`);
+      const out: HashClockProps = {
+        servers, people, events, walks, pulses,
+        ...(p.resolve_at ? { resolveAt: R(p.resolve_at, 'HashClock resolve_at') } : {}),
+        ...(p.follow ? { follow: true } : {}),
+        ...(p.tint === true ? { tintAt: 0 } : typeof p.tint === 'object' ? { tintAt: R(p.tint.at, 'HashClock tint') } : {}),
+        tags: p.tags.map((t, i) => ({ text: t.text, at: R(t.at, `HashClock tag ${i + 1} "${t.text}"`), ...(t.until ? { until: R(t.until, `HashClock tag ${i + 1} until`) } : {}), ...(t.accent ? { accent: t.accent } : {}) })),
+        ...(p.center_label ? { centerLabel: { text: p.center_label.text, at: R(p.center_label.at, 'HashClock center label') } } : {}),
+        ...(p.counter ? { counter: { at: R(p.counter.at, 'HashClock counter'), event: p.counter.event, ...(p.counter.ghost ? { ghost: p.counter.ghost } : {}) } } : {}),
+        ...(p.compare ? { compare: { at: R(p.compare.at, 'HashClock compare'), rows: p.compare.rows.map((r, i) => ({ label: r.label, value: r.value, tone: r.tone, at: R(r.at, `HashClock compare row ${i + 1}`) })) } } : {}),
+        ...(p.shares ? { shares: { at: R(p.shares.at, 'HashClock shares'), fair: p.shares.fair } } : {}),
+        notes: p.notes.map((n, i) => ({ text: n.text, at: R(n.at, `HashClock note ${i + 1}`) })),
+      };
+      out.tags.forEach((t, i) => { if (i && t.at < (out.tags[i - 1].until ?? Infinity)) fail(`HashClock: tag "${t.text}" starts before tag "${out.tags[i - 1].text}" has gone (give the earlier one an until)`); });
+      try {
+        const m = buildClock(out);
+        const most = Math.max(...m.sim.states.map((st) => st.points.length));
+        if (most > 9) fail(`HashClock: ${most} pins on the clock at once (at most 9)`);
+      } catch (e) { fail(`HashClock: ${(e as Error).message}`); }
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'CountOff': {
+      const p = spec.props;
+      const servers = p.servers.map((s) => ({ id: s.id, label: s.label ?? s.id, ...(s.color ? { color: s.color } : {}) }));
+      const sids = new Set(servers.map((s) => s.id));
+      const names = p.people.map((x) => x.name);
+      const opt = (a: Anchor | undefined, l: string) => (a ? R(a, l) : undefined);
+      const out: CountOffProps = { people: p.people, servers, pills: [], tags: [] };
+      if (p.system) {
+        const s = p.system;
+        const base = Array.isArray(s.people_at) ? undefined : opt(s.people_at, 'CountOff people');
+        const peopleAt = Array.isArray(s.people_at)
+          ? (s.people_at.length === names.length ? s.people_at.map((a, i) => R(a, `CountOff person ${names[i]}`)) : (fail(`CountOff: people_at has ${s.people_at.length} anchors for ${names.length} people`), names.map(() => 0)))
+          : names.map((_, i) => (base ?? 0) + i * 6);
+        const serversAt: Record<string, number> = {};
+        for (const [id, a] of Object.entries(s.servers_at)) { if (!sids.has(id)) fail(`CountOff servers_at: unknown server "${id}"`); serversAt[id] = R(a, `CountOff box ${id}`); }
+        const rule = s.rule.map((r, i) => { if (r.n > servers.length) fail(`CountOff rule ${i + 1}: mod ${r.n} needs ${r.n} servers`); return { at: R(r.at, `CountOff rule ${i + 1}`), n: r.n }; });
+        if (s.question && !names.includes(s.question.who)) fail(`CountOff question: no person "${s.question.who}"`);
+        out.system = {
+          at: opt(s.at, 'CountOff system') ?? 0, ...(s.until ? { until: R(s.until, 'CountOff system until') } : {}), names: s.names,
+          ...(s.keys_at ? { keysAt: R(s.keys_at, 'CountOff keys heading') } : {}), peopleAt, serversAt, subs: s.subs,
+          db: { at: opt(s.db.at, 'CountOff database') ?? 0, label: s.db.label, ...(s.db.sub ? { sub: s.db.sub } : {}) }, rule,
+          ...(s.traffic ? { traffic: { at: R(s.traffic.at, 'CountOff traffic'), until: R(s.traffic.until, 'CountOff traffic until') } } : {}),
+          ...(s.flood ? { flood: { at: R(s.flood.at, 'CountOff flood') } } : {}),
+          ...(s.db_tag ? { dbTag: { text: s.db_tag.text, at: R(s.db_tag.at, 'CountOff database tag') } } : {}),
+          ...(s.question ? { question: { at: R(s.question.at, 'CountOff question'), who: s.question.who } } : {}),
+        };
+        for (let i = 1; i < rule.length; i++) if (rule[i].at <= rule[i - 1].at) fail('CountOff: rules must be in time order');
+        for (const r of rule) for (const x of p.people) { const o = servers[x.hash % r.n]?.id; if (o && serversAt[o] !== undefined && serversAt[o] > r.at) fail(`CountOff: rule ÷${r.n} sends ${x.name} to ${o} before its box lands`); }
+      }
+      if (p.kids) {
+        const k = p.kids;
+        out.kids = { at: opt(k.at, 'CountOff kids') ?? 0, count: k.count, rounds: k.rounds.map((r, i) => ({ at: R(r.at, `CountOff count-off ${i + 1}`), teams: r.teams })), ...(k.until ? { until: R(k.until, 'CountOff kids until') } : {}), ...(k.moved_at ? { movedAt: R(k.moved_at, 'CountOff kids moved') } : {}), ...(k.dim_at ? { dimAt: R(k.dim_at, 'CountOff kids dim') } : {}) };
+        for (const r of k.rounds) if (r.teams > servers.length) fail(`CountOff kids: ${r.teams} teams need ${r.teams} server colours`);
+      }
+      if (p.machine) {
+        const m = p.machine;
+        if (!names.includes(m.who)) fail(`CountOff machine: no person "${m.who}"`);
+        out.machine = { at: R(m.at, 'CountOff machine'), who: m.who, n: m.n, numberAt: R(m.number_at, 'CountOff machine number'), divideAt: R(m.divide_at, 'CountOff machine divide'), serverAt: R(m.server_at, 'CountOff machine server'), ...(m.rule_at ? { ruleAt: R(m.rule_at, 'CountOff machine rule') } : {}), ...(m.map_at ? { mapAt: R(m.map_at, 'CountOff machine map') } : {}) };
+        const mm = out.machine;
+        if (!(mm.at <= mm.numberAt && mm.numberAt <= mm.divideAt && mm.divideAt <= mm.serverAt)) fail('CountOff machine: steps out of order (at ≤ number_at ≤ divide_at ≤ server_at)');
+      }
+      if (p.table) {
+        const t = p.table;
+        out.table = { at: R(t.at, 'CountOff table'), cols: t.cols.map((c, i) => ({ n: c.n, at: R(c.at, `CountOff table column ${i + 1}`) })), movedAt: R(t.moved_at, 'CountOff table moved'), counterAt: R(t.counter_at, 'CountOff table counter'), ...(t.flood_at ? { floodAt: R(t.flood_at, 'CountOff table flood') } : {}), ...(t.db_at ? { dbAt: R(t.db_at, 'CountOff table database') } : {}) };
+        for (const c of t.cols) if (c.n > servers.length) fail(`CountOff table: ÷${c.n} needs ${c.n} servers`);
+      }
+      out.pills = p.pills.map((x) => ({ text: x.text, icon: x.icon, at: R(x.at, `CountOff pill "${x.text}"`), until: R(x.until, `CountOff pill "${x.text}" until`) }));
+      out.tags = p.tags.map((t, i) => ({ text: t.text, at: R(t.at, `CountOff tag ${i + 1} "${t.text}"`), ...(t.until ? { until: R(t.until, `CountOff tag ${i + 1} until`) } : {}), ...(t.accent ? { accent: t.accent } : {}) }));
+      out.tags.forEach((t, i) => { if (i && t.at < (out.tags[i - 1].until ?? Infinity)) fail(`CountOff: tag "${t.text}" starts before tag "${out.tags[i - 1].text}" has gone (give the earlier one an until)`); });
+      return out as unknown as Record<string, unknown>;
+    }
     case 'HashRing': {
       const p = spec.props;
       const servers = p.servers.map((s) => ({ id: s.id, label: s.label ?? s.id, ...(s.hash_name ? { hashName: s.hash_name } : {}), vnodes: s.vnodes, weight: s.weight, active: s.active, at: s.at ? R(s.at, `HashRing server ${s.id} lands`) : 0 }));
@@ -183,4 +276,15 @@ export const cacheStoryChecks = (spec: CustomSpec, cprops: Record<string, unknow
   const win = (w?: [Anchor, Anchor]): [number, number] | undefined => (w ? [R(w[0], 'CacheFlow expect window from'), R(w[1], 'CacheFlow expect window to')] : undefined);
   const ex = spec.expect;
   for (const x of checkCache(m.sim, m.eventFrames, m.cacheFrames, sceneFrames, ex as never, { hits: (ex.hits ?? []).map((c) => win(c.window)), cache_has: (ex.cache_has ?? []).map((c) => win(c.window)), stale: (ex.stale ?? []).map((c) => win(c.window)) })) fail(x);
+};
+
+/** TASK-033: HashClock `expect:` (ring checks on the 12-hour clock) and CountOff `expect:` (hash mod N owners and moves). */
+export const clockStoryChecks = (spec: CustomSpec, cprops: Record<string, unknown>, sceneFrames: number, R: R, fail: Fail): void => {
+  if (spec.custom === 'CountOff') { if (spec.expect) for (const x of checkCountOff(cprops as unknown as CountOffProps, spec.expect)) fail(x); return; }
+  if (spec.custom !== 'HashClock' || !spec.expect) return;
+  let m: ReturnType<typeof buildClock>;
+  try { m = buildClock(cprops as unknown as HashClockProps); } catch { return; }
+  const win = (w?: [Anchor, Anchor]): ResolvedWindow | undefined => (w ? [R(w[0], 'HashClock expect window from'), R(w[1], 'HashClock expect window to')] : undefined);
+  const ex = spec.expect;
+  for (const x of checkRing(m.sim, m.eventFrames, sceneFrames, ex as never, { owner_of: (ex.owner_of ?? []).map((c) => win(c.window)), hours: (ex.hours ?? []).map((c) => win(c.window)) })) fail(x);
 };

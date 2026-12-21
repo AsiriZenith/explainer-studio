@@ -55,7 +55,8 @@ describe('schema', () => {
     expect(SceneSpecSchema.safeParse({ ...ok, traffic: [{ client: 'c1', at: 120 }] }).success).toBe(false);
     expect(SceneSpecSchema.safeParse({ ...ok, camera: [{ at: 'x', focus: 'all', zoom: 2 }] }).success).toBe(false);
     expect(SceneSpecSchema.safeParse({ ...ok, type: 'banana' }).success).toBe(false);
-    expect(SceneSpecSchema.safeParse({ id: 'S02', type: 'intro', props: { subtitle: 's', topics: [] } }).success).toBe(false);
+    // TASK-032: empty topics are valid for the clip intro (a card intro without topics fails in the build, see task032.test.ts); five are too many
+    expect(SceneSpecSchema.safeParse({ id: 'S02', type: 'intro', props: { subtitle: 's', topics: ['a', 'b', 'c', 'd', 'e'] } }).success).toBe(false);
   });
   it('treats YAML on/off booleans as words', () => {
     expect((SceneSpecSchema.parse({ ...ok, captions: false }) as any).captions).toBe('off');

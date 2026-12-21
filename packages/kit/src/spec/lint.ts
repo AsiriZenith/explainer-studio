@@ -35,6 +35,7 @@ const activity = (s: BuiltScene, fps: number): Array<[number, number]> => {
     if (ex?.stamp) add(ex.stamp.at, 24);
     if (ex?.dnsPhase) add((ex.dnsPhase as { at?: number }).at, 30);
     for (const p of ex?.pills ?? []) add(p.at, 20);
+    for (const p of ex?.cornerPills ?? []) { add(p.at, 20); add(p.until, 14); }   // TASK-032
     for (const p of ex?.poolEvents ?? []) add(p.at, 20);
     for (const r of ex?.requests ?? []) add(r.start, 40);
     if (g.sim) {

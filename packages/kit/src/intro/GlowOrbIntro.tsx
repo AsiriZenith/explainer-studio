@@ -35,7 +35,7 @@
 //   115–145  潮汐时间 out-sine 收敛冻结；镜头 1→1.03 极缓推进同步落定
 //   145–170  真静止 hold
 import React from 'react';
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Loop, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { EASE, FONT, Grain, Vignette, ramp } from '../fixtures/Polish';
 import { TextReveal, alpha, type } from '../fixtures/Look';
 import { BRAND, COLORS, ORB_PALETTE, VIVID } from '../theme/tokens';
@@ -115,6 +115,23 @@ export type GlowOrbIntroProps = {
    * 'card' = static brand card, same entrance as before (option A); 'classic' (default) = the pre-brand card, kept for comparison.
    */
   brand?: 'sting' | 'card' | 'classic';
+  /**
+   * TASK-032 outro: the stage behind the card is the looping brand/outro/outro-loop.mp4 (silent, seamless; dim network, busy left/centre, right third
+   * almost empty for the end-screen elements) instead of the orbs. Not dimmed further: no vignette, no grain. `durationS` = one loop.
+   */
+  bgClip?: { durationS: number };
+};
+
+/** the outro loop clip, looped for the whole scene (literal path: the render cache hashes this file) */
+const OutroLoop: React.FC<{ durationS: number }> = ({ durationS }) => {
+  const { fps } = useVideoConfig();
+  return (
+    <AbsoluteFill>
+      <Loop durationInFrames={Math.max(1, Math.round(durationS * fps))} name="outro-loop">
+        <OffthreadVideo src={staticFile('brand/outro/outro-loop.mp4')} muted style={{ width: '100%', height: '100%' }} />
+      </Loop>
+    </AbsoluteFill>
+  );
 };
 
 /**
@@ -195,19 +212,20 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
 
   return (
     <AbsoluteFill style={{ background: `linear-gradient(180deg, ${C.bg[0]} 0%, ${C.bg[1]} 55%, ${C.bg[2]} 100%)`, overflow: 'hidden', opacity: fadeOut }}>
+      {p.bgClip && <OutroLoop durationS={p.bgClip.durationS} />}
       <AbsoluteFill style={{ transform: `scale(${cam})`, transformOrigin: `${cx}px ${cy}px` }}>
-        {ORBS.map((o, i) => (
+        {!p.bgClip && ORBS.map((o, i) => (
           <div key={i} style={{
             position: 'absolute', left: pos[i].x - o.size / 2, top: pos[i].y - o.size / 2, width: o.size, height: o.size, borderRadius: '50%',
             background: `radial-gradient(circle closest-side, ${alpha(orbC[i], o.peak)} 0%, ${alpha(orbC[i], o.peak * 0.62)} 22%, ${alpha(orbC[i], o.peak * 0.3)} 48%, ${alpha(orbC[i], o.peak * 0.1)} 72%, ${alpha(orbC[i], 0)} 100%)`,
             opacity: orbIn, mixBlendMode: 'screen',
           }} />
         ))}
-        <div style={{
+        {!p.bgClip && <div style={{
           position: 'absolute', inset: -40, opacity: 0.5,
           backgroundImage: `radial-gradient(circle, ${alpha('#cffff4', 0.12)} 1.2px, transparent 1.6px)`, backgroundSize: '40px 40px',
           WebkitMaskImage: 'radial-gradient(ellipse 70% 70% at 50% 50%, #000 20%, transparent 85%)', maskImage: 'radial-gradient(ellipse 70% 70% at 50% 50%, #000 20%, transparent 85%)',
-        }} />
+        }} />}
 
         {/* glass card — ancestors must not carry filter / opacity<1 */}
         <div style={{
@@ -318,8 +336,8 @@ export const GlowOrbIntro: React.FC<Partial<GlowOrbIntroProps>> = (props) => {
           }} />
         </div>
       </AbsoluteFill>
-      <Vignette strength={0.5} inner={0.4} color="#010506" />
-      <Grain opacity={0.1} blend="soft-light" />
+      {!p.bgClip && <Vignette strength={0.5} inner={0.4} color="#010506" />}
+      {!p.bgClip && <Grain opacity={0.1} blend="soft-light" />}
     </AbsoluteFill>
   );
 };

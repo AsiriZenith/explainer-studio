@@ -78,10 +78,10 @@ export async function publishGuide(episode, { keepPdf = false } = {}) {
   const dir = `ep${no}`;
   const guide = { ep: ep.id, no, dir, title: ep.guide_title ?? ep.title ?? built.title, series: ep.series ?? '', summary: ep.guide_summary ?? `A beginner guide to ${ep.title}.`, pdf: path.basename(built.pdfOut) };
 
-  // manifest (newest episode first)
+  // manifest (episode order: EP01 first)
   const mf = path.join(site, 'guides.json');
   const list = fs.existsSync(mf) ? JSON.parse(fs.readFileSync(mf, 'utf8')) : [];
-  const guides = [...list.filter((x) => x.ep !== guide.ep), guide].sort((a, b) => Number(b.no) - Number(a.no));
+  const guides = [...list.filter((x) => x.ep !== guide.ep), guide].sort((a, b) => Number(a.no) - Number(b.no));
   fs.writeFileSync(mf, JSON.stringify(guides, null, 2) + '\n');
 
   // assets: fonts (same ones as the PDF), css, logo

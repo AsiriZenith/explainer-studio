@@ -15,7 +15,7 @@ import { MASK_WIPE_FRAMES, MASK_WIPE_HOLD_AFTER } from '../transitions/timing';
 import { CUSTOM_COMPONENTS } from '../custom/registry';
 import { validateDnsPhase, type DnsPhaseSpec } from '../network/dnsPhase';
 import { findPhraseSpan, normToken, parseAnchor, resolveAnchor, type AnchorCtx, type SceneWord, type SimFact } from './anchors';
-import { cacheStoryChecks, resolveCustomProps, ringStoryChecks } from './custom';
+import { cacheStoryChecks, clockStoryChecks, resolveCustomProps, ringStoryChecks } from './custom';
 import { DEFAULT_EMPTY_STAGE_S, emptyStageWarnings, labelWarnings } from './lint';
 import { FEATURES, SIM_FEATURES, graphFeaturesUsed, pendingGraphFeatures } from './features';
 import { BASE_EDGE_PAIRS, BASE_NODES, baseNode } from './base';
@@ -27,6 +27,23 @@ export const INTRO_FRAMES = 170;
 /** brand sting: the logo reveal is part of the card's entrance, so the card runs 10 frames (0.33 s) longer (TASK-016: ≤ +1.0 s) */
 export const INTRO_STING_FRAMES = 180;
 export const introFrames = (v: 'sting' | 'card' | 'classic'): number => (v === 'sting' ? INTRO_STING_FRAMES : INTRO_FRAMES);
+/** logo-only sting (TASK-032): the fallback of the clip intro when the clip is not on disk */
+export const INTRO_LOGO_FRAMES = 180;
+/** media files the build cannot see itself (tools/studio build probes them in packages/kit/public): `null`/missing = not on disk */
+export type BuildAssets = { introClip?: { durationS: number } | null; outroClip?: { durationS: number } | null };
+/** intro variant actually rendered: a `clip` intro without the clip on disk falls back to `logo` (logo-only sting) */
+export const resolveIntro = (branding: Channel['branding'], assets: BuildAssets | undefined, fps: number):
+  { brand: 'sting' | 'card' | 'classic' | 'clip' | 'logo'; frames: number; clip?: { from: number; frames: number; durationS: number }; warning?: string } => {
+  if (branding.intro !== 'clip') return { brand: branding.intro, frames: introFrames(branding.intro) };
+  const clip = assets?.introClip;
+  if (!clip) return { brand: 'logo', frames: INTRO_LOGO_FRAMES, warning: 'intro: the channel intro clip (packages/kit/public/brand/intro/channel-intro.mp4) is missing: using the logo-only sting' };
+  const to = branding.clip_to;
+  const from = branding.clip_from;
+  if (to <= from + 1) throw new Error(`channel.branding: clip_to (${to}) must be at least 1 s after clip_from (${from})`);
+  if (from >= clip.durationS - 1) throw new Error(`channel.branding: clip_from ${from} s is past the clip's end (${clip.durationS.toFixed(2)} s)`);
+  // the scene is clip_to − clip_from long; past the clip's last frame the picture holds still (the clip's ring is still there anyway)
+  return { brand: 'clip', frames: Math.round((to - from) * fps), clip: { from, frames: Math.round((to - from) * fps), durationS: clip.durationS } };
+};
 export const CHAPTER_CARD_FRAMES = 120;
 export const WORDS_PER_SECOND = 2.5;
 
@@ -38,6 +55,8 @@ export type BuildInput = {
     bgm?: { track?: string; durationS?: number; loop_start?: number; loop_end?: number };
     /** build lints (warnings only): empty_stage_s = longest silent-stage stretch during narration, default 3.0 */
     lint?: { empty_stage_s?: number };
+    /** TASK-032: brand clips found on disk (intro clip, outro loop) */
+    assets?: BuildAssets;
   };
   /** every scene of the script, in play order (also the ones not being built: chapter-intro and runtime estimates) */
   script: Array<{ id: string; title: string; chapter: number | null; audioNone: boolean; words: number }>;
@@ -68,10 +87,12 @@ export type BuiltGraph = {
     server?: { capacity: number; queueLimit: number; service?: number };
     poolEvents: Array<{ at: number; node: string; action: 'leave' | 'join' }>;
     failover?: { active: string; standby: string; vipChip: boolean; failAt: number; heartbeat: { start: number; every: number; missLimit: number; claimDelay: number } };
-    stamp?: { text: string; at: number; accent?: { word: number; tone: 'coral' | 'teal' }; place: 'center' | 'top-right'; size?: number; dimGraph?: number };
+    stamp?: { text: string; at: number; accent?: { word: number; tone: 'coral' | 'teal' }; place: 'center' | 'top-right' | 'bottom'; size?: number; dimGraph?: number };
     park?: { scale: number; widthPct: number };
     dnsPhase?: DnsPhaseSpec;
     pills?: Array<{ text: string; at: number; tone: 'blue' | 'coral' }>;
+    /** TASK-032: top-right badges ("EP 01", "Free PDF guide ↓") */
+    cornerPills?: Array<{ text: string; icon: 'doc' | 'none'; at: number; until: number }>;
     showExtra: { queue?: boolean; clientIps?: boolean; hashChip?: boolean; sessions?: boolean };
   };
 };
@@ -100,7 +121,15 @@ export type BuiltScene = {
   karaoke: string[];
   words: Array<{ w: string; f: number }>;
   sfx: SfxPlacement[];
-  intro?: { series: string; episode: string; title: string; subtitle: string; topics: string[]; runtime: string; brand: 'sting' | 'card' | 'classic' };
+  intro?: {
+    series: string; episode: string; title: string; subtitle: string; topics: string[]; runtime: string;
+    /** clip = channel intro clip + logo (TASK-032) · logo = logo-only sting (its fallback) · sting | card | classic = the episode cards */
+    brand: 'sting' | 'card' | 'classic' | 'clip' | 'logo';
+    /** clip intro: start (s) in the clip, scene length, clip length (s) */
+    clip?: { from: number; frames: number; durationS: number };
+    /** clip / logo intro: the lockup under the mark */
+    tagline?: string;
+  };
   chapterCard?: { title: string; sub?: string };
   custom?: { component: string; props: Record<string, unknown> };
   graph?: BuiltGraph;
@@ -151,6 +180,9 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
   const channel = chParsed.data;
   if (ep.look !== undefined && ep.look !== 'classic' && ep.look !== 'crisp' && ep.look !== 'vivid') return { ok: false, errors: [`episode.yaml look: "${String(ep.look)}" is not classic | crisp | vivid`], warnings };
   const fps = ep.fps ?? 30;
+  let introRes: ReturnType<typeof resolveIntro>;
+  try { introRes = resolveIntro(channel.branding, ep.assets, fps); } catch (e) { return { ok: false, errors: [(e as Error).message], warnings }; }
+  if (introRes.warning) warnings.push(introRes.warning);
   const size = ep.size ?? { width: 1920, height: 1080 };
   const chapters = new Map(ep.chapters.map((c) => [Number(c.no), c.title]));
   const ids = input.options.scenes?.length ? input.options.scenes : input.script.map((s) => s.id);
@@ -188,7 +220,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
     const sc = scriptById.get(id)!;
     if (!spec) continue;
     if (sc.audioNone) {
-      const dur = spec.duration ?? (spec.type === 'intro' ? introFrames(channel.branding.intro) : spec.type === 'chapter' ? CHAPTER_CARD_FRAMES : undefined);
+      const dur = spec.duration ?? (spec.type === 'intro' ? introRes.frames : spec.type === 'chapter' ? CHAPTER_CARD_FRAMES : undefined);
       if (dur === undefined) { errors.push(`${id}: a silent ${spec.type} scene needs \`duration:\` (frames)`); continue; }
       timing.set(id, { lead: 0, tail: 0, frames: dur, words: [], vo: null, audioNone: true });
       continue;
@@ -239,7 +271,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
     if (t) return n + t.frames;
     const al = alignById.get(s.id);
     if (al) return n + DEFAULT_LEAD + Math.ceil(al.duration * fps) + DEFAULT_TAIL;
-    return n + (s.audioNone ? introFrames(channel.branding.intro) : DEFAULT_LEAD + Math.round((s.words / WORDS_PER_SECOND) * fps) + DEFAULT_TAIL);
+    return n + (s.audioNone ? introRes.frames : DEFAULT_LEAD + Math.round((s.words / WORDS_PER_SECOND) * fps) + DEFAULT_TAIL);
   }, 0);
   const runtimeText = `${Math.floor(Math.round(estFrames / fps) / 60)}:${String(Math.round(estFrames / fps) % 60).padStart(2, '0')}`;
 
@@ -297,8 +329,12 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
           series: spec.props.series ?? ep.series ?? '',
           episode: spec.props.episode ?? `Episode ${ep.id.match(/^ep(\d+)/)?.[1] ?? ''}`.trim(),
           title: spec.props.title ?? ep.title,
-          subtitle: spec.props.subtitle, topics: spec.props.topics, runtime: spec.props.runtime ?? runtimeText, brand: channel.branding.intro,
+          subtitle: spec.props.subtitle, topics: spec.props.topics, runtime: spec.props.runtime ?? runtimeText, brand: introRes.brand,
+          ...(introRes.clip ? { clip: introRes.clip } : {}),
+          ...(introRes.brand === 'clip' || introRes.brand === 'logo' ? { tagline: channel.tagline } : {}),
         };
+        if ((introRes.brand === 'sting' || introRes.brand === 'card' || introRes.brand === 'classic') && (!spec.props.subtitle || !spec.props.topics.length))
+          fail(`the ${introRes.brand} intro card needs props.subtitle and props.topics (only the clip intro shows neither)`);
       } else if (spec.type === 'chapter') {
         if (chNo == null) fail('a chapter scene needs a chapter');
         out.chapterCard = { title: spec.props.title ?? chTitle, ...(spec.props.sub ? { sub: spec.props.sub } : {}) };
@@ -306,10 +342,19 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
         const cprops = resolveCustomProps(spec, (a, l) => R(a, l), fail);
         if (spec.custom === 'Outro' && !cprops.series) cprops.series = ep.series ?? '';
         // channel branding comes from episode.yaml `channel` (docs/CHANNEL.md), never from the component
-        if (spec.custom === 'Outro') cprops.channel = channel;
+        if (spec.custom === 'Outro') {
+          cprops.channel = channel;
+          // TASK-032: the looping outro clip behind the card; not on disk → the orb stage
+          if (cprops.background === 'clip') {
+            if (ep.assets?.outroClip) cprops.bgClip = { durationS: ep.assets.outroClip.durationS };
+            else warnings.push(`${id}: Outro background: clip — packages/kit/public/brand/outro/outro-loop.mp4 is missing: using the orb background`);
+          }
+          delete cprops.background;
+        }
         if (spec.custom === 'HashZones') cprops.hue = hue;
         if (spec.custom === 'HashRing' || spec.custom === 'HashZones') { cprops.hue = hue; ringStoryChecks(spec, cprops, tm.frames, (a, l) => R(a, l), fail); }
         if (spec.custom === 'CacheFlow') { cprops.hue = hue; cacheStoryChecks(spec, cprops, tm.frames, (a, l) => R(a, l), fail); }
+        if (spec.custom === 'HashClock' || spec.custom === 'CountOff') { cprops.hue = hue; clockStoryChecks(spec, cprops, tm.frames, (a, l) => R(a, l), fail); }   // TASK-033
         out.custom = { component: spec.custom, props: cprops };
         if (!CUSTOM_COMPONENTS[spec.custom]) pending.push(`component ${spec.custom} (kit/custom registry)`);
       } else {
@@ -542,6 +587,11 @@ const buildGraph = (
     ...(spec.stamp ? { stamp: { text: spec.stamp.text, at: at(spec.stamp.at, 'stamp'), ...(spec.stamp.accent ? { accent: spec.stamp.accent } : {}), place: spec.stamp.place, ...(spec.stamp.size ? { size: spec.stamp.size } : {}), ...(spec.stamp.dim_graph !== undefined ? { dimGraph: spec.stamp.dim_graph } : {}) } } : {}),
     ...(spec.park ? { park: { scale: spec.park.scale, widthPct: spec.park.width_pct } } : {}),
     ...(spec.pills ? { pills: spec.pills.map((p, i) => ({ text: p.text, at: at(p.at, `pill ${i + 1}`), tone: p.tone })) } : {}),
+    ...(spec.corner_pills.length ? { cornerPills: spec.corner_pills.map((p, i) => {
+      const a = at(p.at, `corner_pills[${i}] "${p.text}"`), u = at(p.until, `corner_pills[${i}].until`);
+      if (u <= a + 30) fail(`corner_pills[${i}] "${p.text}": until (f${u}) must be at least 30 f after at (f${a})`);
+      return { text: p.text, icon: p.icon, at: a, until: u };
+    }) } : {}),
     showExtra: { ...(s.queue !== undefined ? { queue: s.queue } : {}), ...(s.client_ips !== undefined ? { clientIps: s.client_ips } : {}), ...(s.hash_chip !== undefined ? { hashChip: s.hash_chip } : {}), ...(s.sessions !== undefined ? { sessions: s.sessions } : {}) },
   };
   if (spec.dns_phase) {

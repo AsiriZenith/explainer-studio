@@ -17,13 +17,17 @@ import { COLORS, VIVID } from '../theme/tokens';
 import { useVivid } from '../theme/look';
 import type { CustomTimeline } from './timeline';
 
-export type StepListItem = { no?: string; title: string; gist?: string; at: number };
+export type StepListItem = { no?: string; title: string; gist?: string; at: number; /** TASK-033: an icon in place of the number */ icon?: 'fire' };
+/** a small flame (gold: "hot", not a failure) */
+const FIRE = 'M12 2c1 3.5 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2.2 1-3.6 2.2-4.7.2 1.6.9 2.7 2 3.2-.4-3.1.1-6.2.8-9zM12 21a2.6 2.6 0 0 1-2.6-2.6c0-1.6 1.3-2.5 2.6-4 1.3 1.5 2.6 2.4 2.6 4A2.6 2.6 0 0 1 12 21z';
 export type StepListProps = { mode: 'list' | 'checklist'; items: StepListItem[]; pulses?: number[] };
 
 const SOFT_BACK = bezier(0.3, 1.18, 0.5, 1);
 export const STEP_ENTER = 24;
 const DRIFT_PX_PER_FRAME = 0.12;
 export const CHECKLIST_MAX_RISE = 24;
+/** TASK-033: a long list scene (EP02 S12, 43 s) drifted 144 px up into the chapter label; row 1 now stops below it */
+export const LIST_MAX_RISE = 60;
 
 const Tick: React.FC<{ k: number }> = ({ k }) => (
   <svg width={34} height={34} viewBox="0 0 34 34"><path d="M 7 17.5 L 14 24.5 L 27 9.5" fill="none" stroke={COLORS.bg[1]} strokeWidth={4.4} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - k} /></svg>
@@ -48,7 +52,7 @@ export const StepList: React.FC<{ sceneFrames: number; props: Record<string, unk
   const top = check ? 190 : 232;
   const width = check ? 1560 : 1380;
   // the recap's rows start right under the "Recap" label: its drift stops before row 1 can reach the header (TASK-014)
-  const drift = Math.max(check ? -CHECKLIST_MAX_RISE : -Infinity, 10 - DRIFT_PX_PER_FRAME * Math.min(f, sceneFrames));
+  const drift = Math.max(check ? -CHECKLIST_MAX_RISE : -LIST_MAX_RISE, 10 - DRIFT_PX_PER_FRAME * Math.min(f, sceneFrames));
   const newest = items.reduce((n, it, i) => (it.at <= f ? i : n), -1);
   return (
     <div style={{ position: 'absolute', left: (1920 - width) / 2, top, width, transform: `translateY(${drift.toFixed(2)}px)` }}>
@@ -83,7 +87,9 @@ export const StepList: React.FC<{ sceneFrames: number; props: Record<string, unk
               <div style={{
                 width: 64, flex: 'none', fontFamily: FONT.mono, fontSize: 52, fontWeight: 700, color: ghost ? alpha(COLORS.ink3, 0.6) : COLORS.teal, textAlign: 'center',
                 transform: landed ? `scale(${(0.72 + 0.28 * pNo).toFixed(4)})` : undefined,
-              }}>{no}</div>
+              }}>{it.icon === 'fire' && !ghost
+                ? <svg width={54} height={54} viewBox="0 0 24 24" style={{ verticalAlign: 'middle' }}><path d={FIRE} fill={'#e2c43c'} fillRule="evenodd" /></svg>
+                : no}</div>
             )}
             {landed && (
               <>

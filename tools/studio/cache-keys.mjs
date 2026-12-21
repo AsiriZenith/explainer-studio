@@ -43,7 +43,7 @@ const ts = requireTs('typescript');
 // ---------------------------------------------------------------- roots (files relative to packages/kit/src)
 const COMMON = ['stage/SeriesStage.tsx', 'captions/SentenceCaptions.tsx', 'captions/cues.ts', 'theme/fonts.ts', 'fixtures/Polish.tsx', 'fixtures/Look.tsx'];
 const GRAPH = ['network/index.ts', 'network/DnsSpread.tsx', 'network/TraceCallout.tsx', 'camera/GraphCamera.tsx', 'emphasis/MarkerKeyText.tsx', 'chapter/ChapterTitle.tsx',
-  'chapter/GrowIn.tsx', 'pills/PillDeal.tsx', 'stamp/TitleStamp.tsx'];
+  'chapter/GrowIn.tsx', 'pills/PillDeal.tsx', 'pills/CornerPills.tsx', 'stamp/TitleStamp.tsx'];
 const WIPE = ['transitions/MaskWipe.tsx'];
 const BUG = ['brand/bug.tsx'];
 /** modules SceneRenderer imports that only make sound (the chunks are rendered muted) or only help the build: not video dependencies */
@@ -243,7 +243,7 @@ const uncovered = (() => {
       if (!st.exportClause) starFiles.push(f);
       else if (ts.isNamedExports(st.exportClause)) for (const e of st.exportClause.elements) sym2file.set(e.name.text, f);
     }
-    const covered = new Set([...COMMON, ...GRAPH, ...WIPE, ...BUG, 'intro/GlowOrbIntro.tsx', 'chapter/ChapterTitle.tsx', 'chapter/GrowIn.tsx', 'custom/registry.ts'].flatMap((r) => closure([r]).map((f) => rel0(f))));
+    const covered = new Set([...COMMON, ...GRAPH, ...WIPE, ...BUG, 'intro/GlowOrbIntro.tsx', 'intro/ChannelIntro.tsx', 'chapter/ChapterTitle.tsx', 'chapter/GrowIn.tsx', 'custom/registry.ts'].flatMap((r) => closure([r]).map((f) => rel0(f))));
     const sf = ts.createSourceFile(sr, read(sr), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     const extra = new Set();
     for (const st of sf.statements) {
@@ -268,14 +268,14 @@ const uncovered = (() => {
 const rootsFor = (scene, ctx) => {
   const r = new Set(COMMON);
   const add = (...x) => x.forEach((y) => r.add(y));
-  if (scene.type === 'intro') add('intro/GlowOrbIntro.tsx');
+  if (scene.type === 'intro') add(scene.intro?.brand === 'clip' || scene.intro?.brand === 'logo' ? 'intro/ChannelIntro.tsx' : 'intro/GlowOrbIntro.tsx'); // TASK-032: clip intro
   else if (scene.type === 'chapter') add('chapter/ChapterTitle.tsx');
   else if (scene.type === 'custom') {
     add('chapter/ChapterTitle.tsx', 'chapter/GrowIn.tsx');
     const f = customFile(scene.custom?.component);
     if (f) add(f); else add('custom/registry.ts', ...fs.readdirSync(path.join(KIT_SRC, 'custom')).filter((n) => /\.tsx?$/.test(n)).map((n) => `custom/${n}`)); // unknown component → all
   } else if (scene.type === 'graph') add(...GRAPH);
-  else add(...GRAPH, 'intro/GlowOrbIntro.tsx', 'chapter/ChapterTitle.tsx'); // unknown scene type: everything
+  else add(...GRAPH, 'intro/GlowOrbIntro.tsx', 'intro/ChannelIntro.tsx', 'chapter/ChapterTitle.tsx'); // unknown scene type: everything
   if (scene.transitionOut?.type === 'mask-wipe') add(...WIPE);
   if (ctx.bug) add(...BUG);
   for (const e of uncovered()) add(e);

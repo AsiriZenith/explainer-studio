@@ -752,6 +752,10 @@ def cmd_build(a):
         ep_in["bgm"] = bgm
     else:
         ep_in["bgm"] = {"durationS": probe_duration(os.path.join(_REPO, "packages", "kit", "public", "audio", "bgm", "g-eazy-nba-type.mp3"))}
+    # TASK-032: brand clips the build cannot see itself (channel intro clip, outro loop); missing file -> the build falls back and warns
+    brand_dir = os.path.join(_REPO, "packages", "kit", "public", "brand")
+    ep_in["assets"] = {key: ({"durationS": probe_duration(os.path.join(brand_dir, *parts))} if os.path.isfile(os.path.join(brand_dir, *parts)) else None)
+                       for key, parts in (("introClip", ("intro", "channel-intro.mp4")), ("outroClip", ("outro", "outro-loop.mp4")))}
     payload = {"episode": ep_in,
                "script": [{"id": s["id"], "title": s["title"], "chapter": int(s["chapter"]) if s["chapter"] is not None else None,
                            "audioNone": s["audio_none"], "words": s["words"]} for s in scenes],

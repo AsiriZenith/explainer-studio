@@ -16,6 +16,6 @@ export const timeline: CustomTimeline = (props, _fps, sceneFrames) => {
 };
 
 export const Outro: React.FC<{ sceneFrames: number; props: Record<string, unknown> }> = ({ props }) => {
-  const p = props as { series?: string; title: string; actions: OutroAction[]; channel?: { name: string; handle: string; tagline?: string; branding?: { outro_logo?: boolean } } };
-  return <GlowOrbIntro outro series={p.series ?? ''} title={p.title} actions={p.actions} channel={p.channel} subtitle="" topics={[]} runtime="" />;
+  const p = props as { series?: string; title: string; actions: OutroAction[]; channel?: { name: string; handle: string; tagline?: string; branding?: { outro_logo?: boolean } }; bgClip?: { durationS: number } };
+  return <GlowOrbIntro outro series={p.series ?? ''} title={p.title} actions={p.actions} channel={p.channel} subtitle="" topics={[]} runtime="" {...(p.bgClip ? { bgClip: p.bgClip } : {})} />;
 };

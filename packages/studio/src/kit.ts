@@ -12,6 +12,8 @@ export { buildCues } from '../../kit/src/captions/cues';
 export { MaskWipe, MASK_WIPE_FRAMES } from '../../kit/src/transitions/MaskWipe';
 export { BrandBug, bugHiddenIntervals, bugOpacity } from '../../kit/src/brand/bug';
 export { GlowOrbIntro, GLOW_ORB_INTRO_DURATION, type GlowOrbIntroProps } from '../../kit/src/intro/GlowOrbIntro';
+export { ChannelIntro } from '../../kit/src/intro/ChannelIntro';
+export { CornerPills } from '../../kit/src/pills/CornerPills';
 export { beatsOf, simInputOf } from '../../kit/src/scenario/scenarios-json';
 export { EASE, ramp } from '../../kit/src/fixtures/Polish';
 export { SfxLayer } from '../../kit/src/audio/SfxLayer';
