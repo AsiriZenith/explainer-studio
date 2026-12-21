@@ -50,3 +50,15 @@
 - **Judge sharpness only on full-size renders.** `render --draft` is half size at CRF 30, upscaled by the player: part of the "mist" the user saw was the draft, not the design. Haze comes from the key light, grain, vignette and a chapter wash over the whole frame; content at ≈ 0.45 opacity and translucent fills make it worse. `look: crisp` is the answer.
 - **Trimming words does not lower wpm — speed and pauses do.** wpm is a rate. And in Kokoro `sentence_pause` does nothing unless `pause_per_sentence: true` (see VOICE.md).
 - A miss or a server that merely left the pool is **not** a failure: neutral grey marker / `LEFT`, never coral.
+
+## Content-quality style (TASK-032, EP01 v12 remake) — the default for EP04+
+- **One anchor everyday story for the whole episode** (EP01: a busy restaurant — server = waiter, load balancer = host at the door, request = guest, health check = "are you okay?", L4/L7 = envelope vs letter). Use the same picture as the PDF guide, so video and guide teach together.
+- **Problem first, then the idea, then its name:** say it in plain words, then "That's called …". One idea per scene.
+- **One memory line per idea, on screen as a short tag** (graph `stamp` `place: bottom`, or a node `badge` at its first mention). The tag may say it in the story's words ("One waiter, too many guests") instead of repeating the voice.
+- **A mid-video Quick check** (one FlipCard + a 3 s think-pause) after the core chapter; it reuses an interview question so the Interview corner can ask a new one.
+- **Recap = 3 things to remember**, not a list of every topic. **Outro teases the next episode** with the problem it solves ("we'll fix the IP hash problem with consistent hashing").
+- **Calm pace = pauses, not fewer words:** plain-language scripts use short words, so at the same voice settings they run *faster* (v12 at `sentence_pause` 0.35 measured 178 wpm vs v11's 169). Use the series value `sentence_pause: 0.55` with `pause_per_sentence: true`, and give every chapter's key idea ≥ 1 s of still (`tail` 60–110).
+- **Welcome line names the episode number and the free PDF guide** in the first chapter scene (with an "EP NN · <topic>" badge + a timed "Free PDF guide ↓" pill); the channel intro itself is the same clip for every episode, so it carries **no episode title**: the badge must name the topic (fresh-eyes did not learn the topic until 1:40 without it).
+- **Short sentences + per-sentence synthesis = Whisper "hears" the release of the last word** as an extra word (big big, session session, a trailing "out"/"1"). Listen once; if the speech is right, add `asr:`. A trailing "…" in the lexicon does not help.
+- **Restaurant badges need an `until`** when the node collects failure tags above it (the S01 503 stack ran into "waiter").
+- **Final (TASK-032):** approved as is (0.55 pause, 32 s outro, v11 thumbnails). The YouTube end screen takes the outro's last 20 s, so a 6 s `tail` after the voice is enough when the card leaves the right side free. Remaking an uploaded video = a **new** upload with a fresh SRT and new chapters (all times move); export does not update `youtube\chapters.txt`, so sync it.

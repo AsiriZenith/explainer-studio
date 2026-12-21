@@ -76,3 +76,11 @@ Series look (dark "abyss" stage, grain, vignette, per-chapter hue `CHAPTER_HUES`
 - **CacheFlow** extras: `events[].kind: direct` (the app asks the database, no cache yet), `cache_at` (cache box slides in; before it the app talks to the database), `load[{at,to}]` (database load bar, coral above 0.8), `pills[{text, icon: doc|none, at, until}]` (top-right badges, e.g. "EP 03", "Free PDF guide ↓").
 - **CompareTable** `then{...}` + `swap_at`: a second table replaces the first on a word (≤ 5 rows each).
 - **Outro**: pill rows are as wide as the card (Subscribe was clipped before). **`export` runs the outro last-frame check** (`tools/studio/outro-check.mjs`; frame saved in `renders\review\`).
+
+## TASK-032 additions (EP01 v12)
+- **Channel intro clip:** `channel.branding.intro: clip` (+ `clip_from`, `clip_to`, seconds; default 1.5 → 8.0 = 195 f). S02 plays `brand/intro/channel-intro.mp4` (muted; our `swell` plays), the logo mark (`mark-noring.png`) lands in the clip's ring at clip 5.6 s, then the wordmark + tagline. ONE intro for every episode: no title, runtime or topics (`props: {}`); the episode number goes into the first chapter scene (welcome line + "EP NN" badge). Clip missing → logo-only sting on the series stage (warning). Kit: `intro/ChannelIntro.tsx`.
+- **Outro `background: clip`:** the stage behind the Outro card is `brand/outro/outro-loop.mp4`, looped for the whole scene, not dimmed (no vignette/grain); card, pills and Subscribe check unchanged. Missing clip → orbs (warning).
+- **Graph `corner_pills`** (≤ 2, `{text, icon: doc|none, at, until}`): small badges top-right, stacked (EP01 S03 "EP 01" + "Free PDF guide ↓"), the graph twin of CacheFlow `pills`.
+- **Graph `stamp.place: bottom`:** a short memory tag centred in the bottom band (default 60 px; use `accent: {word, tone: teal}`, the underline takes the accent tone). Captions are off, so the band is free.
+- **FlipCards with one card** is a wide (960 px) centred card: the mid-video "Quick check" (`label: "Quick check"`, one `holds` think-pause).
+- **Intro props** `subtitle` / `topics` are optional in the schema; a card intro (`sting|card|classic`) without them fails in the build.

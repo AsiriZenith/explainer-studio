@@ -84,7 +84,8 @@ Per-episode switches live in `episode.yaml` → `channel.branding` (all optional
 
 | key | values | default |
 |---|---|---|
-| `intro` | `sting` (logo reveal is the card's entrance, +20 f) · `card` (static brand card) · `classic` (no logo) | `sting` |
+| `intro` | `sting` (logo reveal is the card's entrance, +20 f) · `card` (static brand card) · `classic` (no logo) · **`clip`** (TASK-032: the channel intro clip `packages/kit/public/brand/intro/channel-intro.mp4`, muted, with the logo mark landing in its ring + wordmark + tagline; the same intro for every episode, no episode title; clip missing → logo-only sting + build warning) | `sting` |
+| `clip_from` / `clip_to` | seconds of the intro clip that play (`clip` only); the intro scene is `clip_to − clip_from` long | 1.5 / 8.0 |
 | `outro_logo` | mark + wordmark + handle + tagline on the outro card | `true` |
 | `bug.enabled` | burned-in corner mark — fallback to YouTube's own video watermark | `false` |
 | `bug.corner / size_px / opacity / hide_during` | `top-right` · 72 · 0.35 · `[intro, outro, chapter_title]` | |

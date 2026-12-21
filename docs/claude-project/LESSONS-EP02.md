@@ -32,5 +32,22 @@
 - Thumbnails: text-overlay mode on a user-supplied picture (`background` in `thumbnails.json`); AI-made text is never used. Keep a second variant for Test & Compare.
 - Arrows `→` are drawn as SVG in guides; the embedded Latin subsets lack the glyph.
 
+## v4 remake (TASK-033, 2026-12-21): counting off + one clock
+- **This remake is the default way to make every upcoming episode** (Asiri, 2026-12-21): an approved **plain script built on everyday pictures**
+  (here: gym class counting off = hash mod N; a 12-hour clock = the hash ring) → the 3-gate flow of TASK-033 (Gate B draft → Asiri approves →
+  Gate C final) → an independent **fresh-eyes check** on the whole draft → final. Asiri runs these tasks in **Claude Code with Opus at high effort**.
+- **Why the remake:** the v1–v3 ring (HashZones pie, 0–99 toy hash) was too hard to follow. One clean 12-hour clock with numbered ticks, server pins,
+  name dots that walk clockwise and hours tinted in the owner's colour carries the whole idea; it is the same clock as the PDF guide (`companion\images\1-clock.svg`).
+- **Same small cast the whole way** (six people, three servers, one that joins): every count is checkable by hand ("5 of 6 moved" → "1 of 6").
+  `expect:` story checks (`owner_of`, `keys_moved`, `hours`) pin every on-screen claim to the narration.
+- New kit components: `CountOff` (gym count-off dots, hash machine, ÷3 vs ÷4 table, simple system view) and `HashClock` (12-hour clock on
+  `ring/simulate.ts` with `size: 12` and fixed positions). HashZones/HashRoad stay in the kit for old episodes.
+- **Colour = the rule, not the label:** count-off dots show the number each kid calls but are coloured by count mod N, so the "3" dot is A's colour
+  (fresh-eyes found the contradiction with "3 ÷ 3 → A").
+- **Pace:** a plain script reads faster; at `sentence_pause` 0.55 it measured 178 wpm, so EP02 v4 uses **0.7** (172 wpm, 8:38). Measure, don't copy the setting.
+- Channel intro clip replaces the episode title card; the topic is named on a badge in the setup scene ("EP 02 · Consistent hashing"). Outro on the loop clip
+  with ≥ 20 s of end-screen space after the last call to action (EP02 v4: tail 570 f → 22 s).
+- `chapters.txt` from `export` lists only scenes with a `chapter:`; Hook / Quick check / Recap (label-only scenes) were added by hand for v4.
+
 ## Project files to re-upload
 `LESSONS-EP02.md` (new), `ENGINE-CAPABILITIES.md`, `HANDOVER.md`, `VOICE.md`, `PROJECT-CONTEXT.md` (EP02 status).

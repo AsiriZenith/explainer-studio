@@ -13,6 +13,16 @@ Diagrams are computed by a simulation (e.g. a load balancer's real decisions), s
 - **Claude chat (this Project)** = plans, writes `TASK-XXX.md`, reviews `REPORT-XXX.md`, records decisions in `REPORT-XXX-feedback.md`.
 - **Claude Code** = executes a task in the repo, writes the report, stops at the task's gate.
 
+## Default way to make an episode (from 2026-12-21, EP02 v4 / TASK-033)
+Every upcoming episode follows the EP02 v4 remake: an approved **plain script built on everyday pictures** (e.g. gym class counting off,
+a 12-hour clock; a small cast that stays the same the whole way) → the **3-gate flow** of TASK-033 (Gate B draft → the user approves →
+Gate C final) → an independent **fresh-eyes check** on the whole draft → final. The user runs these tasks in **Claude Code with Opus at high effort**.
+Details: `LESSONS-EP02.md` § v4 remake.
+
+## Upload schedule (user, 2026-12-21)
+New videos go out **Tue · Fri · Sun at 8:30 PM Sri Lanka time** (10:00 AM ET); 3 a week at first, maybe 2 later. Each one is a new upload, scheduled in YouTube Studio by the user.
+EP01 v12: Sun 20 Dec 2026 · EP02 v4: Tue 22 Dec · EP03 v1: Fri 25 Dec · then Sun 27 Dec, Tue 29 Dec, …
+
 ## Pipeline, end to end
 1. **Script** — `script/SNN-slug.md`, one idea per scene, the text IS what is spoken (`> visual:` / `> onscreen:` lines are hints).
 2. **Voice** (`voice`) — Kokoro `af_heart`, speed 1.0, `audio/SNN.wav`; written→spoken **lexicon**, `say:` overrides.
