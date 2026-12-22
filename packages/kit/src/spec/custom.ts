@@ -1,4 +1,5 @@
 // Custom-scene props: anchors (words) → frames, plus the checks that catch a typo before a render does (TASK-010).
+import { checkShelves, fridgeProblems, type FridgeStoryProps, type FridgeTag, type Rename } from '../custom/fridgeModel';
 import { normTokens } from './anchors';
 import { checkRing, type ResolvedWindow } from '../ring';
 import { MIN_EVENT_GAP, buildRingModel, type HashRingProps } from '../custom/hashRingModel';
@@ -11,6 +12,13 @@ import type { Anchor, CustomSpec } from './schema';
 
 type R = (a: Anchor, label: string) => number;
 type Fail = (m: string) => void;
+
+/** memory tags (bottom band): one at a time */
+const resolveTags = (tags: Array<{ text: string; at: Anchor; until?: Anchor; accent?: { word: number; tone: 'coral' | 'teal' } }>, R: R, fail: Fail, who: string): FridgeTag[] => {
+  const out = tags.map((t, i) => ({ text: t.text, at: R(t.at, `${who} tag ${i + 1} "${t.text}"`), ...(t.until ? { until: R(t.until, `${who} tag ${i + 1} until`) } : {}), ...(t.accent ? { accent: t.accent } : {}) }));
+  out.forEach((t, i) => { if (i && t.at < (out[i - 1].until ?? Infinity)) fail(`${who}: tag "${t.text}" starts before tag "${out[i - 1].text}" has gone (give the earlier one an until)`); });
+  return out;
+};
 
 export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<string, unknown> => {
   switch (spec.custom) {
@@ -104,8 +112,10 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
         if (e.kind !== 'reset' && !e.key) fail(`CacheFlow event ${e.id}: ${e.kind} needs a key`);
         if (e.key && e.kind === 'write' && !keysOf.includes(e.key)) fail(`CacheFlow event ${e.id}: write to "${e.key}", which is not a database row`);
         if (e.kind === 'write' && (!e.value || !e.mode)) fail(`CacheFlow event ${e.id}: a write needs a value and a mode`);
-        return { id: e.id, at: R(e.at, `CacheFlow event ${e.id}`), kind: e.kind, ...(e.key ? { key: e.key } : {}), ...(e.value ? { value: e.value } : {}), ...(e.mode ? { mode: e.mode } : {}) };
+        return { id: e.id, at: R(e.at, `CacheFlow event ${e.id}`), kind: e.kind, ...(e.key ? { key: e.key } : {}), ...(e.value ? { value: e.value } : {}), ...(e.mode ? { mode: e.mode } : {}), ...(e.flush ? { flush: true } : {}), ...(e.text ? { text: e.text } : {}),
+          ...(e.stops ? { stops: { ...(e.stops.onward ? { onward: R(e.stops.onward, `CacheFlow event ${e.id} stops.onward`) } : {}), ...(e.stops.back ? { back: R(e.stops.back, `CacheFlow event ${e.id} stops.back`) } : {}), ...(e.stops.answer ? { answer: R(e.stops.answer, `CacheFlow event ${e.id} stops.answer`) } : {}) } } : {}) };
       });
+      for (const e of p.events) { if (e.flush && e.mode !== 'write_back') fail(`CacheFlow event ${e.id}: flush is only for write_back`); if (e.stops && e.kind !== 'read') fail(`CacheFlow event ${e.id}: stops are only for a read`); if (e.text && e.kind !== 'reset') fail(`CacheFlow event ${e.id}: text is only for a reset`); }
       if (new Set(events.map((e) => e.id)).size !== events.length) fail('CacheFlow: duplicate event id');
       for (const c of p.cache_init) if (c.value === undefined && !keysOf.includes(c.key)) fail(`CacheFlow cache_init "${c.key}" is not a database row (give it a value)`);
       if (p.cache_init.length > p.slots) fail(`CacheFlow: cache_init has ${p.cache_init.length} entries for ${p.slots} slots`);
@@ -115,21 +125,31 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
       const out: CacheFlowProps = {
         slots: p.slots, evict: p.evict, db: p.db, events: events as CacheFlowProps['events'],
         cacheInit: p.cache_init.map((c) => ({ key: c.key, ...(c.value ? { value: c.value } : {}), ...(c.at ? { at: R(c.at, `CacheFlow cache_init ${c.key}`) } : {}) })),
-        ...(p.counter ? { counter: { at: R(p.counter.at, 'CacheFlow counter'), pulses: p.counter.pulses.map((a) => R(a, 'CacheFlow counter pulse')) } } : {}),
+        ...(p.counter ? { counter: { at: R(p.counter.at, 'CacheFlow counter'), pulses: p.counter.pulses.map((a) => R(a, 'CacheFlow counter pulse')), ...(p.counter.ratio_at ? { ratioAt: R(p.counter.ratio_at, 'CacheFlow hit ratio') } : {}) } } : {}),
         ...(timingAt !== undefined ? { timingAt } : {}),
         steps: p.steps.map((s) => ({ no: s.no, edge: s.edge, at: R(s.at, `CacheFlow step ${s.no}`) })),
-        ...(p.ttl ? (keysOf.includes(p.ttl.key) ? { ttl: { key: p.ttl.key, at: R(p.ttl.at, 'CacheFlow ttl ring'), until: R(p.ttl.until, 'CacheFlow ttl expiry') } } : fail(`CacheFlow ttl: "${p.ttl.key}" is not a database row`)) : {}),
+        ...(p.ttl ? (keysOf.includes(p.ttl.key) ? { ttl: { key: p.ttl.key, at: R(p.ttl.at, 'CacheFlow ttl ring'), until: R(p.ttl.until, 'CacheFlow ttl expiry'), ...(p.ttl.seconds ? { seconds: p.ttl.seconds } : {}) } } : fail(`CacheFlow ttl: "${p.ttl.key}" is not a database row`)) : {}),
         focus: p.focus.map((x) => ({ part: x.part, at: R(x.at, 'CacheFlow focus') })),
         notes: p.notes.map((n, i) => ({ at: R(n.at, `CacheFlow note ${i + 1} "${n.text}"`), text: n.text, len: n.len })),
-        ...(p.lru_pointer ? { lruPointer: { at: R(p.lru_pointer.at, 'CacheFlow LRU pointer'), ...(p.lru_pointer.off ? { off: R(p.lru_pointer.off, 'CacheFlow LRU pointer off') } : {}) } } : {}),
+        ...(p.lru_pointer ? { lruPointer: { at: R(p.lru_pointer.at, 'CacheFlow LRU pointer'), ...(p.lru_pointer.off ? { off: R(p.lru_pointer.off, 'CacheFlow LRU pointer off') } : {}), ...(p.lru_pointer.text ? { text: p.lru_pointer.text } : {}), ...(p.lru_pointer.newest ? { newest: true } : {}) } } : {}),
         ...(fullAt !== undefined ? { fullAt } : {}),
         ...(cacheAt !== undefined ? { cacheAt } : {}),
         ...(p.pills.length ? { pills: p.pills.map((x) => ({ text: x.text, icon: x.icon, at: R(x.at, `CacheFlow pill "${x.text}"`), until: R(x.until, `CacheFlow pill "${x.text}" until`) })) } : {}),
         ...(p.load.length ? { load: p.load.map((l) => ({ at: R(l.at, 'CacheFlow load'), to: l.to })) } : {}),
+        ...(p.tags.length ? { tags: resolveTags(p.tags, R, fail, 'CacheFlow') } : {}),
+        ...(p.pulses.length ? { pulses: p.pulses.map((x) => { if (x.key && !keysOf.includes(x.key)) fail(`CacheFlow pulse: "${x.key}" is not a database row`); return { at: R(x.at, 'CacheFlow pulse'), ...(x.key ? { key: x.key } : {}), ...(x.part ? { part: x.part } : {}) }; }) } : {}),
+        ...(p.crash_at ? { crashAt: R(p.crash_at, 'CacheFlow crash') } : {}),
+        ...(p.show_served ? { showServed: true } : {}),
+        ...(p.cold ? { cold: { at: R(p.cold.at, 'CacheFlow cold tag'), until: R(p.cold.until, 'CacheFlow cold tag until') } } : {}),
+        ...(p.echo ? { echo: { items: p.echo.items.map((x) => ({ text: x.text, at: R(x.at, `CacheFlow echo "${x.text}"`) })), until: R(p.echo.until, 'CacheFlow echo until') } } : {}),
         hue: '',
       };
+      // the note chip and the memory tag share the bottom band
+      for (const t of out.tags ?? []) for (const n of out.notes) if (t.at < n.at + n.len && n.at < (t.until ?? Infinity)) fail(`CacheFlow: note "${n.text}" and tag "${t.text}" are on screen together`);
       out.notes.forEach((n, i) => { if (i && n.at < out.notes[i - 1].at + Math.min(out.notes[i - 1].len, MIN_NOTE_LEN * 4)) fail(`CacheFlow: note "${n.text}" (f${n.at}) starts before the note "${out.notes[i - 1].text}" is gone (f${out.notes[i - 1].at + out.notes[i - 1].len}); shorten its len`); });
       if (out.ttl && out.ttl.until <= out.ttl.at) fail('CacheFlow ttl: it expires before the ring starts');
+      if (out.crashAt !== undefined) for (const e of out.events) if (e.at > out.crashAt) fail(`CacheFlow: event ${e.id} comes after the cache has crashed`);
+      if (out.crashAt !== undefined && out.events.some((e) => e.flush && e.at < out.crashAt! && e.at + 130 > out.crashAt!)) fail('CacheFlow: a flushed write_back cannot also be lost in the crash (drop flush)');
       for (const x of eventSpacingProblems(buildCache(out))) fail(x);
       return out as unknown as Record<string, unknown>;
     }
@@ -221,6 +241,35 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
       out.pills = p.pills.map((x) => ({ text: x.text, icon: x.icon, at: R(x.at, `CountOff pill "${x.text}"`), until: R(x.until, `CountOff pill "${x.text}" until`) }));
       out.tags = p.tags.map((t, i) => ({ text: t.text, at: R(t.at, `CountOff tag ${i + 1} "${t.text}"`), ...(t.until ? { until: R(t.until, `CountOff tag ${i + 1} until`) } : {}), ...(t.accent ? { accent: t.accent } : {}) }));
       out.tags.forEach((t, i) => { if (i && t.at < (out.tags[i - 1].until ?? Infinity)) fail(`CountOff: tag "${t.text}" starts before tag "${out.tags[i - 1].text}" has gone (give the earlier one an until)`); });
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'FridgeStory': {
+      const p = spec.props;
+      const opt = (a: Anchor | undefined, l: string) => (a ? R(a, l) : undefined);
+      const ren = (r: { home?: { text: string; at: Anchor }; fridge?: { text: string; at: Anchor }; store?: { text: string; at: Anchor } }, l: string): Rename => Object.fromEntries(Object.entries(r).flatMap(([k, v]) => (v ? [[k, { text: v.text, at: R(v.at, `${l} ${k}`) }]] : [])));
+      const out: FridgeStoryProps = { pills: p.pills.map((x) => ({ text: x.text, icon: x.icon, at: R(x.at, `FridgeStory pill "${x.text}"`), until: R(x.until, `FridgeStory pill "${x.text}" until`) })), tags: resolveTags(p.tags, R, fail, 'FridgeStory') };
+      if (p.hook) { const h = p.hook; const fr = opt(h.fridge_at, 'FridgeStory hook fridge'); out.hook = { item: h.item, from: h.from, to: h.to, dbAt: R(h.db_at, 'FridgeStory hook database'), changeAt: R(h.change_at, 'FridgeStory hook change'), savedAt: R(h.saved_at, 'FridgeStory hook saved'), pageAt: R(h.page_at, 'FridgeStory hook page'), refreshAt: h.refresh_at.map((a, i) => R(a, `FridgeStory hook refresh ${i + 1}`)), ...(h.compare_at ? { compareAt: R(h.compare_at, 'FridgeStory hook compare') } : {}), ...(fr !== undefined ? { fridgeAt: fr } : {}) }; }
+      if (p.trip) {
+        const t = p.trip;
+        out.trip = {
+          homeAt: R(t.home_at, 'FridgeStory home'), fridgeAt: R(t.fridge_at, 'FridgeStory fridge'), storeAt: R(t.store_at, 'FridgeStory store'),
+          trips: t.trips.map((x, i) => ({ kind: x.kind, at: R(x.at, `FridgeStory trip ${i + 1}`) })), rename: ren(t.rename, 'FridgeStory rename'),
+          glow: t.glow.map((g) => ({ part: g.part, at: R(g.at, `FridgeStory glow ${g.part}`) })),
+          ...(t.costs ? { costs: { toyAt: R(t.costs.toy_at, 'FridgeStory toy numbers'), store: { text: t.costs.store.text, at: R(t.costs.store.at, 'FridgeStory store cost') }, fridge: { text: t.costs.fridge.text, at: R(t.costs.fridge.at, 'FridgeStory fridge cost') } } } : {}),
+        };
+      }
+      if (p.shelves) {
+        const s = p.shelves, c = s.cache;
+        out.shelves = {
+          at: R(s.at, 'FridgeStory shelves'), items: s.items.map((x) => ({ name: x.name, note: x.note, at: R(x.at, `FridgeStory item ${x.name}`) })),
+          newcomer: { name: s.newcomer.name, at: R(s.newcomer.at, 'FridgeStory newcomer') }, oldestAt: R(s.oldest_at, 'FridgeStory oldest'), leaveAt: R(s.leave_at, 'FridgeStory leave'),
+          ...(c ? { cache: { at: R(c.at, 'FridgeStory cache'), items: c.items, newcomer: c.newcomer, newcomerAt: R(c.newcomer_at, 'FridgeStory cache newcomer'), fullAt: R(c.full_at, 'FridgeStory cache full'), leaveAt: R(c.leave_at, 'FridgeStory cache leave'), evictedAt: R(c.evicted_at, 'FridgeStory evicted') } } : {}),
+        };
+        if (spec.expect) for (const x of checkShelves(out.shelves, spec.expect)) fail(x);
+      } else if (spec.expect) fail('FridgeStory expect: only the shelves view has checks');
+      if (p.cards) { const u = opt(p.cards.until, 'FridgeStory cards until'); out.cards = { items: p.cards.items.map((x) => ({ title: x.title, note: x.note, icon: x.icon, at: R(x.at, `FridgeStory card ${x.title}`) })), pulses: p.cards.pulses.map((a) => R(a, 'FridgeStory card pulse')), ...(u !== undefined ? { until: u } : {}) }; }
+      if (p.rush) { const r = p.rush; out.rush = { at: R(r.at, 'FridgeStory rush'), emptyAt: R(r.empty_at, 'FridgeStory rush empty'), goAt: R(r.go_at, 'FridgeStory rush go'), rename: ren(r.rename, 'FridgeStory rush rename'), expireAt: R(r.expire_at, 'FridgeStory rush expire'), hitAt: R(r.hit_at, 'FridgeStory rush hit'), fixAt: R(r.fix_at, 'FridgeStory rush fix'), count: r.count }; }
+      for (const x of fridgeProblems(out)) fail(x);
       return out as unknown as Record<string, unknown>;
     }
     case 'HashRing': {

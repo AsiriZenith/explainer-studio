@@ -25,12 +25,14 @@ export type TitleStampProps = {
   /** TASK-032: `bottom` = a short memory tag centred in the bottom band (y ≈ 900–1000; captions are off, nodes stay above y 860) */
   place?: 'center' | 'top-right' | 'bottom';
   size?: number;
+  /** TASK-034: `accent` draws the underline under the accent word (default: centred under the line, as in EP01 / EP02) */
+  underlineAt?: 'center' | 'accent';
 };
 
 /** Frame the last word has landed (the underline follows). */
 export const stampLandedAt = (text: string, at: number) => at + 4 + STAMP_WORD_STEP * (text.split(/\s+/).length - 1) + STAMP_WORD_FRAMES;
 
-export const TitleStamp: React.FC<TitleStampProps> = ({ text, at, accentWord, tone = 'coral', place = 'center', size: sizeIn }) => {
+export const TitleStamp: React.FC<TitleStampProps> = ({ text, at, accentWord, tone = 'coral', place = 'center', size: sizeIn, underlineAt = 'center' }) => {
   const size = sizeIn ?? (place === 'bottom' ? 60 : 120);
   const f = useCurrentFrame();
   if (f < at) return null;
@@ -64,14 +66,15 @@ export const TitleStamp: React.FC<TitleStampProps> = ({ text, at, accentWord, to
               <React.Fragment key={i}>
               <span style={{
                 display: 'inline-block', opacity: t, transform: `scale(${(1.28 - 0.28 * t).toFixed(4)})`, filter: t < 1 ? `blur(${((1 - t) * 7).toFixed(2)}px)` : undefined,
-                fontStyle: accent ? 'italic' : 'normal', color: accent ? toneCol : undefined,
-              }}>{w}</span>
+                fontStyle: accent ? 'italic' : 'normal', color: accent ? toneCol : undefined, ...(accent && underlineAt === 'accent' ? { position: 'relative' as const } : {}),
+              }}>{w}{accent && underlineAt === 'accent' && <span style={{ position: 'absolute', left: 0, right: 0, bottom: -12, height: 5, borderRadius: 4, background: toneCol, transform: `scaleX(${underline.toFixed(4)})`, boxShadow: `0 0 18px ${alpha(toneCol, 0.5)}` }} />}</span>
               {breaks.has(i + 1) && i + 1 < words.length && <span style={{ flexBasis: '100%', height: 0 }} />}
               </React.Fragment>
             );
           })}
         </div>
         <div style={{
+          visibility: underlineAt === 'accent' && accentWord !== undefined ? 'hidden' : undefined, // keeps the line where it was
           height: center && !small ? 7 : 5, width: small ? 150 : center ? 240 : 150, borderRadius: 4, background: toneCol, marginTop: small ? 12 : center ? 30 : 14, marginLeft: center ? 'auto' : 'auto', marginRight: center ? 'auto' : 0,
           transform: `scaleX(${underline.toFixed(4)})`, transformOrigin: center ? '50% 50%' : '100% 50%', boxShadow: `0 0 18px ${alpha(toneCol, 0.5)}`,
         }} />

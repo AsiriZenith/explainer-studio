@@ -84,3 +84,21 @@ Series look (dark "abyss" stage, grain, vignette, per-chapter hue `CHAPTER_HUES`
 - **Graph `stamp.place: bottom`:** a short memory tag centred in the bottom band (default 60 px; use `accent: {word, tone: teal}`, the underline takes the accent tone). Captions are off, so the band is free.
 - **FlipCards with one card** is a wide (960 px) centred card: the mid-video "Quick check" (`label: "Quick check"`, one `holds` think-pause).
 - **Intro props** `subtitle` / `topics` are optional in the schema; a card intro (`sting|card|classic`) without them fails in the build.
+
+## TASK-033 additions (EP02 v4)
+- **`CountOff`** (gym count-off = hash mod N, with the ÷3 / ÷4 table) and **`HashClock`** (12-hour clock = hash ring, on `ring/simulate.ts` with `size: 12`). Props: `packages/kit/src/spec/schema.ts`; use: `LESSONS-EP02.md` § v4 remake.
+
+## TASK-034 additions (EP03 v2)
+- **`FridgeStory`** (`type: custom`, `custom: FridgeStory`): the kitchen picture, home · fridge (cache) · store (database). Line shapes, no people. One or more beats per scene:
+  - `hook{item, from, to, db_at, change_at, saved_at, page_at, compare_at?, refresh_at[≤ 3], fridge_at?}`: database price against the shopper's page, then the fridge glows in.
+  - `trip{home_at, fridge_at, store_at, trips[{at, kind: store|stock|fridge}], rename{home, fridge, store}, glow[], costs{toy_at, store, fridge}}`: long and short trips, the names change, "50 ms" against "1 ms". The build fails when trips overlap or milk comes from an empty fridge.
+  - `shelves{at, items[3]{name, note, at}, newcomer, oldest_at, leave_at, cache{…}?}`: a full fridge, the longest-untouched (last) item leaves, then the shelves become 3 cache slots.
+  - `cards{items[2–3]{title, note, icon: browser|globe|servers, at}, pulses[], until?}`: simple cards.
+  - `rush{at, empty_at, go_at, rename, expire_at, hit_at, fix_at, count 4–6}`: the stampede. The database turns coral, then one goes and the others wait.
+  - Also `pills` (≤ 2), `tags` (≤ 3), `expect: {leaves, evicted}`. `timeline()` is registered for the empty-stage lint.
+- **`CacheFlow`** in `crisp` is now a full look (v1's `vivid` is unchanged). New props:
+  - `tags[]` (memory tags), `pulses[{at, key|part}]`, `echo{items[2–4], until}` (kitchen words under the steps), `cold{at, until}`.
+  - `show_served` (the App box keeps the last price a shopper got, grey when it was old).
+  - `crash_at` (the cache crashes; a `write_back` still on its way is lost; cannot be combined with `flush`).
+  - On events: `stops{onward, back, answer}` (a miss waits for the words), `flush` (the late write lands), `text` (reset chip).
+- **Memory-tag underline** sits under the accent word in CacheFlow and FridgeStory (`TitleStamp underlineAt: accent`; the default is unchanged for other scenes).

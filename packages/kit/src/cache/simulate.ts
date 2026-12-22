@@ -9,7 +9,7 @@ export type CacheEventInput =
   | { id: string; kind: 'read'; key: string }
   /** TASK-031 (S01 hook): the app asks the database directly, there is no cache yet; nothing changes but the served value */
   | { id: string; kind: 'direct'; key: string }
-  | { id: string; kind: 'write'; key: string; value: string; mode: WriteMode }
+  | { id: string; kind: 'write'; key: string; value: string; mode: WriteMode; /** TASK-034, write_back only: the late write reaches the database (the view shows it at the end of the animation) */ flush?: boolean }
   | { id: string; kind: 'expire'; key: string }
   /** back to the starting state (db + cache_init), used for "replay" beats */
   | { id: string; kind: 'reset' };
@@ -107,7 +107,7 @@ export const simulateCache = (input: CacheSimInput): CacheSim => {
         const r = front(order, { key: ev.key, value: ev.value }, slots);
         order = r.order; evicted = r.evicted; cacheWrites++;
         if (ev.mode === 'write_through') { db = { ...db, [ev.key]: ev.value }; dbWrites++; }
-        else pending = { ...pending, [ev.key]: ev.value };
+        else { pending = { ...pending, [ev.key]: ev.value }; if (ev.flush) { db = { ...db, [ev.key]: ev.value }; dbWrites++; } }
       }
     }
     const servedStale = hit === true && served !== null && db[ev.kind === 'read' ? ev.key : ''] !== served;

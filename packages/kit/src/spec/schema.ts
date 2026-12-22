@@ -315,6 +315,7 @@ export const CacheExpectSchema = z.strictObject({
   stale: z.array(z.strictObject({ key: z.string(), is: z.boolean().optional(), window: RingWindow.optional() })).optional(),
 });
 /** CacheFlow: 1-5 slots (newest on the left), a small database table, one request token. Events (`read`, `write`, `expire`, `reset`) happen on their words; at least ~2-4 s apart (a miss takes 110 f). */
+const MemoryTag = z.strictObject({ text: z.string().min(1).max(40), at: AnchorSchema, until: AnchorSchema.optional(), accent: z.strictObject({ word: z.number().int().min(0), tone: z.enum(['coral', 'teal']) }).optional() });
 export const CacheFlowPropsSchema = z.strictObject({
   slots: z.number().int().min(1).max(5).default(3),
   evict: z.enum(['lru', 'fifo']).default('lru'),
@@ -326,20 +327,26 @@ export const CacheFlowPropsSchema = z.strictObject({
     id: RingId, at: AnchorSchema, kind: z.enum(['read', 'direct', 'write', 'expire', 'reset']),
     key: z.string().min(1).optional(), value: z.string().min(1).optional(),
     mode: z.enum(['cache_aside_delete', 'write_through', 'write_back', 'db_only']).optional(),
+    /** TASK-034, write_back: the late write lands in the database */
+    flush: z.boolean().optional(),
+    /** TASK-034, a read that misses: the request rests until these words (at the cache / at the database / with the copy in the cache) */
+    stops: z.strictObject({ onward: AnchorSchema.optional(), back: AnchorSchema.optional(), answer: AnchorSchema.optional() }).optional(),
+    /** TASK-034, reset: the chip text */
+    text: z.string().min(1).max(30).optional(),
   })).default([]),
   /** "hits N / M" above the cache; `at` = the word where it appears, `pulses` = words that bump it */
-  counter: z.strictObject({ at: AnchorSchema, pulses: z.array(AnchorSchema).default([]) }).optional(),
+  counter: z.strictObject({ at: AnchorSchema, pulses: z.array(AnchorSchema).default([]), /** "hit ratio 50%" joins it */ ratio_at: AnchorSchema.optional() }).optional(),
   /** toy timing chips ("1 ms", "50 ms") + the label "toy numbers" from this word (true = from the start) */
   timing: z.union([z.boolean(), z.strictObject({ at: AnchorSchema })]).default(false),
   steps: z.array(z.strictObject({ no: z.number().int().min(1).max(9), edge: z.enum(['app_cache', 'cache_db', 'db_cache', 'cache_app']), at: AnchorSchema })).default([]),
   /** a ring around one card that empties from `at` to `until`; at `until` the entry expires */
-  ttl: z.strictObject({ key: z.string().min(1), at: AnchorSchema, until: AnchorSchema }).optional(),
+  ttl: z.strictObject({ key: z.string().min(1), at: AnchorSchema, until: AnchorSchema, /** counted down above the card ("60 s") */ seconds: z.number().int().min(1).max(3600).optional() }).optional(),
   /** dim the other parts: the latest entry wins */
   focus: z.array(z.strictObject({ part: z.enum(['app', 'cache', 'db', 'all']), at: AnchorSchema })).default([]),
   /** one short caption chip below the picture at a time (a beat for the voice; `len` frames, default 100) */
   notes: z.array(z.strictObject({ at: AnchorSchema, text: z.string().min(1).max(40), len: z.number().int().min(30).max(300).default(100) })).default([]),
   /** "LRU" pointer under the last (least recently used) card */
-  lru_pointer: z.strictObject({ at: AnchorSchema, off: AnchorSchema.optional() }).optional(),
+  lru_pointer: z.strictObject({ at: AnchorSchema, off: AnchorSchema.optional(), text: z.string().min(1).max(12).optional(), newest: z.boolean().optional() }).optional(),
   /** the "full" tag when every slot is taken, from this word */
   full_at: AnchorSchema.optional(),
   /** hook scene: the cache box slides in on this word; before it the app reads the database directly (`direct` events) */
@@ -348,12 +355,23 @@ export const CacheFlowPropsSchema = z.strictObject({
   pills: z.array(z.strictObject({ text: z.string().min(1).max(30), icon: z.enum(['doc', 'none']).default('none'), at: AnchorSchema, until: AnchorSchema })).default([]),
   /** database load bar: eases to `to` (0..1) from the word `at` */
   load: z.array(z.strictObject({ at: AnchorSchema, to: z.number().min(0).max(1) })).default([]),
+  /** TASK-034: memory tags in the bottom band, one at a time */
+  tags: z.array(MemoryTag).max(3).default([]),
+  /** TASK-034: a ring around one cached card (`key`) or a part, on a word */
+  pulses: z.array(z.strictObject({ at: AnchorSchema, key: z.string().min(1).optional(), part: z.enum(['app', 'cache', 'db']).optional() }).refine((x) => (x.key === undefined) !== (x.part === undefined), 'a pulse needs key or part')).default([]),
+  /** TASK-034: the cache crashes on this word; a write_back still on its way is lost */
+  crash_at: AnchorSchema.optional(),
+  /** TASK-034: the App box shows the last price a shopper got */
+  show_served: z.boolean().default(false),
+  /** TASK-034: "COLD" on the empty cache, from `at` until `until` */
+  cold: z.strictObject({ at: AnchorSchema, until: AnchorSchema }).optional(),
+  /** TASK-034: the kitchen words for the steps, landing one by one under the picture */
+  echo: z.strictObject({ items: z.array(z.strictObject({ text: z.string().min(1).max(12), at: AnchorSchema })).min(2).max(4), until: AnchorSchema }).optional(),
 });
 
 // ── HashClock + CountOff (TASK-033): EP02 v4's two pictures, a 12-hour clock and counting off ──────────────────────────
 const Hour = z.number().int().min(1).max(12);
 const ClockColor = z.enum(['teal', 'blue', 'gold', 'orchid']);
-const MemoryTag = z.strictObject({ text: z.string().min(1).max(40), at: AnchorSchema, until: AnchorSchema.optional(), accent: z.strictObject({ word: z.number().int().min(0), tone: z.enum(['coral', 'teal']) }).optional() });
 /** HashClock story checks: the ring checks (owner_of, keys_moved) + `hours` (hours a server looks after, in every state on screen in the window) */
 export const ClockExpectSchema = z.strictObject({
   keys_moved: z.array(z.strictObject({ event: RingId, ...RingRange })).optional(),
@@ -419,6 +437,41 @@ export const CountOffPropsSchema = z.strictObject({
   tags: z.array(MemoryTag).max(3).default([]),
 });
 
+// ── FridgeStory (TASK-034): EP03 v2's kitchen picture, the fridge at home (cache) and the store down the road (database) ─────
+const FridgeRename = z.strictObject({ text: z.string().min(1).max(12), at: AnchorSchema });
+const FridgeRenames = z.strictObject({ home: FridgeRename.optional(), fridge: FridgeRename.optional(), store: FridgeRename.optional() });
+const FridgeItem = z.string().min(1).max(8);
+/** which item leaves the fridge / the cache: always the last (longest untouched) one */
+export const FridgeExpectSchema = z.strictObject({ leaves: z.string().optional(), evicted: z.string().optional() });
+export const FridgeStoryPropsSchema = z.strictObject({
+  hook: z.strictObject({
+    item: FridgeItem, from: z.string().min(1).max(5), to: z.string().min(1).max(5),
+    db_at: AnchorSchema, change_at: AnchorSchema, saved_at: AnchorSchema, page_at: AnchorSchema, /** "≠" between the two prices */ compare_at: AnchorSchema.optional(), refresh_at: z.array(AnchorSchema).max(3).default([]), fridge_at: AnchorSchema.optional(),
+  }).optional(),
+  trip: z.strictObject({
+    home_at: AnchorSchema, fridge_at: AnchorSchema, store_at: AnchorSchema,
+    /** store = home → store → home · stock = home → store → fridge (a carton stays there) · fridge = home → fridge → home */
+    trips: z.array(z.strictObject({ at: AnchorSchema, kind: z.enum(['store', 'stock', 'fridge']) })).default([]),
+    rename: FridgeRenames.default({}),
+    glow: z.array(z.strictObject({ part: z.enum(['home', 'fridge', 'store']), at: AnchorSchema })).default([]),
+    costs: z.strictObject({ toy_at: AnchorSchema, store: z.strictObject({ text: z.string().min(1).max(8), at: AnchorSchema }), fridge: z.strictObject({ text: z.string().min(1).max(8), at: AnchorSchema }) }).optional(),
+  }).optional(),
+  shelves: z.strictObject({
+    at: AnchorSchema,
+    /** top to bottom; the LAST one is the longest untouched and leaves */
+    items: z.array(z.strictObject({ name: FridgeItem, note: z.string().min(1).max(14), at: AnchorSchema })).length(3),
+    newcomer: z.strictObject({ name: FridgeItem, at: AnchorSchema }), oldest_at: AnchorSchema, leave_at: AnchorSchema,
+    cache: z.strictObject({ at: AnchorSchema, items: z.array(FridgeItem).length(3), newcomer: FridgeItem, newcomer_at: AnchorSchema, full_at: AnchorSchema, leave_at: AnchorSchema, evicted_at: AnchorSchema }).optional(),
+  }).optional(),
+  cards: z.strictObject({
+    items: z.array(z.strictObject({ title: z.string().min(1).max(20), note: z.string().min(1).max(24), icon: z.enum(['browser', 'globe', 'servers']), at: AnchorSchema })).min(2).max(3),
+    pulses: z.array(AnchorSchema).default([]), until: AnchorSchema.optional(),
+  }).optional(),
+  rush: z.strictObject({ at: AnchorSchema, empty_at: AnchorSchema, go_at: AnchorSchema, rename: FridgeRenames.default({}), expire_at: AnchorSchema, hit_at: AnchorSchema, fix_at: AnchorSchema, count: z.number().int().min(4).max(6).default(6) }).optional(),
+  pills: z.array(CountPill).max(2).default([]),
+  tags: z.array(MemoryTag).max(3).default([]),
+}).refine((p) => p.hook || p.trip || p.shelves || p.cards || p.rush, 'FridgeStory needs one of hook, trip, shelves, cards, rush');
+
 export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('StepList', StepListPropsSchema),
   custom('CompareTable', CompareTablePropsSchema),
@@ -429,8 +482,9 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('CacheFlow', CacheFlowPropsSchema, { expect: CacheExpectSchema.optional() }),
   custom('HashClock', HashClockPropsSchema, { expect: ClockExpectSchema.optional() }),
   custom('CountOff', CountOffPropsSchema, { expect: CountOffExpectSchema.optional() }),
+  custom('FridgeStory', FridgeStoryPropsSchema, { expect: FridgeExpectSchema.optional() }),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });
