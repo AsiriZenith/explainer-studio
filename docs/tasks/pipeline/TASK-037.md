@@ -1,6 +1,6 @@
 # TASK-037: one engine folder again, cleanup, category folders, clear lesson names
 
-Status: todo. Asked by Asiri on 2026-12-23. Report: `docs/reports/pipeline/REPORT-037.md`.
+Status: done (REPORT-037). Asked by Asiri on 2026-12-23. Report: `docs/reports/pipeline/REPORT-037.md`.
 **Open Claude Code in `D:\my-works\video-lab\explainer-studio`, not in `explainer-studio-ai`** (that folder is deleted in this task). No other Claude Code session or render may be running.
 
 ## Goal
