@@ -650,7 +650,7 @@ const Lines = z.union([z.number().int().min(1), z.string().regex(/^\d+(-\d+)?(,\
 
 export const ReplyCardsPropsSchema = z.strictObject({
   content: z.strictObject({ at: A, blocks: z.array(z.strictObject({ type: z.string().min(1).max(12), text: z.string().min(1).optional(), at: A.optional() })).min(1).max(3), /** the last text stops in the middle: a dashed edge after its last word */ cut_at: A.optional() }),
-  stop: z.strictObject({ at: A, reason: z.enum(['end_turn', 'max_tokens']).default('end_turn'), flip: z.strictObject({ at: A, reason: z.enum(['end_turn', 'max_tokens']) }).optional() }),
+  stop: z.strictObject({ at: A, reason: z.enum(['end_turn', 'max_tokens']).default('end_turn'), flip: z.strictObject({ at: A, reason: z.enum(['end_turn', 'max_tokens']), /** beside the first reason until it flips */ before: z.string().min(1).max(12).default('last time') }).optional() }),
   usage: z.strictObject({ at: A, input: z.number().int().min(0), output: z.number().int().min(0) }),
   focus: z.array(z.strictObject({ at: A, part: z.enum(['content', 'stop', 'usage', 'all']) })).default([]),
   ...courseBand,

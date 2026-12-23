@@ -5,7 +5,7 @@ import React from 'react';
 import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, ramp } from '../fixtures/Polish';
 import { usePalette } from '../theme/palette';
-import { interWidth } from '../theme/textWidth';
+import { interWidth, monoWidth } from '../theme/textWidth';
 import { APPEND_F, FORGET_F, PIN_F, RENAME_F, REPLY_F, SEND_F, rightAt, type Names, type Request } from '../folder';
 import { BOX, FOLDER, LEDGER, LETTER, NOTE, NO_FOLDER, buildFolder, noteW, folderWindows, ledgerChipW, type FolderStoryProps } from './folderModel';
 import { lerp } from './flowShared';
@@ -28,7 +28,7 @@ export const FolderStory: React.FC<CustomSceneProps> = ({ props }) => {
     const l = sim.letters.get(id)!, mine = l.role === 'user', mark = p.marks.find((m) => m.letter === id), mk = mark ? ramp(f, mark.at, 14, EASE.out) : 0, bad = mark?.is === 'fail' && mk > 0.5;
     return (
       <Abs key={key} x={x} y={y} w={letterW} h={FOLDER.row} opacity={opacity} style={{ borderRadius: 12, overflow: 'hidden', background: mine ? c.surface : c.activeSoft, border: bad ? `4px dashed ${c.fail}` : `3px solid ${mine ? c.structure : c.activeSoft}` }}>
-        <div style={{ position: 'absolute', top: 0, bottom: 0, width: LETTER.bar, ...(mine ? { left: 0, background: c.ink } : { right: 0, background: c.active }) }} />
+        {!bad && <div style={{ position: 'absolute', top: 0, bottom: 0, width: LETTER.bar, ...(mine ? { left: 0, background: c.ink } : { right: 0, background: c.active }) }} />}
         <div style={{ ...text, position: 'absolute', left: (mine ? LETTER.padL : LETTER.padR) - 3, top: 0, height: FOLDER.row - 6, display: 'flex', alignItems: 'center', fontSize: LETTER.size, fontWeight: 500 }}>{l.text}</div>
         {mark && <Mark is={mark.is} x={letterW - (mine ? 30 : 42)} y={FOLDER.row / 2 - 3} s={0.8} w={6} k={mk} />}
       </Abs>
@@ -97,11 +97,13 @@ export const FolderStory: React.FC<CustomSceneProps> = ({ props }) => {
   const n = right.request?.letters.length ?? 0;
   const says = right.state === 'reading' ? `reads ${n}\u00a0letter${n === 1 ? '' : 's'}` : right.state === 'blank' ? 'remembers nothing' : '';
   const saysK = right.state === 'reading' ? ramp(f, right.request!.land, 12, EASE.out) : blank;
+  // the name on the right sits in the middle until the first line appears under it
+  const spoke = ramp(f, Math.min(...sim.requests.map((r) => r.land), ...sim.forgets.map((x) => x.at), 1e9), 12, EASE.out);
   const side = (x: number, who: { value: string; k: number }, claude: boolean) => {
     const off = claude ? blank > 0.5 : true;
     return (
       <Abs x={x} y={L.boxTop} w={BOX.w} h={L.boxH} style={{ borderRadius: 30, background: off ? c.surface : c.active, border: claude ? (off ? `5px dashed ${c.structure}` : `4px solid ${c.active}`) : `4px solid ${c.structure}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-        <div style={{ ...text, fontSize: 48, fontWeight: 700, color: off ? c.ink : c.bg[0], opacity: who.k }}>{who.value}</div>
+        <div style={{ ...text, fontSize: 48, fontWeight: 700, color: off ? c.ink : c.bg[0], opacity: who.k, transform: claude ? `translateY(${(51 * (1 - spoke)).toFixed(2)}px)` : undefined }}>{who.value}</div>
         {claude && <div style={{ ...text, whiteSpace: 'normal', width: BOX.w - 50, marginTop: 14, minHeight: 88, fontSize: 36, lineHeight: '44px', fontWeight: 600, color: off ? c.ink2 : c.bg[0], opacity: saysK }}>{says}</div>}
       </Abs>
     );
@@ -111,7 +113,7 @@ export const FolderStory: React.FC<CustomSceneProps> = ({ props }) => {
   let lx = sim.weigh?.label ? interWidth(sim.weigh.label, 34, 500) + 40 : 0;
   const parts = sim.requests.map((r) => { const bars = r.letters.length + (r.system ? 1 : 0), w = ledgerChipW(bars, r.tokens), x = lx; lx += w + LEDGER.gap + 34; return { r, bars, w, x }; });
   const sums = sim.weigh ? [{ at: sim.weigh.typedAt ?? sim.weigh.totalAt, word: 'typed', n: sim.typed, strong: false }, { at: sim.weigh.totalAt, word: 'sent', n: sim.sent, strong: true }] : [];
-  const sumW = sim.weigh?.totalAt !== undefined ? 40 + 200 : 0, x0 = (1920 - (lx - 34 + sumW)) / 2;
+  const sumW = sim.weigh?.totalAt !== undefined ? 40 + 100 + 16 + monoWidth('000', 42) + 16 + interWidth('tokens', 36, 500) : 0, x0 = (1920 - (lx - 34 + sumW)) / 2;
   const ledger = sim.weigh && parts.map(({ r, bars, w, x }, i) => {
     const k = ramp(f, Math.max(sim.weigh!.at + i * 8, r.land), 14, EASE.out);
     return (
@@ -149,7 +151,7 @@ export const FolderStory: React.FC<CustomSceneProps> = ({ props }) => {
       {sim.weigh?.label && <Abs x={x0} y={L.ledger + 14} opacity={ramp(f, sim.weigh.at, 14, EASE.out)}><div style={{ ...text, fontSize: 34, lineHeight: '48px', fontWeight: 500, color: c.ink2 }}>{sim.weigh.label}</div></Abs>}
       {sums.map((s, i) => s.at !== undefined && f >= s.at && (
         <Abs key={s.word} x={x0 + lx - 34 + 40} y={L.ledger - 12 + i * 52} opacity={ramp(f, s.at, 14, EASE.out)} style={{ display: 'flex', alignItems: 'baseline', gap: 16 }}>
-          <div style={{ ...text, width: 100, fontSize: 36, lineHeight: '50px', fontWeight: s.strong ? 700 : 500, color: s.strong ? c.activeText : c.ink2 }}>{s.word}</div><Mono size={42} weight={700} color={s.strong ? c.activeText : c.ink2}>{s.n}</Mono>
+          <div style={{ ...text, width: 100, fontSize: 36, lineHeight: '50px', fontWeight: s.strong ? 700 : 500, color: s.strong ? c.activeText : c.ink2 }}>{s.word}</div><Mono size={42} weight={700} color={s.strong ? c.activeText : c.ink2}>{String(s.n).padStart(3)}</Mono><div style={{ ...text, fontSize: 36, lineHeight: '50px', fontWeight: 500, color: c.ink2 }}>tokens</div>
         </Abs>
       ))}
       <Band tags={p.tags} chips={p.chips} f={f} />

@@ -8,7 +8,7 @@ export type StopReason = 'end_turn' | 'max_tokens';
 export type ReplyPart = 'content' | 'stop' | 'usage';
 export type ReplyCardsProps = {
   content: { at: number; blocks: Array<{ type: string; text?: string; at: number }>; /** the last text stops in the middle of a sentence: a dashed edge after its last word */ cutAt?: number };
-  stop: { at: number; reason: StopReason; flip?: { at: number; reason: StopReason } };
+  stop: { at: number; reason: StopReason; /** until the flip the first reason is only what one expects: grey, `before` beside it, no ✓ */ flip?: { at: number; reason: StopReason; before: string } };
   usage: { at: number; input: number; output: number };
   focus: Array<{ at: number; part: ReplyPart | 'all' }>;
   tags: MemoryTag[]; chips: NameChip[];
@@ -25,6 +25,8 @@ export const replyLayout = (p: ReplyCardsProps, side: ReplySide, area = freeArea
   return { inner, blocks, h, total, y: { content: y0, stop: y0 + h.content + REPLY.gap, usage: y0 + h.content + h.stop + 2 * REPLY.gap } };
 };
 export const reasonAt = (p: ReplyCardsProps, f: number): StopReason => (p.stop.flip && f >= p.stop.flip.at ? p.stop.flip.reason : p.stop.reason);
+/** ✓ or ✗ beside the stop reason; nothing before a flip: a reply that turns out cut off never wears a ✓ */
+export const stopMarkAt = (p: ReplyCardsProps, f: number): 'ok' | 'fail' | null => (p.stop.flip && f < p.stop.flip.at ? null : reasonAt(p, f) === 'max_tokens' ? 'fail' : 'ok');
 export const replyProblems = (p: ReplyCardsProps, side: ReplySide, area = freeArea(p)): string[] => {
   const out: string[] = [], l = replyLayout(p, side, area);
   if (l.total > area.bottom - area.top) out.push('the three cards are too tall: shorten the text of the content blocks');

@@ -51,7 +51,7 @@ const resolveReply = (p: ReplySpec, r: (a: Anchor, l: string) => number): Omit<R
   const at = r(p.content.at, 'content');
   return {
     content: { at, blocks: p.content.blocks.map((b, i) => ({ type: b.type, ...(b.text ? { text: b.text } : {}), at: b.at !== undefined ? r(b.at, `content block ${i + 1}`) : at + 6 + 6 * i })), ...(p.content.cut_at !== undefined ? { cutAt: r(p.content.cut_at, 'content cut_at') } : {}) },
-    stop: { at: r(p.stop.at, 'stop'), reason: p.stop.reason, ...(p.stop.flip ? { flip: { at: r(p.stop.flip.at, 'stop flip'), reason: p.stop.flip.reason } } : {}) },
+    stop: { at: r(p.stop.at, 'stop'), reason: p.stop.reason, ...(p.stop.flip ? { flip: { at: r(p.stop.flip.at, 'stop flip'), reason: p.stop.flip.reason, before: p.stop.flip.before } } : {}) },
     usage: { at: r(p.usage.at, 'usage'), input: p.usage.input, output: p.usage.output },
     focus: p.focus.map((x) => ({ at: r(x.at, `focus ${x.part}`), part: x.part })),
   };

@@ -51,7 +51,7 @@ export const parseLines = (raw: string | number, count: number): number[] => {
   return out;
 };
 
-export const CODE = { minSize: 34, sizes: [44, 42, 40, 38, 36, 34], lineH: 1.4, padX: 48, padY: 26, maxLines: 14, noteSize: 32, noteGap: 34, dim: 0.55 } as const;
+export const CODE = { minSize: 34, sizes: [44, 42, 40, 38, 36, 34], lineH: 1.4, padX: 48, padY: 26, maxLines: 14, noteSize: 36, noteGap: 34, dim: 0.55 } as const;
 export const SIDE: Record<CodeSide, { x: number; w: number }> = { full: { x: 96, w: 1728 }, left: { x: 96, w: 1010 }, right: { x: 814, w: 1010 } };
 const noteW = (text: string) => interWidth(`← ${text}`, CODE.noteSize, 600);
 export type CodeFit = { size: number; lineH: number; x: number; y: number; w: number; h: number };

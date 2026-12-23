@@ -4,7 +4,7 @@ import React from 'react';
 import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, ramp } from '../fixtures/Polish';
 import { usePalette } from '../theme/palette';
-import { REPLY, reasonAt, replyLayout, replyWindows, type ReplyCardsProps, type ReplyPart, type ReplySide } from './replyModel';
+import { REPLY, reasonAt, stopMarkAt, replyLayout, replyWindows, type ReplyCardsProps, type ReplyPart, type ReplySide } from './replyModel';
 import { Abs, Band, Mark, Mono } from './whiteShared';
 import type { CustomSceneProps } from './registry';
 import type { CustomTimeline } from './timeline';
@@ -30,7 +30,7 @@ export const ReplyCardsView: React.FC<{ p: ReplyCardsProps; side: ReplySide; /**
   // the stop reason turns around its horizontal axis; the text changes at the thin moment
   const flip = p.stop.flip, half = flip ? ramp(f, flip.at - 10, 10, EASE.swift) : 0, rest = flip ? ramp(f, flip.at, 10, EASE.out) : 0;
   const turn = flip ? (f < flip.at ? 90 * half : -90 * (1 - rest)) : 0;
-  const reason = reasonAt(p, f), failed = reason === 'max_tokens', cut = p.content.cutAt !== undefined ? ramp(f, p.content.cutAt, 14, EASE.out) : 0;
+  const reason = reasonAt(p, f), mark = stopMarkAt(p, f), failed = reason === 'max_tokens', cut = p.content.cutAt !== undefined ? ramp(f, p.content.cutAt, 14, EASE.out) : 0;
   let by = 20 + 46 + 22;
   const lastText = p.content.blocks.reduce((best, b, i) => (b.text ? i : best), -1);
   return (
@@ -51,8 +51,9 @@ export const ReplyCardsView: React.FC<{ p: ReplyCardsProps; side: ReplySide; /**
       }))}
       {card('stop', p.stop.at, 'stop_reason', failed, (
         <>
-          <div style={{ position: 'absolute', left: REPLY.pad - 4, top: 74 }}><Mono size={REPLY.value} weight={700} color={failed ? c.fail : c.ink}>{`"${reason}"`}</Mono></div>
-          <Mark is={failed ? 'fail' : 'ok'} x={w - 74} y={78} s={1.5} w={9} k={ramp(f, p.stop.at + 6, 12, EASE.out)} />
+          <div style={{ position: 'absolute', left: REPLY.pad - 4, top: 74 }}><Mono size={REPLY.value} weight={700} color={failed ? c.fail : mark ? c.ink : c.ink2}>{`"${reason}"`}</Mono></div>
+          {mark ? <Mark is={mark} x={w - 74} y={78} s={1.5} w={9} k={ramp(f, p.stop.at + 6, 12, EASE.out)} />
+            : <div style={{ position: 'absolute', right: REPLY.pad - 4, top: 76, fontFamily: FONT.sans, fontSize: REPLY.text, fontWeight: 500, lineHeight: '58px', color: c.ink2, whiteSpace: 'nowrap' }}>{flip!.before}</div>}
         </>
       ), turn)}
       {card('usage', p.usage.at, 'usage', false, (

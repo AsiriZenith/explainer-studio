@@ -6,7 +6,7 @@ import { CHAT, chatLayout, chatProblems, type ChatWindowProps } from '../src/cus
 import { freeArea } from '../src/custom/whiteArea';
 import { examLayout, examProblems, lessonProblems, lessonTitle, type ExamCardProps } from '../src/custom/examModel';
 import { NO_FOLDER, buildFolder, folderProblems, type FolderStoryProps } from '../src/custom/folderModel';
-import { reasonAt, replyLayout, replyProblems, type ReplyCardsProps } from '../src/custom/replyModel';
+import { reasonAt, stopMarkAt, replyLayout, replyProblems, type ReplyCardsProps } from '../src/custom/replyModel';
 import { SEND_F, checkFolder, namesAt, rightAt, simulateFolder, type FolderEvent, type Letter } from '../src/folder';
 import { buildEpisode, type BuildInput } from '../src/spec/build';
 import { CUSTOM_NAMES, ExamCardPropsSchema } from '../src/spec/schema';
@@ -190,11 +190,11 @@ describe('FolderStory simulation', () => {
 });
 
 describe('ReplyCards, ExamCard, LessonCard', () => {
-  const reply: ReplyCardsProps = { content: { at: 0, blocks: [{ type: 'text', text: 'For dessert, slice the', at: 6 }], cutAt: 40 }, stop: { at: 10, reason: 'end_turn', flip: { at: 60, reason: 'max_tokens' } }, usage: { at: 20, input: 60, output: 2000 }, focus: [], tags: [], chips: [] };
+  const reply: ReplyCardsProps = { content: { at: 0, blocks: [{ type: 'text', text: 'For dessert, slice the', at: 6 }], cutAt: 40 }, stop: { at: 10, reason: 'end_turn', flip: { at: 60, reason: 'max_tokens', before: 'last time' } }, usage: { at: 20, input: 60, output: 2000 }, focus: [], tags: [], chips: [] };
   it('the stop reason flips; it must be readable first', () => {
     expect([reasonAt(reply, 59), reasonAt(reply, 60)]).toEqual(['end_turn', 'max_tokens']);
     expect(replyProblems(reply, 'left')).toEqual([]);
-    expect(replyProblems({ ...reply, stop: { at: 50, reason: 'end_turn', flip: { at: 60, reason: 'max_tokens' } } }, 'full')[0]).toMatch(/before it can be read/);
+    expect(replyProblems({ ...reply, stop: { at: 50, reason: 'end_turn', flip: { at: 60, reason: 'max_tokens', before: 'last time' } } }, 'full')[0]).toMatch(/before it can be read/);
     expect(replyProblems({ ...reply, content: { at: 0, blocks: [{ type: 'text', text: 'word '.repeat(60), at: 0 }] } }, 'left').join()).toMatch(/3 fit/);
   });
   const exam: ExamCardProps = { eyebrow: 'Exam', question: 'What fixes it?', correct: 'C', answerAt: 100, cueText: 'Pause', options: [{ key: 'A', text: 'one', at: 10, reason: { text: 'no', at: 120 } }, { key: 'B', text: 'two', at: 20, reason: { text: 'no', at: 130 } }, { key: 'C', text: 'three', at: 30 }] };
@@ -217,6 +217,11 @@ describe('ReplyCards, ExamCard, LessonCard', () => {
 
 // ── TASK-A02 ──
 describe('TASK-A02: pilot fixes', () => {
+  it('a reply that turns out cut off never wears a ✓', () => {
+    const p = { stop: { at: 100, reason: 'end_turn', flip: { at: 200, reason: 'max_tokens', before: 'last time' } } } as unknown as ReplyCardsProps;
+    expect([stopMarkAt(p, 150), stopMarkAt(p, 200)]).toEqual([null, 'fail']);
+    expect(stopMarkAt({ stop: { at: 100, reason: 'end_turn' } } as unknown as ReplyCardsProps, 150)).toBe('ok');
+  });
   const chat: ChatWindowProps = { title: 'Cooking app', tags: [], chips: [], messages: [
     { from: 'user', text: "I'm allergic to nuts.", at: 10, pulses: [] }, { from: 'app', text: 'Got it. No nuts.', at: 40, pulses: [] },
     { from: 'user', text: 'What should I bake tonight?', at: 70, pulses: [] }, { from: 'app', text: 'How about an almond cake?', at: 100, failAt: 120, pulses: [] }] };
