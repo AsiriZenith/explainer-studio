@@ -834,6 +834,63 @@ export const BillStoryPropsSchema = z.strictObject({
   ...courseBand,
 });
 export const BillExpectSchema = z.strictObject({ diff: z.number().optional() });
+// night lesson 1.2: the context window
+const NamedThen = { name: z.string().min(1).max(30), then: z.strictObject({ name: z.string().min(1).max(30), at: A }).optional() };
+const Unit = z.number().min(0).max(1);
+export const DeskStoryPropsSchema = z.strictObject({
+  /** the desk seen from above; `then` = its real name */
+  desk: z.strictObject({ ...NamedThen, at: A.default('scene_start') }),
+  /** who sits at it; on `then` it becomes the model (orange) */
+  helper: z.strictObject({ ...NamedThen, at: A }).optional(),
+  /** books on the wall behind the desk = what was learned before */
+  shelf: z.strictObject({ ...NamedThen, at: A, note: z.strictObject({ text: z.string().min(1).max(30), at: A }).optional(), pulses: z.array(A).max(3).default([]) }).optional(),
+  /** `u`, `v` = the middle of the paper on the desk, 0..1. page = a sheet, message = a chat message, tool = a tool result, note = a short summary */
+  papers: z.array(z.strictObject({ id: PartId, kind: z.enum(['page', 'message', 'tool', 'note']).default('page'), title: z.string().max(24).default(''), big: z.string().min(1).max(5).optional(), from: z.enum(['user', 'app']).default('user'), u: Unit, v: Unit, at: A, lift_at: A.optional(), out_at: A.optional(), ok_at: A.optional(), fail_at: A.optional(), pulses: z.array(A).max(4).default([]) })).max(16).default([]),
+  /** free space on the right; on `write_at` the answer is written there */
+  space: z.strictObject({ at: A, text: z.string().min(1).max(30), write_at: A.optional() }).optional(),
+  /** a paper beside the desk: the helper cannot use it */
+  outside: z.strictObject({ title: z.string().min(1).max(24), note: z.string().min(1).max(30), at: A, then: z.strictObject({ note: z.string().min(1).max(30), at: A }).optional() }).optional(),
+  /** `count` loose papers rain down; `twins_at`: a few of them look almost the same; `out_at`: they leave */
+  clutter: z.strictObject({ count: z.number().int().min(10).max(1000), at: A, twins_at: A.optional(), out_at: A.optional() }).optional(),
+  /** several slips become one */
+  gathers: z.array(z.strictObject({ papers: z.array(PartId).min(2), into: PartId, at: A })).max(2).default([]),
+  /** the hand: a paper, a place [u, v], or `rest` */
+  reach: z.array(z.strictObject({ to: z.union([z.tuple([Unit, Unit]), PartId]), at: A })).max(8).default([]),
+  /** "301 papers", counted */
+  counter: z.strictObject({ at: A, until: A.optional() }).optional(),
+  steps: z.array(z.strictObject({ text: z.string().min(1).max(16), at: A })).max(3).default([]), steps_at: A.optional(), step_pulses: z.array(A).max(3).default([]),
+  labels: z.array(z.strictObject({ text: z.string().min(1).max(24), u: Unit, v: Unit, at: A, until: A.optional() })).max(4).default([]),
+  glow: z.array(A).max(5).default([]),
+  ...courseBand,
+});
+export const DeskExpectSchema = z.strictObject({ papers: z.array(z.strictObject({ at: A, count: z.number().int().min(0) })).optional() });
+export const PileChatPropsSchema = z.strictObject({
+  assistant: z.string().min(1).max(16).default('Assistant'), title: z.string().min(1).max(30), /** they appear on these words (default: from the start) */ assistant_at: A.optional(), chat_at: A.optional(),
+  /** from the ground up; a sheet is 14 px high */
+  docs: z.array(z.strictObject({ id: PartId, name: z.string().min(1).max(24), sheets: z.number().int().min(4).max(30), at: A, out_at: A.optional() })).min(1).max(6),
+  /** one question at a time; the one before leaves first */
+  asks: z.array(z.strictObject({ q: z.string().min(1).max(60), at: A, a: z.string().min(1).max(60), answer_at: A, is: z.enum(['ok', 'fail']).optional(), mark_at: A.optional(), note: z.strictObject({ text: z.string().min(1).max(36), at: A }).optional() })).max(3).default([]),
+  pulses: z.array(z.strictObject({ doc: PartId, at: A })).max(4).default([]), feeds: z.array(A).max(4).default([]),
+  ...courseBand,
+});
+export const PileExpectSchema = z.strictObject({ docs: z.array(z.strictObject({ at: A, count: z.number().int().min(0) })).optional() });
+export const WindowBarPropsSchema = z.strictObject({
+  title: z.strictObject({ text: z.string().min(1).max(40), at: A }), label: z.string().min(1).max(30).optional(),
+  /** `share` of the bar (a drawing, not a measurement); a line break in `name` makes two lines */
+  parts: z.array(z.strictObject({ name: z.string().min(1).max(30), icon: z.enum(['gear', 'chat', 'picture', 'tool', 'pen', 'thought']), by: z.enum(['you', 'model']), share: z.number().positive().max(0.6), at: A })).min(2).max(7),
+  groups: z.strictObject({ you: z.strictObject({ text: z.string().min(1).max(30), at: A }), model: z.strictObject({ text: z.string().min(1).max(30), at: A }) }),
+  /** the bar at its real size */
+  size: z.strictObject({ at: A, tokens: z.number().int().positive(), words: z.strictObject({ count: z.number().int().positive(), at: A }), books: z.strictObject({ count: z.number().int().min(1).max(8), text: z.string().min(1).max(30), at: A }), used: z.strictObject({ text: z.string().min(1).max(24), at: A, share: z.number().positive() }) }).optional(),
+  pulses: z.array(A).max(4).default([]),
+  ...courseBand,
+});
+export const WindowBarExpectSchema = z.strictObject({ words_per_token: z.number().optional() });
+const LaneSpec = z.strictObject({
+  title: z.string().min(1).max(50), at: A, request: z.number().positive().max(1.24), request_at: A, request_name: z.string().min(1).max(20).default('your request'),
+  answer: z.strictObject({ at: A, edge_at: A, text: z.string().min(1).max(30) }).optional(), fail_at: A.optional(),
+  card: z.strictObject({ key: z.string().min(1).max(20), value: z.string().min(1).max(36), at: A, is: z.enum(['fail', 'info']).default('fail') }), pulses: z.array(A).max(4).default([]), measure: z.strictObject({ at: A, text: z.string().min(1).max(30) }).optional(),
+});
+export const WindowLanesPropsSchema = z.strictObject({ frame: z.string().min(1).max(24).default('context window'), lanes: z.tuple([LaneSpec, LaneSpec]), ...courseBand });
 const Token = z.string().min(1).max(30);
 const Score = z.number().int().min(0).max(100);
 export const NextTokenPropsSchema = z.strictObject({
@@ -896,8 +953,12 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('TelegraphOffice', TelegraphOfficePropsSchema, { expect: TelegraphExpectSchema.optional() }),
   custom('TokenSplit', TokenSplitPropsSchema, { expect: SplitExpectSchema.optional() }),
   custom('BillStory', BillStoryPropsSchema, { expect: BillExpectSchema.optional() }),
+  custom('DeskStory', DeskStoryPropsSchema, { expect: DeskExpectSchema.optional() }),
+  custom('PileChat', PileChatPropsSchema, { expect: PileExpectSchema.optional() }),
+  custom('WindowBar', WindowBarPropsSchema, { expect: WindowBarExpectSchema.optional() }),
+  custom('WindowLanes', WindowLanesPropsSchema),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });

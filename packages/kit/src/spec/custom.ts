@@ -26,6 +26,9 @@ import { libraryProblems, type LibraryStoryProps } from '../custom/libraryModel'
 import { officeProblems, type TelegraphOfficeProps } from '../custom/officeModel';
 import { splitProblems, type TokenSplitProps } from '../custom/splitModel';
 import { billProblems, type BillStoryProps } from '../custom/billModel';
+import { deskProblems, type DeskStoryProps } from '../custom/deskModel';
+import { pileProblems, type PileChatProps } from '../custom/pileModel';
+import { barProblems as windowBarProblems, lanesProblems, type Lane, type WindowBarProps, type WindowLanesProps } from '../custom/windowModel';
 import { nextTokenProblems, type NextTokenProps } from '../custom/nextTokenModel';
 import { freeArea } from '../custom/whiteArea';
 import { examProblems, lessonProblems, type ExamCardProps } from '../custom/examModel';
@@ -553,6 +556,48 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
         ...(p.diff ? { diff: { at: r(p.diff.at, 'diff') } } : {}), pulses: p.pulses.map((a, i) => r(a, `pulse ${i + 1}`)), ...courseBand(p, R, fail, 'BillStory'),
       };
       for (const x of billProblems(out, spec.expect)) fail(`BillStory: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'DeskStory': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `DeskStory ${l}`), opt = (a: Anchor | undefined, l: string) => (a !== undefined ? r(a, l) : undefined), then = (x: { name: string; at: Anchor } | undefined, l: string) => (x ? { then: { name: x.name, at: r(x.at, l) } } : {});
+      const out: DeskStoryProps = {
+        desk: { name: p.desk.name, at: r(p.desk.at, 'desk'), ...then(p.desk.then, 'desk then') }, ...(p.helper ? { helper: { name: p.helper.name, at: r(p.helper.at, 'helper'), ...then(p.helper.then, 'helper then') } } : {}),
+        ...(p.shelf ? { shelf: { name: p.shelf.name, at: r(p.shelf.at, 'shelf'), ...then(p.shelf.then, 'shelf then'), ...(p.shelf.note ? { note: { text: p.shelf.note.text, at: r(p.shelf.note.at, 'shelf note') } } : {}), pulses: p.shelf.pulses.map((a, i) => r(a, `shelf pulse ${i + 1}`)) } } : {}),
+        papers: p.papers.map((x) => ({ id: x.id, kind: x.kind, title: x.title, ...(x.big ? { big: x.big } : {}), from: x.from, u: x.u, v: x.v, at: r(x.at, `paper ${x.id}`), liftAt: opt(x.lift_at, `paper ${x.id} lift_at`), outAt: opt(x.out_at, `paper ${x.id} out_at`), okAt: opt(x.ok_at, `paper ${x.id} ok_at`), failAt: opt(x.fail_at, `paper ${x.id} fail_at`), pulses: x.pulses.map((a, i) => r(a, `paper ${x.id} pulse ${i + 1}`)) })),
+        ...(p.space ? { space: { at: r(p.space.at, 'space'), text: p.space.text, writeAt: opt(p.space.write_at, 'space write_at') } } : {}), ...(p.outside ? { outside: { title: p.outside.title, note: p.outside.note, at: r(p.outside.at, 'outside'), ...(p.outside.then ? { then: { note: p.outside.then.note, at: r(p.outside.then.at, 'outside then') } } : {}) } } : {}),
+        ...(p.clutter ? { clutter: { count: p.clutter.count, at: r(p.clutter.at, 'clutter'), twinsAt: opt(p.clutter.twins_at, 'clutter twins_at'), outAt: opt(p.clutter.out_at, 'clutter out_at') } } : {}),
+        gathers: p.gathers.map((g) => ({ papers: g.papers, into: g.into, at: r(g.at, `gather into ${g.into}`) })), reach: p.reach.map((x, i) => ({ to: x.to === 'rest' ? null : x.to, at: r(x.at, `reach ${i + 1}`) })), ...(p.counter ? { counter: { at: r(p.counter.at, 'counter'), until: opt(p.counter.until, 'counter until') } } : {}),
+        steps: p.steps.map((s) => ({ text: s.text, at: r(s.at, `step "${s.text}"`) })), stepsAt: opt(p.steps_at, 'steps_at') ?? 0, stepPulses: p.step_pulses.map((a, i) => r(a, `step pulse ${i + 1}`)),
+        labels: p.labels.map((l) => ({ text: l.text, u: l.u, v: l.v, at: r(l.at, `label "${l.text}"`), until: opt(l.until, `label "${l.text}" until`) })), glow: p.glow.map((a, i) => r(a, `glow ${i + 1}`)), ...courseBand(p, R, fail, 'DeskStory'),
+      };
+      for (const x of deskProblems(out, spec.expect?.papers ? { papers: spec.expect.papers.map((e, i) => ({ at: r(e.at, `expect papers ${i + 1}`), count: e.count })) } : undefined)) fail(`DeskStory: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'PileChat': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `PileChat ${l}`);
+      const out: PileChatProps = {
+        assistant: p.assistant, title: p.title, assistantAt: p.assistant_at !== undefined ? r(p.assistant_at, 'assistant_at') : 0, chatAt: p.chat_at !== undefined ? r(p.chat_at, 'chat_at') : 0, docs: p.docs.map((d) => ({ id: d.id, name: d.name, sheets: d.sheets, at: r(d.at, `doc ${d.id}`), ...(d.out_at !== undefined ? { outAt: r(d.out_at, `doc ${d.id} out_at`) } : {}) })),
+        asks: p.asks.map((a, i) => { const answerAt = r(a.answer_at, `answer ${i + 1}`); return { q: a.q, at: r(a.at, `question ${i + 1}`), a: a.a, answerAt, ...(a.is ? { is: a.is, markAt: a.mark_at !== undefined ? r(a.mark_at, `mark ${i + 1}`) : answerAt + 12 } : {}), ...(a.note ? { note: { text: a.note.text, at: r(a.note.at, `note ${i + 1}`) } } : {}) }; }),
+        pulses: p.pulses.map((x) => ({ doc: x.doc, at: r(x.at, `pulse ${x.doc}`) })), feeds: p.feeds.map((a, i) => r(a, `feed ${i + 1}`)), ...courseBand(p, R, fail, 'PileChat'),
+      };
+      for (const x of pileProblems(out, spec.expect?.docs ? { docs: spec.expect.docs.map((e, i) => ({ at: r(e.at, `expect docs ${i + 1}`), count: e.count })) } : undefined)) fail(`PileChat: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'WindowBar': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `WindowBar ${l}`), z = p.size;
+      const out: WindowBarProps = {
+        title: { text: p.title.text, at: r(p.title.at, 'title') }, ...(p.label ? { label: p.label } : {}), parts: p.parts.map((x) => ({ ...x, at: r(x.at, `part "${x.name}"`) })), groups: { you: { text: p.groups.you.text, at: r(p.groups.you.at, 'group you') }, model: { text: p.groups.model.text, at: r(p.groups.model.at, 'group model') } },
+        ...(z ? { size: { at: r(z.at, 'size'), tokens: z.tokens, words: { count: z.words.count, at: r(z.words.at, 'size words') }, books: { count: z.books.count, text: z.books.text, at: r(z.books.at, 'size books') }, used: { text: z.used.text, share: z.used.share, at: r(z.used.at, 'size used') } } } : {}),
+        pulses: p.pulses.map((a, i) => r(a, `pulse ${i + 1}`)), ...courseBand(p, R, fail, 'WindowBar'),
+      };
+      for (const x of windowBarProblems(out, spec.expect)) fail(`WindowBar: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'WindowLanes': {
+      const p = spec.props;
+      const lane = (l: (typeof p.lanes)[number], i: number): Lane => { const r = (a: Anchor, w: string) => R(a, `WindowLanes lane ${i + 1} ${w}`); return { title: l.title, at: r(l.at, 'at'), request: l.request, requestAt: r(l.request_at, 'request_at'), requestName: l.request_name, ...(l.answer ? { answer: { at: r(l.answer.at, 'answer'), edgeAt: r(l.answer.edge_at, 'answer edge_at'), text: l.answer.text } } : {}), ...(l.fail_at !== undefined ? { failAt: r(l.fail_at, 'fail_at') } : {}), card: { key: l.card.key, value: l.card.value, at: r(l.card.at, 'card'), is: l.card.is }, pulses: l.pulses.map((a, j) => r(a, `pulse ${j + 1}`)), ...(l.measure ? { measure: { at: r(l.measure.at, 'measure'), text: l.measure.text } } : {}) }; };
+      const out: WindowLanesProps = { frame: p.frame, lanes: [lane(p.lanes[0], 0), lane(p.lanes[1], 1)], ...courseBand(p, R, fail, 'WindowLanes') };
+      for (const x of lanesProblems(out)) fail(`WindowLanes: ${x}`);
       return out as unknown as Record<string, unknown>;
     }
     case 'NextToken': {

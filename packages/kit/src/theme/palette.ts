@@ -56,9 +56,9 @@ export const paletteOf = (look: Look): Palette => (look === 'white' ? LIGHT : lo
 export const usePalette = (): Palette => paletteOf(useLook());
 
 /** custom components that have a white look. The build stops a `look: white` episode that uses anything else: it must never render teal on white. */
-export const WHITE_READY: ReadonlySet<string> = new Set(['StepList', 'FlipCards', 'CompareTable', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory']);
+export const WHITE_READY: ReadonlySet<string> = new Set(['StepList', 'FlipCards', 'CompareTable', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes']);
 /** made for the course: they exist in `night` and `white` only */
-export const COURSE_ONLY: ReadonlySet<string> = new Set(['CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory']);
+export const COURSE_ONLY: ReadonlySet<string> = new Set(['CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes']);
 /** these draw a failure with COLORS.coral directly. In `night` coral would look like Claude's orange, so the build stops until the component takes `fail` from the palette;
  *  then its name leaves this list (test/taskA03.test.ts compares the list with the source files). */
 export const CORAL_FAILURE: ReadonlySet<string> = new Set(['CacheFlow', 'CountOff', 'DrawerStory', 'FridgeStory', 'HashRing', 'HashZones', 'NetworkGraph', 'NotebookStory', 'ReplicaFlow', 'ShardFlow']);
