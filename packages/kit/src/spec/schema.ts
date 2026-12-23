@@ -891,6 +891,57 @@ const LaneSpec = z.strictObject({
   card: z.strictObject({ key: z.string().min(1).max(20), value: z.string().min(1).max(36), at: A, is: z.enum(['fail', 'info']).default('fail') }), pulses: z.array(A).max(4).default([]), measure: z.strictObject({ at: A, text: z.string().min(1).max(30) }).optional(),
 });
 export const WindowLanesPropsSchema = z.strictObject({ frame: z.string().min(1).max(24).default('context window'), lanes: z.tuple([LaneSpec, LaneSpec]), ...courseBand });
+// night lesson 1.3: thinking and effort
+const LevelName = z.enum(['low', 'medium', 'high', 'xhigh', 'max']);
+export const RoutePlanPropsSchema = z.strictObject({
+  shop: z.string().min(1).max(16).default('Flowers'), vans_at: A, stops_at: A, /** the two 10:00 stops get their time */ morning_at: A,
+  /** one map, or two side by side. `plan`: which routes; `mark_at`: ✗ (a van must be at two 10:00 stops) or ✓, computed from the routes */
+  panels: z.array(z.strictObject({ name: z.string().min(1).max(24), seconds: z.number().int().min(1).max(600), ask_at: A, at: A, plan: z.enum(['clash', 'good']), mark_at: A })).min(1).max(2),
+  /** a dial with "?" under every map; one value 0..4 per map */
+  settings: z.strictObject({ at: A, values: z.array(z.number().min(0).max(4)).min(1).max(2) }).optional(),
+  /** one map: the effort dial beside it turns, then the routes change */
+  redo: z.strictObject({ from: LevelName, to: LevelName, turn_at: A, at: A, mark_at: A }).optional(),
+  label: z.string().min(1).max(24).optional(), ...courseBand,
+});
+export const RouteExpectSchema = z.strictObject({ clash: z.array(z.boolean()).optional() });
+const WhoKind = z.enum(['friend', 'model', 'claude']);
+export const ScratchPaperPropsSchema = z.strictObject({
+  /** friend = a person, model = any language model (neutral), claude = orange */
+  who: z.strictObject({ kind: WhoKind, name: z.string().min(1).max(20), at: A.default('scene_start'), then: z.strictObject({ kind: WhoKind, name: z.string().min(1).max(20), at: A }).optional() }),
+  asks: z.array(z.strictObject({ text: z.string().min(1).max(24), at: A, until: A.optional() })).min(1).max(3),
+  /** one sheet at a time; its lines are written on their words */
+  sheets: z.array(z.strictObject({ name: z.string().min(1).max(18).optional(), name_at: A.optional(), at: A, out_at: A.optional(), lines: z.array(z.strictObject({ text: z.string().min(1).max(24), at: A, strike_at: A.optional(), ok_at: A.optional() })).max(4).default([]), blank_at: A.optional(), blank_text: z.string().min(1).max(18).optional(), summary: z.strictObject({ at: A, lines: z.array(z.string().min(1).max(24)).min(1).max(4) }).optional() })).max(3).default([]),
+  answers: z.array(z.strictObject({ text: z.string().min(1).max(60), at: A, until: A.optional(), is: z.enum(['ok', 'fail']).optional(), mark_at: A.optional(), pieces: z.boolean().default(false), every: z.number().int().min(6).max(30).default(12) })).max(5).default([]),
+  answer_name: z.string().min(1).max(16).default('Answer'), answer_name_then: z.strictObject({ name: z.string().min(1).max(16), at: A }).optional(),
+  /** a dotted frame around paper and answer = the reply */
+  frame: z.strictObject({ text: z.string().min(1).max(20), at: A }).optional(),
+  thinks: z.array(A).max(4).default([]), pulses: z.array(z.strictObject({ part: z.enum(['sheet', 'answer', 'who']), at: A })).max(6).default([]), ...courseBand,
+});
+export const PaperPilesPropsSchema = z.strictObject({
+  /** two questions; `sheets` = how much thinking each gets */
+  rows: z.array(z.strictObject({ q: z.string().min(1).max(40), level: LevelName.optional(), mail: z.boolean().default(false), at: A, sheets: z.number().int().min(0).max(20), sheets_at: A, over: z.number().int().min(6).max(120).default(30), answer: z.string().min(1).max(24), answer_at: A, pulses: z.array(A).max(3).default([]) })).length(2),
+  bot: z.strictObject({ name: z.string().min(1).max(10).default('Claude'), at: A, think_at: z.array(A).max(3).default([]) }).optional(),
+  meters: z.strictObject({ time: z.string().min(1).max(12).default('time'), money: z.string().min(1).max(12).default('money'), at: A, pulses: z.array(A).max(3).default([]) }).optional(),
+  label: z.string().min(1).max(24).optional(), ...courseBand,
+});
+export const PilesExpectSchema = z.strictObject({ same_answer: z.boolean().optional() });
+export const EffortDialPropsSchema = z.strictObject({
+  name: z.string().min(1).max(10).default('effort'), name_at: A, /** five words: low, medium, high, xhigh, max light up */ steps: z.array(A).length(5), moves: z.array(z.strictObject({ to: LevelName, at: A })).max(12).default([]),
+  not: z.strictObject({ text: z.string().min(1).max(24), at: A, until: A }).optional(), bars: z.array(z.strictObject({ name: z.string().min(1).max(30), at: A })).max(3).default([]),
+  says: z.array(z.strictObject({ text: z.string().min(1).max(44), at: A, until: A.optional(), quote: z.boolean().default(false) })).max(6).default([]), ...courseBand,
+});
+export const BudgetBarPropsSchema = z.strictObject({
+  param: z.string().min(1).max(16).default('max_tokens'), limit: z.number().int().positive(), limit_at: A, label: z.string().min(1).max(24).default('toy numbers'),
+  thinking: z.strictObject({ tokens: z.number().int().positive(), at: A }), answer: z.strictObject({ tokens: z.number().int().positive(), at: A }), paid: z.strictObject({ text: z.string().min(1).max(30), at: A }),
+  small: z.strictObject({ limit: z.number().int().positive(), at: A, fill_at: A, lost_at: A, reason: z.string().min(1).max(16).default('max_tokens') }), pulses: z.array(A).max(4).default([]), ...courseBand,
+});
+export const BudgetExpectSchema = z.strictObject({ output: z.number().int().optional(), room_small: z.number().int().optional() });
+export const EffortStairsPropsSchema = z.strictObject({
+  jobs: z.array(z.strictObject({ level: LevelName, text: z.string().min(1).max(20), at: A })).max(5).default([]), label: z.string().min(1).max(44).default('starting points, test your own'),
+  examples: z.strictObject({ count: z.number().int().min(5).max(30), at: A, text: z.string().min(1).max(30) }),
+  /** the marker stands on `level`; from `check_at` the examples are checked, `good` of them pass */
+  runs: z.array(z.strictObject({ level: LevelName, at: A, check_at: A.optional(), good: z.number().int().min(0).optional(), verdict: z.strictObject({ text: z.string().min(1).max(30), at: A }).optional() })).min(1).max(5), pulses: z.array(A).max(4).default([]), ...courseBand,
+});
 const Token = z.string().min(1).max(30);
 const Score = z.number().int().min(0).max(100);
 export const NextTokenPropsSchema = z.strictObject({
@@ -957,8 +1008,14 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('PileChat', PileChatPropsSchema, { expect: PileExpectSchema.optional() }),
   custom('WindowBar', WindowBarPropsSchema, { expect: WindowBarExpectSchema.optional() }),
   custom('WindowLanes', WindowLanesPropsSchema),
+  custom('RoutePlan', RoutePlanPropsSchema, { expect: RouteExpectSchema.optional() }),
+  custom('ScratchPaper', ScratchPaperPropsSchema),
+  custom('PaperPiles', PaperPilesPropsSchema, { expect: PilesExpectSchema.optional() }),
+  custom('EffortDial', EffortDialPropsSchema),
+  custom('BudgetBar', BudgetBarPropsSchema, { expect: BudgetExpectSchema.optional() }),
+  custom('EffortStairs', EffortStairsPropsSchema),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes', 'RoutePlan', 'ScratchPaper', 'PaperPiles', 'EffortDial', 'BudgetBar', 'EffortStairs'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });
