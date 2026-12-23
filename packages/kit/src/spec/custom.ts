@@ -8,6 +8,9 @@ import { buildCache, eventSpacingProblems, MIN_NOTE_LEN, type CacheFlowProps } f
 import { checkCache } from '../cache';
 import { MIN_CLOCK_EVENT_GAP, buildClock, type HashClockProps } from '../custom/clockModel';
 import { checkCountOff, type CountOffProps } from '../custom/countOffModel';
+import { notebookProblems, type NotebookStoryProps } from '../custom/notebookModel';
+import { buildReplica, replicaProblems, type ReplicaFlowProps } from '../custom/replicaModel';
+import { checkReplication, type NodeId, type RepEvent, type RepExpect } from '../replication';
 import type { Anchor, CustomSpec } from './schema';
 
 type R = (a: Anchor, label: string) => number;
@@ -272,6 +275,52 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
       for (const x of fridgeProblems(out)) fail(x);
       return out as unknown as Record<string, unknown>;
     }
+    case 'NotebookStory': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `NotebookStory ${l}`);
+      const out: NotebookStoryProps = {
+        ...(p.hook ? { hook: { orders: p.hook.orders, back: p.hook.back, dbAt: r(p.hook.db_at, 'hook db_at'), crashAt: r(p.hook.crash_at, 'hook crash_at'), goneAt: r(p.hook.gone_at, 'hook gone_at'), clock: { from: p.hook.clock.from, to: p.hook.clock.to, at: r(p.hook.clock.at, 'hook clock') },
+          backAt: r(p.hook.back_at, 'hook back_at'), missingAt: r(p.hook.missing_at, 'hook missing_at'), messageAt: r(p.hook.message_at, 'hook message_at'), questionAt: r(p.hook.question_at, 'hook question_at'), notebookAt: r(p.hook.notebook_at, 'hook notebook_at') } } : {}),
+        ...(p.one ? { one: { at: r(p.one.at, 'one at'), name: { text: p.one.name.text, at: r(p.one.name.at, 'one name') }, readersAt: r(p.one.readers_at, 'one readers_at'), lostAt: r(p.one.lost_at, 'one lost_at'), until: r(p.one.until, 'one until') } } : {}),
+        ...(p.stack ? { stack: { at: r(p.stack.at, 'stack at'), cacheAt: r(p.stack.cache_at, 'stack cache_at'), dbAt: r(p.stack.db_at, 'stack db_at'), ringAt: r(p.stack.ring_at, 'stack ring_at') } } : {}),
+        ...(p.copy ? { copy: { at: r(p.copy.at, 'copy at'), othersAt: r(p.copy.others_at, 'copy others_at'), lines: p.copy.lines.map((a, i) => r(a, `copy line ${i + 1}`)), pageAt: r(p.copy.page_at, 'copy page_at'),
+          rename: { p: r(p.copy.rename.p, 'copy rename p'), r1: r(p.copy.rename.r1, 'copy rename r1'), r2: r(p.copy.rename.r2, 'copy rename r2') }, orders: p.copy.orders.map((a, i) => r(a, `copy order ${i + 1}`)), penAt: r(p.copy.pen_at, 'copy pen_at'), crossAt: r(p.copy.cross_at, 'copy cross_at') } } : {}),
+        ...(p.cards ? { cards: { items: p.cards.items.map((x) => ({ ...x, at: r(x.at, `card "${x.title}"`) })), ...(p.cards.until ? { until: r(p.cards.until, 'cards until') } : {}) } } : {}),
+        ...(p.coasts ? { coasts: { at: r(p.coasts.at, 'coasts at'), cutAt: r(p.coasts.cut_at, 'coasts cut_at'), cutText: p.coasts.cut_text, moveAt: r(p.coasts.move_at, 'coasts move_at'), rowsAt: r(p.coasts.rows_at, 'coasts rows_at'), barAt: r(p.coasts.bar_at, 'coasts bar_at'), barText: p.coasts.bar_text, ...(p.coasts.end_at ? { endAt: r(p.coasts.end_at, 'coasts end_at') } : {}) } } : {}),
+        pulses: p.pulses.map((a) => r(a, 'pulse')),
+        pills: p.pills.map((x) => ({ text: x.text, icon: x.icon, at: r(x.at, `pill "${x.text}"`), until: r(x.until, `pill "${x.text}" until`) })),
+        tags: resolveTags(p.tags, R, fail, 'NotebookStory'),
+        chips: p.chips.map((x) => ({ text: x.text, at: r(x.at, `chip "${x.text}"`), until: r(x.until, `chip "${x.text}" until`) })),
+      };
+      for (const x of notebookProblems(out)) fail(x);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ReplicaFlow': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `ReplicaFlow ${l}`), opt = (a: Anchor | undefined, l: string) => (a ? r(a, l) : undefined);
+      const arrive = (a: Partial<Record<NodeId, Anchor>> | undefined, id: string) => (a ? { arrive: Object.fromEntries(Object.entries(a).map(([n, x]) => [n, r(x as Anchor, `event ${id} arrive ${n}`)])) } : {});
+      const events = p.events.map((e) => ({ ...e, at: r(e.at, `event ${e.id}`), ...('arrive' in e ? arrive(e.arrive as Partial<Record<NodeId, Anchor>> | undefined, e.id) : {}) })) as unknown as RepEvent[];
+      const out: ReplicaFlowProps = {
+        init: p.init, events, showSaved: p.show_saved,
+        ...(p.names ? { names: { at: r(p.names.at, 'names'), until: r(p.names.until, 'names until') } } : {}),
+        ...(p.ranges_at ? { rangesAt: opt(p.ranges_at, 'ranges_at') } : {}),
+        traffic: p.traffic.map((x) => ({ at: r(x.at, 'traffic'), until: r(x.until, 'traffic until'), to: x.to, every: x.every })),
+        rates: p.rates.map((x) => ({ at: r(x.at, `rate "${x.text}"`), text: x.text, unit: x.unit, ...(x.note ? { note: x.note } : {}) })),
+        ...(p.rates_until ? { ratesUntil: opt(p.rates_until, 'rates_until') } : {}),
+        ...(p.page ? { page: { title: p.page.title, at: r(p.page.at, 'page'), reads: p.page.reads, ...(p.page.until ? { until: r(p.page.until, 'page until') } : {}) } } : {}),
+        steps: p.steps.map((x) => ({ no: x.no, text: x.text, at: r(x.at, `step ${x.no}`) })),
+        ...(p.steps_until ? { stepsUntil: opt(p.steps_until, 'steps_until') } : {}),
+        ...(p.backup ? { backup: { at: r(p.backup.at, 'backup'), rows: p.backup.rows } } : {}),
+        facts: p.facts.map((x) => ({ from: x.from, to: x.to, at: r(x.at, `fact "${x.from}"`) })),
+        ...(p.label ? { label: { text: p.label.text, at: r(p.label.at, 'label'), until: r(p.label.until, 'label until') } } : {}),
+        focus: p.focus.map((x) => ({ nodes: x.nodes, at: r(x.at, 'focus') })),
+        pulses: p.pulses.map((x) => ({ at: r(x.at, 'pulse'), ...(x.until ? { until: r(x.until, 'pulse until') } : {}), part: x.part, ...(x.order ? { order: x.order } : {}) })),
+        ...(p.question ? { question: { at: r(p.question.at, 'question'), until: r(p.question.until, 'question until') } } : {}),
+        pills: p.pills.map((x) => ({ text: x.text, icon: x.icon, at: r(x.at, `pill "${x.text}"`), until: r(x.until, `pill "${x.text}" until`) })),
+        tags: resolveTags(p.tags, R, fail, 'ReplicaFlow'),
+        chips: p.chips.map((x) => ({ text: x.text, at: r(x.at, `chip "${x.text}"`), until: r(x.until, `chip "${x.text}" until`) })),
+      };
+      for (const x of replicaProblems(buildReplica(out))) fail(x);
+      return out as unknown as Record<string, unknown>;
+    }
     case 'HashRing': {
       const p = spec.props;
       const servers = p.servers.map((s) => ({ id: s.id, label: s.label ?? s.id, ...(s.hash_name ? { hashName: s.hash_name } : {}), vnodes: s.vnodes, weight: s.weight, active: s.active, at: s.at ? R(s.at, `HashRing server ${s.id} lands`) : 0 }));
@@ -336,4 +385,16 @@ export const clockStoryChecks = (spec: CustomSpec, cprops: Record<string, unknow
   const win = (w?: [Anchor, Anchor]): ResolvedWindow | undefined => (w ? [R(w[0], 'HashClock expect window from'), R(w[1], 'HashClock expect window to')] : undefined);
   const ex = spec.expect;
   for (const x of checkRing(m.sim, m.eventFrames, sceneFrames, ex as never, { owner_of: (ex.owner_of ?? []).map((c) => win(c.window)), hours: (ex.hours ?? []).map((c) => win(c.window)) })) fail(x);
+};
+
+/** ReplicaFlow `expect:` (TASK-035): what each database holds, when "saved" is said, how many primaries there are */
+export const replicaStoryChecks = (spec: CustomSpec, cprops: Record<string, unknown>, R: R, fail: Fail): void => {
+  if (spec.custom !== 'ReplicaFlow' || !spec.expect) return;
+  const r = (a: Anchor) => R(a, 'ReplicaFlow expect'), ex = spec.expect;
+  const at: RepExpect = {
+    rows: ex.rows?.map((c) => ({ ...c, at: r(c.at) })), read: ex.read, saved: ex.saved,
+    primaries: ex.primaries?.map((c) => ({ count: c.count, from: r(c.from), ...(c.to ? { to: r(c.to) } : {}) })),
+    values: ex.values?.map((c) => ({ ...c, at: r(c.at) })),
+  };
+  for (const x of checkReplication(buildReplica(cprops as unknown as ReplicaFlowProps).sim, at)) fail(x);
 };

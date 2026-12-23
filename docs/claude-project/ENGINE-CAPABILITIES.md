@@ -102,3 +102,13 @@ Series look (dark "abyss" stage, grain, vignette, per-chapter hue `CHAPTER_HUES`
   - `crash_at` (the cache crashes; a `write_back` still on its way is lost; cannot be combined with `flush`).
   - On events: `stops{onward, back, answer}` (a miss waits for the words), `flush` (the late write lands), `text` (reset chip).
 - **Memory-tag underline** sits under the accent word in CacheFlow and FridgeStory (`TitleStamp underlineAt: accent`; the default is unchanged for other scenes).
+
+## TASK-035 additions (EP04)
+- **`ReplicaFlow`** (`type: custom`, `custom: ReplicaFlow`): one fixed picture, App (left) · Primary (top, blue) · Replica 1 and Replica 2 (below, teal). Every row, "saved", role and token comes from `packages/kit/src/replication/simulate.ts`.
+  - `init{p, r1, r2}`: orders 1..n each database holds at the start (max 10). `events[{id, at, kind, …}]`:
+    `write{n, ack: async|sync|one, arrive{r1, r2}?, value?, to?}` (`arrive` = the word on which the copy lands), `read{from, n}`, `ping{from, to}`, `quiet|crash|promote|fence|catchup{node}`, `vote{node, voters}`, `cut`, `heal`, `delete_all{arrive?}`, `reset{to?, text?}` (back to the start, or to the state right after event `to`). Events may start before frame 0 (`scene_start @-100`) to open on a finished situation.
+  - Missing row = grey dashed gap; two values for one order, or a dead database = coral. The name on a card follows its role, so "Primary" moves with a promote.
+  - Also: `names` (Maya, Leo, Sam on the cards), `ranges_at` ("1–9"), `traffic[]`, `rates[]`, `page{title, reads[]}` (the App box as "my orders"), `show_saved`, `steps[≤ 3]`, `backup{rows}`, `facts[≤ 2]`, `label`, `focus[]`, `pulses[{part, order?, until?}]`, `question`, `pills`, `tags`, `chips` (name of the idea, bottom band; tags and chips never overlap).
+  - `expect`: `rows[{node, orders: "1-9"|"1-8,10"|"none", at}]`, `read[{event, found}]`, `saved[{event, is, copies?}]`, `primaries[{count, from, to?}]`, `values[{node, order, value, at}]`.
+- **`NotebookStory`** (`type: custom`, `custom: NotebookStory`): the class notebook, flat line shapes. Beats: `hook` (a database dies, one order missing, a notebook glows in), `one` (everyone waits, all gone), `stack` (servers → cache → one database with a ring), `copy` (a line travels to two copies, the names change, orders 1–3), `cards` (icons `db|cloud`), `coasts` (two sites, link cut, different writes, a long bar). The build fails when beats are out of order or a line leaves before the last one has arrived.
+- `custom/flowShared.tsx`: chips, name chips, memory tags and icons shared by both.

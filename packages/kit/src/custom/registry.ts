@@ -11,13 +11,15 @@ import { HashRing, timeline as hashRingTimeline } from './HashRing';
 import { HashZones } from './HashZones';
 import { timeline as hashRoadTimeline } from './HashRoad';
 import { timeline as hashZonesTimeline } from './HashZones';
+import { NotebookStory, timeline as notebookStoryTimeline } from './NotebookStory';
 import { Outro, timeline as outroTimeline } from './Outro';
+import { ReplicaFlow, timeline as replicaFlowTimeline } from './ReplicaFlow';
 import { StepList, timeline as stepListTimeline } from './StepList';
 import type { CustomTimeline } from './timeline';
 
 export type CustomHold = { at: number; frames: number; cue: 'pause' | 'none' };
 export type CustomSceneProps = { sceneFrames: number; props: Record<string, unknown>; holds?: CustomHold[] };
-export const CUSTOM_COMPONENTS: Record<string, React.ComponentType<CustomSceneProps>> = { StepList, CompareTable, FlipCards, Outro, HashRing, HashZones, CacheFlow, HashClock, CountOff, FridgeStory };
+export const CUSTOM_COMPONENTS: Record<string, React.ComponentType<CustomSceneProps>> = { StepList, CompareTable, FlipCards, Outro, HashRing, HashZones, CacheFlow, HashClock, CountOff, FridgeStory, NotebookStory, ReplicaFlow };
 
 /** TASK-018: activity windows per custom component, read by the empty-stage lint (a new custom component adds its `timeline` here — docs/STORYBOARD-PLAYBOOK.md). */
-export const CUSTOM_TIMELINES: Record<string, CustomTimeline> = { StepList: stepListTimeline, CompareTable: compareTableTimeline, FlipCards: flipCardsTimeline, Outro: outroTimeline, HashRing: hashRingTimeline, HashZones: hashZonesTimeline, HashRoad: hashRoadTimeline, CacheFlow: cacheFlowTimeline, HashClock: hashClockTimeline, CountOff: countOffTimeline, FridgeStory: fridgeStoryTimeline };
+export const CUSTOM_TIMELINES: Record<string, CustomTimeline> = { StepList: stepListTimeline, CompareTable: compareTableTimeline, FlipCards: flipCardsTimeline, Outro: outroTimeline, HashRing: hashRingTimeline, HashZones: hashZonesTimeline, HashRoad: hashRoadTimeline, CacheFlow: cacheFlowTimeline, HashClock: hashClockTimeline, CountOff: countOffTimeline, FridgeStory: fridgeStoryTimeline, NotebookStory: notebookStoryTimeline, ReplicaFlow: replicaFlowTimeline };

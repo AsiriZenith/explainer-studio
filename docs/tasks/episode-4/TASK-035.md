@@ -110,3 +110,18 @@ Order: 1 → 6 (Gate B, draft). **Stop after the draft** and report; run 7–9 (
 
 ## Report
 Short: Summary, Decisions, Problems, Questions, **Watch these** (`renders\review\index.html`), Cleanup (sizes; delete nothing).
+
+## Gate B passed: run Gate C now (Asiri, 2026-12-23)
+Run this section only when Asiri starts it: that is the approval of the 9:45 draft (REPORT-035), with **one change, a shorter outro**.
+1. Write `storyboard\APPROVED` with `all` and a line "approved by Asiri 2026-12-23 (REPORT-035 draft), outro shortened".
+2. **S15 only:** `tail` 570 → **240** (about 8 s after the voice, was about 19 s). Update the note in `S15-outro.md`. Narration, pills and card stay as they are.
+   This replaces "≥ 20 s of end-screen space" in step 5. The scene should be about 30 s and the video about 9:34.
+   Check that the music fades out cleanly at the new end, and that the outro last-frame check still passes (Like · Share · Subscribe complete).
+3. Change nothing else. REPORT-035 questions: the length is fine after this cut, and the draft is approved.
+4. Run steps 7–9. Compare a few frames of the final with the draft. Keep the approved mix (the draft measured −1.3 dBTP); report the measured value.
+5. `upload.md`: the YouTube end screen is the **last 20 seconds** of the video (the YouTube maximum). It starts while the voice still says like, share and subscribe.
+   Give the exact start time. Check on stills that the right side (x ≥ 1200) is free for all of those 20 seconds.
+6. `chapters.txt`: Hook, Quick check and Recap are in it, it starts at 0:00 and every chapter is ≥ 10 s.
+7. Guide link https://uncodedev-org.github.io/ep04/: HTTP 200? If not, put "push `uncodedev-guides`" at the top of the report.
+8. Thumbnails: if `youtube\thumb-src-1.png` to `-3.png` exist, make them with the overlay settings; if not, say so and finish the rest.
+9. Report as `docs/reports/episode-4/REPORT-035-final.md`. Add "outro tail 240 is the default from EP04 on" to `LESSONS-EP04.md`. Delete nothing, no commit, no push, no upload.

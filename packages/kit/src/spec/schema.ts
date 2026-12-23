@@ -472,6 +472,79 @@ export const FridgeStoryPropsSchema = z.strictObject({
   tags: z.array(MemoryTag).max(3).default([]),
 }).refine((p) => p.hook || p.trip || p.shelves || p.cards || p.rush, 'FridgeStory needs one of hook, trip, shelves, cards, rush');
 
+// ── NotebookStory + ReplicaFlow (TASK-035): EP04's class notebook and its one fixed app picture (App · Primary · Replica 1 · Replica 2) ──────────────────
+const NameChipSpec = z.strictObject({ text: z.string().min(1).max(30), at: AnchorSchema, until: AnchorSchema });
+export const NotebookStoryPropsSchema = z.strictObject({
+  /** S01: the only database dies, the shop is back with one order missing; last: a notebook glows in */
+  hook: z.strictObject({
+    orders: z.number().int().min(2).max(10).default(10), back: z.number().int().min(1).max(10).default(9),
+    db_at: AnchorSchema, crash_at: AnchorSchema, gone_at: AnchorSchema, clock: z.strictObject({ from: z.string().min(1).max(5), to: z.string().min(1).max(5), at: AnchorSchema }),
+    back_at: AnchorSchema, missing_at: AnchorSchema, message_at: AnchorSchema, question_at: AnchorSchema, notebook_at: AnchorSchema,
+  }).optional(),
+  /** S03: one notebook, everyone waits, it is gone */
+  one: z.strictObject({ at: AnchorSchema, name: z.strictObject({ text: z.string().min(1).max(20), at: AnchorSchema }), readers_at: AnchorSchema, lost_at: AnchorSchema, until: AnchorSchema }).optional(),
+  /** S03: App servers → Cache → one Database with a ring */
+  stack: z.strictObject({ at: AnchorSchema, cache_at: AnchorSchema, db_at: AnchorSchema, ring_at: AnchorSchema }).optional(),
+  /** S04: lines travel from the writer to two copies; the names change; orders 1, 2, 3 */
+  copy: z.strictObject({
+    at: AnchorSchema, others_at: AnchorSchema, lines: z.array(AnchorSchema).min(1).max(3), page_at: AnchorSchema,
+    rename: z.strictObject({ p: AnchorSchema, r1: AnchorSchema, r2: AnchorSchema }), orders: z.array(AnchorSchema).min(1).max(3), pen_at: AnchorSchema, cross_at: AnchorSchema,
+  }).optional(),
+  cards: z.strictObject({ items: z.array(z.strictObject({ title: z.string().min(1).max(20), note: z.string().min(1).max(24), icon: z.enum(['db', 'cloud']), at: AnchorSchema })).min(2).max(3), until: AnchorSchema.optional() }).optional(),
+  /** S12: two sites, the link is cut, each side has writes the other lacks, a long repair */
+  coasts: z.strictObject({ at: AnchorSchema, cut_at: AnchorSchema, cut_text: z.string().min(1).max(6), move_at: AnchorSchema, rows_at: AnchorSchema, bar_at: AnchorSchema, bar_text: z.string().min(1).max(20), end_at: AnchorSchema.optional() }).optional(),
+  pulses: z.array(AnchorSchema).default([]),
+  pills: z.array(CountPill).max(2).default([]),
+  tags: z.array(MemoryTag).max(3).default([]),
+  chips: z.array(NameChipSpec).max(3).default([]),
+}).refine((p) => p.hook || p.one || p.stack || p.copy || p.cards || p.coasts, 'NotebookStory needs one of hook, one, stack, copy, cards, coasts');
+
+const RepNode = z.enum(['p', 'r1', 'r2']);
+const OrderNo = z.number().int().min(1).max(10);
+const RepArrive = z.strictObject({ p: AnchorSchema.optional(), r1: AnchorSchema.optional(), r2: AnchorSchema.optional() }).optional();
+const repEvent = <K extends string, S extends z.ZodRawShape>(kind: K, shape: S) => z.strictObject({ id: RingId, at: AnchorSchema, kind: z.literal(kind), ...shape });
+/** the events are explained in replication/simulate.ts; `arrive` = the word on which a copy LANDS on that replica */
+const RepEventSchema = z.discriminatedUnion('kind', [
+  repEvent('write', { n: OrderNo, value: z.string().min(1).max(6).optional(), to: RepNode.optional(), ack: z.enum(['async', 'sync', 'one']).default('async'), arrive: RepArrive }),
+  repEvent('read', { from: RepNode, n: OrderNo }),
+  repEvent('ping', { from: RepNode, to: RepNode }),
+  repEvent('quiet', { node: RepNode }), repEvent('crash', { node: RepNode }), repEvent('promote', { node: RepNode }), repEvent('fence', { node: RepNode }), repEvent('catchup', { node: RepNode }),
+  repEvent('vote', { node: RepNode, voters: z.array(RepNode).min(1).max(3) }),
+  repEvent('cut', {}), repEvent('heal', {}),
+  repEvent('delete_all', { arrive: RepArrive }),
+  repEvent('reset', { to: RingId.optional(), text: z.string().min(1).max(20).optional() }),
+]);
+/** ReplicaFlow story checks: orders are written "1-9", "1-8,10" or "none" */
+export const ReplicaExpectSchema = z.strictObject({
+  rows: z.array(z.strictObject({ node: RepNode, orders: z.string().regex(/^(none|\d+(-\d+)?(,\d+(-\d+)?)*)$/), at: AnchorSchema })).optional(),
+  read: z.array(z.strictObject({ event: RingId, found: z.boolean() })).optional(),
+  saved: z.array(z.strictObject({ event: RingId, is: z.boolean(), copies: z.number().int().min(0).max(2).optional() })).optional(),
+  primaries: z.array(z.strictObject({ count: z.number().int().min(0).max(3), from: AnchorSchema, to: AnchorSchema.optional() })).optional(),
+  values: z.array(z.strictObject({ node: RepNode, order: OrderNo, value: z.string().min(1), at: AnchorSchema })).optional(),
+});
+export const ReplicaFlowPropsSchema = z.strictObject({
+  init: z.strictObject({ p: z.number().int().min(0).max(10), r1: z.number().int().min(0).max(10), r2: z.number().int().min(0).max(10) }),
+  events: z.array(RepEventSchema).default([]),
+  names: z.strictObject({ at: AnchorSchema, until: AnchorSchema }).optional(),
+  ranges_at: AnchorSchema.optional(),
+  traffic: z.array(z.strictObject({ at: AnchorSchema, until: AnchorSchema, to: z.array(RepNode).min(1).max(3), every: z.number().int().min(4).max(60).default(12) })).default([]),
+  rates: z.array(z.strictObject({ at: AnchorSchema, text: z.string().min(1).max(8), unit: z.string().min(1).max(20), note: z.string().min(1).max(20).optional() })).default([]),
+  rates_until: AnchorSchema.optional(),
+  page: z.strictObject({ title: z.string().min(1).max(12), at: AnchorSchema, reads: z.array(RingId).min(1), until: AnchorSchema.optional() }).optional(),
+  show_saved: z.boolean().default(false),
+  steps: z.array(z.strictObject({ no: z.number().int().min(1).max(5), text: z.string().min(1).max(12), at: AnchorSchema })).max(3).default([]),
+  steps_until: AnchorSchema.optional(),
+  backup: z.strictObject({ at: AnchorSchema, rows: OrderNo }).optional(),
+  facts: z.array(z.strictObject({ from: z.string().min(1).max(26), to: z.string().min(1).max(10), at: AnchorSchema })).max(2).default([]),
+  label: z.strictObject({ text: z.string().min(1).max(20), at: AnchorSchema, until: AnchorSchema }).optional(),
+  focus: z.array(z.strictObject({ nodes: z.union([z.literal('all'), z.array(RepNode).min(1)]), at: AnchorSchema })).default([]),
+  pulses: z.array(z.strictObject({ at: AnchorSchema, until: AnchorSchema.optional(), part: z.enum(['p', 'r1', 'r2', 'app', 'backup']), order: OrderNo.optional() })).default([]),
+  question: z.strictObject({ at: AnchorSchema, until: AnchorSchema }).optional(),
+  pills: z.array(CountPill).max(2).default([]),
+  tags: z.array(MemoryTag).max(3).default([]),
+  chips: z.array(NameChipSpec).max(3).default([]),
+});
+
 export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('StepList', StepListPropsSchema),
   custom('CompareTable', CompareTablePropsSchema),
@@ -483,8 +556,10 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('HashClock', HashClockPropsSchema, { expect: ClockExpectSchema.optional() }),
   custom('CountOff', CountOffPropsSchema, { expect: CountOffExpectSchema.optional() }),
   custom('FridgeStory', FridgeStoryPropsSchema, { expect: FridgeExpectSchema.optional() }),
+  custom('NotebookStory', NotebookStoryPropsSchema),
+  custom('ReplicaFlow', ReplicaFlowPropsSchema, { expect: ReplicaExpectSchema.optional() }),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });
