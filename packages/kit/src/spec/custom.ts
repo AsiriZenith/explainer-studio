@@ -32,6 +32,7 @@ import { barProblems as windowBarProblems, lanesProblems, type Lane, type Window
 import { PLANS, clashVan, routeProblems, type RoutePlanProps } from '../custom/routeModel';
 import { scratchProblems, type ScratchPaperProps } from '../custom/scratchModel';
 import { budgetProblems, dialProblems, levelNo, pilesProblems, stairsProblems, type BudgetBarProps, type DialProps, type PaperPilesProps, type StairsProps } from '../custom/effortModel';
+import { cornersProblems, fleetProblems, gateProblems, priceProblems, startsProblems, streetProblems, testProblems, type CornersProps, type FleetProps, type GateProps, type PriceProps, type StartsProps, type StreetProps, type TestProps, type TestSide } from '../custom/vehicleModel';
 import { nextTokenProblems, type NextTokenProps } from '../custom/nextTokenModel';
 import { freeArea } from '../custom/whiteArea';
 import { examProblems, lessonProblems, type ExamCardProps } from '../custom/examModel';
@@ -659,6 +660,65 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
         runs: p.runs.map((x, i) => ({ level: x.level, at: r(x.at, `run ${i + 1}`), ...(x.check_at !== undefined ? { checkAt: r(x.check_at, `run ${i + 1} check_at`) } : {}), ...(x.good !== undefined ? { good: x.good } : {}), ...(x.verdict ? { verdict: { text: x.verdict.text, at: r(x.verdict.at, `run ${i + 1} verdict`) } } : {}) })), pulses: p.pulses.map((a, i) => r(a, `pulse ${i + 1}`)), ...courseBand(p, R, fail, 'EffortStairs'),
       };
       for (const x of stairsProblems(out)) fail(`EffortStairs: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'VehicleStreet': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `VehicleStreet ${l}`);
+      const out: StreetProps = {
+        pile: p.pile, pileAt: r(p.pile_at, 'pile_at'), doors: p.doors.map((d) => ({ name: d.name, icon: d.icon, at: r(d.at, `door "${d.name}"`) })), craneAt: r(p.crane_at, 'crane_at'), ...(p.away ? { away: { at: r(p.away.at, 'away'), back: r(p.away.back, 'away back') } } : {}),
+        trips: p.trips.map((t, i) => ({ by: t.by, door: t.door - 1, at: r(t.at, `trip ${i + 1}`), land: r(t.land, `trip ${i + 1} land`) })), ...(p.hang ? { hang: { at: r(p.hang.at, 'hang') } } : {}), ...(p.beam ? { beam: { at: r(p.beam.at, 'beam'), land: r(p.beam.land, 'beam land') } } : {}), ...(p.stream ? { stream: { at: r(p.stream.at, 'stream'), every: p.stream.every, count: p.stream.count } } : {}),
+        cards: p.cards.map((c) => ({ title: c.title, at: r(c.at, `card "${c.title}"`), right: r(c.right, `card "${c.title}" right`), time: { value: c.time.value, at: r(c.time.at, `card "${c.title}" time`) }, cost: { value: c.cost.value, over: c.cost.over, at: r(c.cost.at, `card "${c.title}" cost`) } })), ...(p.label ? { label: p.label } : {}), ...courseBand(p, R, fail, 'VehicleStreet'),
+      };
+      for (const x of streetProblems(out, spec.expect?.cheaper !== undefined ? { cheaper: spec.expect.cheaper - 1 } : undefined)) fail(`VehicleStreet: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'VehicleFleet': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `VehicleFleet ${l}`);
+      const out: FleetProps = {
+        items: p.items.map((x) => ({ kind: x.kind, load: x.load, loadAt: r(x.load_at, `${x.kind} load_at`), name: x.name, at: r(x.at, x.kind), ...(x.model && x.model_at !== undefined ? { model: x.model, modelAt: r(x.model_at, `${x.kind} model_at`) } : {}), ...(x.gist && x.gist_at !== undefined ? { gist: x.gist, gistAt: r(x.gist_at, `${x.kind} gist_at`) } : {}) })),
+        claude: p.claude, ...(p.date ? { date: { text: p.date.text, at: r(p.date.at, 'date') } } : {}), pulses: p.pulses.map((a, i) => r(a, `pulse ${i + 1}`)), ...courseBand(p, R, fail, 'VehicleFleet'),
+      };
+      p.items.forEach((x) => { if ((x.model === undefined) !== (x.model_at === undefined) || (x.gist === undefined) !== (x.gist_at === undefined)) fail(`VehicleFleet: ${x.kind}: model and model_at, gist and gist_at belong together`); });
+      for (const x of fleetProblems(out)) fail(`VehicleFleet: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'PriceBars': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `PriceBars ${l}`), d = p.day;
+      const out: PriceProps = {
+        rows: p.rows.map((x) => ({ kind: x.kind, name: x.name, input: x.input, output: x.output, from: x.from, at: r(x.at, `row "${x.name}"`) })), unit: p.unit, date: { text: p.date.text, at: r(p.date.at, 'date'), pulses: p.date.pulses.map((a, i) => r(a, `date pulse ${i + 1}`)) }, outputAt: r(p.output_at, 'output_at'), factor: { at: r(p.factor.at, 'factor'), over: p.factor.over },
+        day: { oneAt: r(d.one_at, 'day one_at'), manyAt: r(d.many_at, 'day many_at'), until: r(d.until, 'day until'), questions: d.questions, tokens: d.tokens, label: d.label }, ...courseBand(p, R, fail, 'PriceBars'),
+      };
+      for (const x of priceProblems(out, spec.expect)) fail(`PriceBars: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ThreeCorners': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `ThreeCorners ${l}`), corner = (id: 'quality' | 'speed' | 'cost') => ({ name: p[id].name, q: p[id].q, at: r(p[id].at, id), qAt: r(p[id].q_at, `${id} q_at`) });
+      const out: CornersProps = { center: p.center, askAt: r(p.ask_at, 'ask_at'), corners: { quality: corner('quality'), speed: corner('speed'), cost: corner('cost') }, decideAt: r(p.decide_at, 'decide_at'), jobs: p.jobs.map((j) => ({ text: j.text, corner: j.corner, at: r(j.at, `job "${j.text}"`), land: r(j.land, `job "${j.text}" land`) })), ...courseBand(p, R, fail, 'ThreeCorners') };
+      for (const x of cornersProblems(out)) fail(`ThreeCorners: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'RuleGate': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `RuleGate ${l}`);
+      const out: GateProps = { gateAt: r(p.gate_at, 'gate_at'), sign: p.sign, signAt: r(p.sign_at, 'sign_at'), rule: p.rule, ruleAt: r(p.rule_at, 'rule_at'), names: p.names, arriveAt: r(p.arrive_at, 'arrive_at'), stops: [r(p.stops[0], 'stop 1'), r(p.stops[1], 'stop 2')], passAt: r(p.pass_at, 'pass_at'), later: { text: p.later.text, at: r(p.later.at, 'later') }, label: p.label, ...courseBand(p, R, fail, 'RuleGate') };
+      for (const x of gateProblems(out)) fail(`RuleGate: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'TwoStarts': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `TwoStarts ${l}`), d = p.dial;
+      const out: StartsProps = {
+        ends: p.ends, paths: p.paths.map((x, i) => ({ when: x.when, whenAt: r(x.when_at, `path ${i + 1}`), then: x.then, thenAt: r(x.then_at, `path ${i + 1} then`), until: r(x.until, `path ${i + 1} until`) })), moves: p.moves.map((m, i) => ({ to: m.to - 1, at: r(m.at, `move ${i + 1}`), fresh: m.fresh || i === 0 })), marks: p.marks.map((m, i) => ({ is: m.is, at: r(m.at, `mark ${i + 1}`), until: r(m.until, `mark ${i + 1} until`) })),
+        ...(d ? { dial: { at: r(d.at, 'dial'), from: d.from, to: d.to, turnAt: r(d.turn_at, 'dial turn_at'), ...(d.ghost ? { ghost: { to: d.ghost.to - 1, at: r(d.ghost.at, 'dial ghost') } } : {}) } } : {}), pulses: p.pulses.map((a, i) => r(a, `pulse ${i + 1}`)), ...courseBand(p, R, fail, 'TwoStarts'),
+      };
+      for (const x of startsProblems(out)) fail(`TwoStarts: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ModelTest': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `ModelTest ${l}`), side = (s: typeof p.sides[number]): TestSide => ({ name: s.name, kind: s.kind, at: r(s.at, `"${s.name}"`), runAt: r(s.run_at, `"${s.name}" run_at`), over: s.over, wrong: s.wrong, ...(s.time !== undefined ? { time: s.time } : {}), ...(s.cost !== undefined ? { cost: s.cost } : {}), ...(s.gone ? { gone: { text: s.gone.text, at: r(s.gone.at, `"${s.name}" gone`) } } : {}) });
+      const out: TestProps = {
+        ...(p.few ? { few: { at: r(p.few.at, 'few'), ask: p.few.ask, tickAt: r(p.few.tick_at, 'few tick_at'), happyAt: r(p.few.happy_at, 'few happy_at'), noAt: r(p.few.no_at, 'few no_at'), mark: p.few.mark } } : {}), ...(p.collect ? { collect: { at: r(p.collect.at, 'collect'), text: p.collect.text, answersAt: r(p.collect.answers_at, 'collect answers_at'), answers: p.collect.answers } } : {}), sides: [side(p.sides[0]), side(p.sides[1])], rows: p.rows, countAt: r(p.count_at, 'count_at'),
+        ...(p.meters ? { meters: { timeAt: r(p.meters.time_at, 'time_at'), costAt: r(p.meters.cost_at, 'cost_at') } } : {}), ...(p.flag ? { flag: { row: p.flag.row - 1, at: r(p.flag.at, 'flag'), text: p.flag.text } } : {}), ...(p.winner ? { winner: { side: p.winner.side - 1, at: r(p.winner.at, 'winner'), text: p.winner.text } } : {}), pulses: p.pulses.map((a, i) => r(a, `pulse ${i + 1}`)), label: p.label, ...courseBand(p, R, fail, 'ModelTest'),
+      };
+      for (const x of testProblems(out, spec.expect)) fail(`ModelTest: ${x}`);
       return out as unknown as Record<string, unknown>;
     }
     case 'NextToken': {

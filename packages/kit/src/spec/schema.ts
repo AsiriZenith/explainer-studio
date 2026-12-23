@@ -942,6 +942,42 @@ export const EffortStairsPropsSchema = z.strictObject({
   /** the marker stands on `level`; from `check_at` the examples are checked, `good` of them pass */
   runs: z.array(z.strictObject({ level: LevelName, at: A, check_at: A.optional(), good: z.number().int().min(0).optional(), verdict: z.strictObject({ text: z.string().min(1).max(30), at: A }).optional() })).min(1).max(5), pulses: z.array(A).max(4).default([]), ...courseBand,
 });
+// night lesson 1.4: choosing a model (a bicycle, a van, a truck and a crane)
+const VehicleName = z.enum(['bicycle', 'van', 'truck', 'crane']);
+const Text = (n: number) => z.string().min(1).max(n);
+const Share = z.number().min(0).max(1);
+export const VehicleStreetPropsSchema = z.strictObject({
+  pile: Text(16).default('messages'), pile_at: A, doors: z.array(z.strictObject({ name: Text(12), icon: z.enum(['bill', 'box', 'back']), at: A })).length(3), crane_at: A, /** the crane steps back for the bicycle, and returns */ away: z.strictObject({ at: A, back: A }).optional(),
+  trips: z.array(z.strictObject({ by: z.enum(['crane', 'bicycle']), door: z.number().int().min(1).max(3), at: A, land: A })).max(8).default([]), /** at the end a letter hangs on the hook */ hang: z.strictObject({ at: A }).optional(),
+  /** the crane lifts a steel beam onto the middle house */ beam: z.strictObject({ at: A, land: A }).optional(), /** many bicycles, one after the other */ stream: z.strictObject({ at: A, every: z.number().int().min(6).max(60).default(16), count: z.number().int().min(1).max(12) }).optional(),
+  cards: z.array(z.strictObject({ title: Text(28), at: A, right: A, time: z.strictObject({ value: Share, at: A }), cost: z.strictObject({ value: Share, at: A, over: z.number().int().min(1).max(120).default(40) }) })).max(2).default([]), label: Text(24).optional(), ...courseBand,
+});
+export const StreetExpectSchema = z.strictObject({ /** this card costs less */ cheaper: z.number().int().min(1).max(2).optional() });
+export const VehicleFleetPropsSchema = z.strictObject({
+  items: z.array(z.strictObject({ kind: VehicleName, load: Text(20), load_at: A, name: Text(16), at: A, model: Text(20).optional(), model_at: A.optional(), gist: Text(48).optional(), gist_at: A.optional() })).min(2).max(4),
+  /** the names are Claude models: orange */ claude: z.boolean().default(true), date: z.strictObject({ text: Text(20), at: A }).optional(), pulses: z.array(A).max(4).default([]), ...courseBand,
+});
+const Cents = z.number().positive();
+export const PriceBarsPropsSchema = z.strictObject({
+  /** cents per million tokens, cheapest first */ rows: z.array(z.strictObject({ kind: VehicleName, name: Text(20), input: Cents, output: Cents, from: z.boolean().default(false), at: A })).min(2).max(4),
+  unit: Text(30).default('per million tokens'), date: z.strictObject({ text: Text(20), at: A, pulses: z.array(A).max(4).default([]) }), output_at: A, factor: z.strictObject({ at: A, over: z.number().int().min(20).max(120).default(50) }),
+  day: z.strictObject({ one_at: A, many_at: A, until: A, questions: z.number().int().positive(), tokens: z.number().int().positive(), label: Text(60) }), ...courseBand,
+});
+export const PriceExpectSchema = z.strictObject({ factor: z.number().optional(), out_times: z.number().optional(), /** dollars a day, per row */ day: z.array(z.number()).optional() });
+const Corner = z.strictObject({ name: Text(12), q: Text(44), at: A, q_at: A });
+export const ThreeCornersPropsSchema = z.strictObject({ center: Text(16).default('your job'), ask_at: A, quality: Corner, speed: Corner, cost: Corner, decide_at: A, jobs: z.array(z.strictObject({ text: Text(24), corner: z.enum(['quality', 'speed', 'cost']), at: A, land: A })).max(3).default([]), ...courseBand });
+export const RuleGatePropsSchema = z.strictObject({ gate_at: A, sign: Text(24), sign_at: A, rule: Text(24), rule_at: A, names: z.tuple([Text(12), Text(12), Text(12)]), arrive_at: A, stops: z.tuple([A, A]), pass_at: A, later: z.strictObject({ text: Text(20), at: A }), label: Text(24).default('example'), ...courseBand });
+export const TwoStartsPropsSchema = z.strictObject({
+  ends: z.tuple([Text(14), Text(14)]).default(['smallest', 'strongest']), paths: z.array(z.strictObject({ when: Text(44), when_at: A, then: Text(28), then_at: A, until: A })).min(1).max(2),
+  /** step 1..4; `fresh` = the marker appears there, otherwise it hops one step */ moves: z.array(z.strictObject({ to: z.number().int().min(1).max(4), at: A, fresh: z.boolean().default(false) })).min(1).max(8), marks: z.array(z.strictObject({ is: z.enum(['test', 'ok', 'fail']), at: A, until: A })).max(8).default([]),
+  dial: z.strictObject({ at: A, from: LevelName, to: LevelName, turn_at: A, ghost: z.strictObject({ to: z.number().int().min(1).max(4), at: A }).optional() }).optional(), pulses: z.array(A).max(4).default([]), ...courseBand,
+});
+const TestSideSpec = z.strictObject({ name: Text(24), kind: VehicleName, at: A, run_at: A, over: z.number().int().min(10).max(120).default(50), /** wrong answers in each of the 5 rows of 20 */ wrong: z.array(z.number().int().min(0).max(20)).length(5), time: Share.optional(), cost: Share.optional(), gone: z.strictObject({ text: Text(12), at: A }).optional() });
+export const ModelTestPropsSchema = z.strictObject({
+  few: z.strictObject({ at: A, ask: Text(30), /** three ticks */ tick_at: A, happy_at: A, no_at: A, mark: Text(36) }).optional(), collect: z.strictObject({ at: A, text: Text(40), answers_at: A, answers: Text(30) }).optional(), sides: z.tuple([TestSideSpec, TestSideSpec]), /** five kinds of task */ rows: z.array(Text(10)).max(5).default([]),
+  count_at: A, meters: z.strictObject({ time_at: A, cost_at: A }).optional(), flag: z.strictObject({ row: z.number().int().min(1).max(5), at: A, text: Text(24) }).optional(), winner: z.strictObject({ side: z.number().int().min(1).max(2), at: A, text: Text(16) }).optional(), pulses: z.array(A).max(4).default([]), label: Text(24).default('example numbers'), ...courseBand,
+});
+export const TestExpectSchema = z.strictObject({ right: z.tuple([z.number().int(), z.number().int()]).optional() });
 const Token = z.string().min(1).max(30);
 const Score = z.number().int().min(0).max(100);
 export const NextTokenPropsSchema = z.strictObject({
@@ -1014,8 +1050,15 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('EffortDial', EffortDialPropsSchema),
   custom('BudgetBar', BudgetBarPropsSchema, { expect: BudgetExpectSchema.optional() }),
   custom('EffortStairs', EffortStairsPropsSchema),
+  custom('VehicleStreet', VehicleStreetPropsSchema, { expect: StreetExpectSchema.optional() }),
+  custom('VehicleFleet', VehicleFleetPropsSchema),
+  custom('PriceBars', PriceBarsPropsSchema, { expect: PriceExpectSchema.optional() }),
+  custom('ThreeCorners', ThreeCornersPropsSchema),
+  custom('RuleGate', RuleGatePropsSchema),
+  custom('TwoStarts', TwoStartsPropsSchema),
+  custom('ModelTest', ModelTestPropsSchema, { expect: TestExpectSchema.optional() }),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes', 'RoutePlan', 'ScratchPaper', 'PaperPiles', 'EffortDial', 'BudgetBar', 'EffortStairs'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes', 'RoutePlan', 'ScratchPaper', 'PaperPiles', 'EffortDial', 'BudgetBar', 'EffortStairs', 'VehicleStreet', 'VehicleFleet', 'PriceBars', 'ThreeCorners', 'RuleGate', 'TwoStarts', 'ModelTest'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });
