@@ -1,0 +1,25 @@
+# Lesson manifest (AI course, unofficial). Content lives here, outside git; code lives in explainer-studio.
+id: {{id}}
+title: {{title}}          # also the chapter line in the joined course video: keep it short
+series: Claude Developer Course · Unofficial
+language: English            # YouTube: English (United States); audience US + Canada, US spelling
+target_minutes: 7
+fps: 30
+look: white          # the course look (docs/claude-project/ENGINE-CAPABILITIES.md): white stage, orange = Claude and what is active now, crimson = failure only
+size: { width: 1920, height: 1080 }
+# No channel intro, no outro, no logo: S01 is the silent LessonCard. Captions are OFF in every scene spec (`captions: off`); the .srt is the only caption track.
+chapters:
+  - { "no": "{{module}}", title: "MODULE TITLE" }     # one chapter = the module; every scene of the lesson carries `chapter: {{module_no}}`
+channel:
+  name: UncodeDev
+  handle: "@uncodedev"
+  tagline: "The systems behind the code."
+voice:
+  tool: kokoro         # same voice and settings as EP05
+  voice: af_heart
+  speed: 1.0
+  lang: en-us
+  sentence_pause: 0.7
+  pause_per_sentence: true
+  clause_pause: 0.1
+bgm: { track: audio/bgm/calm-lofi-ambient.mp3, loop_start: 12.5, loop_end: 52 }   # the same bed as EP05

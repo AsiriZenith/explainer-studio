@@ -68,6 +68,8 @@ ${fragment}
 }
 
 export async function publishGuide(episode, { keepPdf = false } = {}) {
+  // TASK-A01: the site has one page per system design episode (epNN); a course lesson would land on /ep00/
+  if (!/^ep\d+/.test(path.basename(episodeDir(episode)))) throw new Error(`publish-guide: ${path.basename(episodeDir(episode))} is not an epNN episode; the guides site has no place for course lessons yet`);
   const built = await buildGuide(episode, { pdf: !keepPdf });
   if (keepPdf && !fs.existsSync(built.pdfOut)) throw new Error(`--keep-pdf: the approved PDF is missing: ${built.pdfOut} (build it with \`studio guide\` or drop --keep-pdf)`);
   const ed = episodeDir(episode);

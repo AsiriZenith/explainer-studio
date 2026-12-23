@@ -1,7 +1,8 @@
 #!/usr/bin/env python
 """studio.py - episode scaffold, intake and forced alignment (TASK-007). Python 3.12.
 
-  python tools/studio.py new <epNN-slug>
+  python tools/studio.py new <epNN-slug | ai-mNN-lNN-slug>                                   (ai-... = a lesson of the AI course, TASK-A01)
+  python tools/studio.py course <course id> [--module 2]                                     (TASK-A01: finished lessons -> one video, .srt, chapters)
   python tools/studio.py voice  <episode> [--scenes S04,S08] [--force] [--preview | --audition]   (TASK-013: Kokoro narration + speech check)
   python tools/studio.py intake <episode> [--allow-missing-audio]
   python tools/studio.py align  <episode> [--allow-missing-audio] [--model small.en] [--scenes S04,S08]
@@ -80,20 +81,32 @@ def need_tool(name):
 
 
 # ---------------------------------------------------------------- new
+EPISODE_ID = re.compile(r"^ep\d{2,}-([a-z0-9]+(?:-[a-z0-9]+)*)$")
+LESSON_ID = re.compile(r"^ai-m(\d{2})-l(\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)$")   # TASK-A01: AI course, module NN, lesson NN
+
+
 def cmd_new(a):
-    if not re.match(r"^ep\d{2,}-[a-z0-9]+(-[a-z0-9]+)*$", a.episode):
-        raise SystemExit("Episode id must look like ep02-caching (epNN-slug, lowercase, hyphens).")
+    ep, lesson = EPISODE_ID.match(a.episode), LESSON_ID.match(a.episode)
+    if not ep and not lesson:
+        raise SystemExit("Id must look like ep02-caching (episode: epNN-slug) or ai-m02-l01-one-request (course lesson: ai-mNN-lNN-slug), lowercase, hyphens.")
     d = os.path.join(episodes_root(), a.episode)
     if os.path.exists(d):
         raise SystemExit(f"Already exists: {d}")
-    title = a.episode.split("-", 1)[1].replace("-", " ").title()
-    for rel in ("episode.yaml", "BRIEF.md", os.path.join("script", "S01-hook.md")):
-        txt = open(os.path.join(TEMPLATES, rel), encoding="utf-8").read()
-        txt = txt.replace("{{id}}", a.episode).replace("{{title}}", title)
+    slug = (ep or lesson).groups()[-1]
+    # episodes: "Database Sharding" (as before); lessons: "One request"
+    fill = {"id": a.episode, "title": slug.replace("-", " ").title() if ep else slug.replace("-", " ").capitalize()}
+    if lesson:
+        fill.update(module=lesson.group(1), module_no=str(int(lesson.group(1))), lesson_no=str(int(lesson.group(2))))
+    base = TEMPLATES if ep else os.path.join(TEMPLATES, "lesson")
+    rels = ["episode.yaml", "BRIEF.md", "script/S01-hook.md"] if ep else ["episode.yaml", "BRIEF.md", "script/S01-title.md", "script/S02-hook.md", "storyboard/S01-title.md"]
+    for rel in rels:
+        txt = open(os.path.join(base, rel), encoding="utf-8").read()
+        for k, v in fill.items():
+            txt = txt.replace("{{" + k + "}}", v)
         write_text(os.path.join(d, rel), txt)
     os.makedirs(os.path.join(d, "audio", "source"), exist_ok=True)
     print(f"Created {d}")
-    print("  episode.yaml  BRIEF.md  script/S01-hook.md  audio/")
+    print("  " + "  ".join(rels) + "  audio/")
     print("Next: fill BRIEF.md + episode.yaml, write script/SNN-slug.md, then `studio.py voice` (or drop audio/SNN.wav) and `studio.py intake`.")
 
 
@@ -1097,6 +1110,13 @@ def cmd_review(a):
     sys.exit(r.returncode)
 
 
+def cmd_course(a):
+    """TASK-A01: join the finished lessons of a course (tools/lib/course_cmd.py)"""
+    need_tool("ffmpeg"); need_tool("ffprobe")
+    from course_cmd import course
+    course(a.course, a.module, _TMP)
+
+
 # ---------------------------------------------------------------- main
 def main():
     if not sys.flags.utf8_mode:      # engine rule (TASK-013): Python runs in UTF-8 mode on Windows
@@ -1180,6 +1200,10 @@ def main():
     p.add_argument("episode")
     p.add_argument("--keep-pdf", action="store_true", help="do not rebuild the PDF: copy the existing <episode>/<slug>.pdf to the site as is (fails if missing)")
     p.set_defaults(fn=cmd_publish_guide)
+    p = sub.add_parser("course", help="join the finished lessons of _courses/<id>/course.yaml: one mp4 (picture copied, sound encoded once), .srt, chapters")
+    p.add_argument("course", help="course id, or a path to a course.yaml (output goes to final/ beside it)")
+    p.add_argument("--module", type=int, help="only the lessons of this module")
+    p.set_defaults(fn=cmd_course)
     a = ap.parse_args()
     if a.cmd == "voice":      # both `voice --audition <ep>` and `voice <ep> --audition`
         if isinstance(a.audition, str):

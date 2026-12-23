@@ -110,7 +110,8 @@ export async function exportEpisode(episode, { allowDraft = false } = {}) {
   const total = data.totalFrames / fps;
   const warnings = [];
   chap.forEach((c, i) => { c.len = (chap[i + 1]?.at ?? total) - c.at; if (c.len < 10) warnings.push(`chapter "${c.title}" is ${c.len.toFixed(1)} s (< 10 s)`); });
-  if (chap.length < 3) warnings.push(`only ${chap.length} chapter(s): YouTube needs at least 3`);
+  if (chap.length < 3 && !id.startsWith('ai-')) warnings.push( // a course lesson is one chapter of the joined course
+    `only ${chap.length} chapter(s): YouTube needs at least 3`);
   fs.writeFileSync(path.join(finalDir, 'chapters.txt'), chap.map((c) => `${ytTime(c.at)} ${c.title}`).join('\n') + '\n');
 
   // thumbnails: intro card + two key-text moments, cut from the full-res chunks
@@ -145,6 +146,8 @@ export async function exportEpisode(episode, { allowDraft = false } = {}) {
     engine: { gitCommit: git(['rev-parse', 'HEAD']), workingTreeDirty: dirty, kitHash: ver.kit, studioHash: ver.studio, remotion: JSON.parse(fs.readFileSync(path.join(REPO, 'packages', 'studio', 'package.json'), 'utf8')).dependencies?.remotion },
     renderSettings: { fps, size: `${data.episode.width}x${data.episode.height}`, video: 'h264 High, crf 18, yuv420p (per-scene chunks, stream-copy concat)', audio: 'aac 192k, 48 kHz', loudnorm: { targetLufs: am.targetLufs, targetTp: am.targetTp, measured: { in: am.in, out: am.out, gainDb: am.gainDb, type: am.type } }, bgm: data.bgm.src },
     qa: { offsetsFrames: qaSummary.offsets, marginsDb: qaSummary.margins.map(([sid, , , m]) => [sid, +m.toFixed(1)]) },
+    /** `studio course` joins this master, not the AAC sound of the mp4 */
+    audioMasterSha1: sha(path.join(ep, 'renders', 'audio', 'master.wav')),
     outroCheck: outroCheck && { pills: outroCheck.pills }, chapterWarnings: warnings, inputHashes: inputs,
     outputHashes: { [`${base}.mp4`]: sha(mp4), [`youtube/${srtName}`]: sha(path.join(ytDir, srtName)) },
   };
