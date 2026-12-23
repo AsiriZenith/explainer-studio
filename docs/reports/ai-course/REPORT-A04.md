@@ -4,7 +4,7 @@ Task: docs/tasks/ai-course/TASK-A04.md · Date: 2026-12-23 · Status: drafts rea
 ## Summary
 - **Both drafts are rendered**, made in one run with `studio queue`:
   - Lesson 1, "Start here", 4:56: `D:\my-works\video-lab\explainer-episodes\ai\claude-course\claude-course-00-01-start-here\renders\claude-course-00-01-start-here-draft.mp4`
-  - Lesson 2, "What a language model really does", 5:28: `D:\my-works\video-lab\explainer-episodes\ai\claude-course\claude-course-00-02-what-a-model-does\renders\claude-course-00-02-what-a-model-does-draft.mp4`
+  - Lesson 2, "What a language model really does", 5:29: `D:\my-works\video-lab\explainer-episodes\ai\claude-course\claude-course-00-02-what-a-model-does\renders\claude-course-00-02-what-a-model-does-draft.mp4`
 - The words are your approved scripts, word for word. Sound: −14.1 LUFS in both.
 - **`studio clean-lesson <id>`** works: it lists, and deletes only with `--yes`. I ran it on the pilot only as a list. It refuses both new lessons, because they have no final yet.
 - **EP01 to EP05 and the pilot look the same as before:** all 126 stills have an exact match.
