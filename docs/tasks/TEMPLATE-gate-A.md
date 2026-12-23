@@ -1,7 +1,7 @@
 # TASK-NNN — EPnn <title>: Gate A (plan + preview)
 
 Status: todo · Depends on: <previous report> · Report: `docs/reports/episode-N/REPORT-NNN.md`
-Read first: `CLAUDE.md`, `docs/README.md`, `docs/WORKFLOW.md` (3-gate workflow), `docs/claude-project/LESSONS-EP01.md`, `LESSONS-EP02.md`, the newest `docs/reports/**/REPORT-*-feedback.md`.
+Read first: `CLAUDE.md`, `docs/README.md`, `docs/WORKFLOW.md` (3-gate workflow), `docs/claude-project/LESSONS-EP01.md`, `LESSONS-EP02.md`, `LESSONS-EP05.md` (no PDF mention at the start, every video complete on its own), the newest `docs/reports/**/REPORT-*-feedback.md`.
 
 ## Goal
 <one paragraph: the episode topic, what the user decides at the end of this gate>

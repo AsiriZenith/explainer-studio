@@ -545,6 +545,100 @@ export const ReplicaFlowPropsSchema = z.strictObject({
   chips: z.array(NameChipSpec).max(3).default([]),
 });
 
+// ── DrawerStory + ShardFlow (TASK-036): EP05's receipt drawers and its one fixed app picture (App · Shard 1, 2, 3, later 4) ───────────────────────────
+const A = AnchorSchema;
+/** EP05's tags may be a little longer: "copies = same data, shards = different data" */
+const ShardTag = MemoryTag.extend({ text: z.string().min(1).max(46) });
+/** DrawerStory story checks: receipts per drawer before December, new receipts per drawer, pieces in the grid */
+export const DrawerExpectSchema = z.strictObject({
+  old: z.array(z.number().int().min(0)).length(3).optional(),
+  fresh: z.array(z.strictObject({ at: A, drawers: z.array(z.number().int().min(0)).length(3) })).optional(),
+  pieces: z.number().int().min(1).optional(),
+});
+export const DrawerStoryPropsSchema = z.strictObject({
+  /** S01: one full database, split into three, two sleep and the third is overloaded; last: a drawer glows in */
+  hook: z.strictObject({ db_at: A, full_at: A, split_at: A, share_at: A, idle_at: z.tuple([A, A]), busy_at: A, slow_at: A, even_at: A, drawer_at: A }).optional(),
+  /** S03: one drawer fills up, a line forms, two copies are just as full */
+  one: z.strictObject({
+    at: A, early: z.number().int().min(1).max(11).default(3), grow_at: A, full_at: A, line_at: A, copies_at: A, note: z.strictObject({ text: z.string().min(1).max(12), at: A }), every_at: A,
+    facts: z.array(z.strictObject({ text: z.string().min(1).max(12), ok: z.boolean(), at: A })).max(3).default([]),
+  }).optional(),
+  /** S04: the receipts deal out into three drawers, Drawer → Shard, the numbers */
+  split: z.strictObject({
+    at: A, split_at: A, space_at: A, file_at: A, machine_at: A, rename_at: A,
+    rates: z.array(z.strictObject({ text: z.string().min(1).max(6), about: z.boolean().default(false), at: A, shards: z.union([z.literal(1), z.literal(3)]) })).min(1).max(2), if_at: A,
+  }).optional(),
+  /** S05: drawers by month; every new receipt says Dec */
+  months: z.strictObject({ at: A, rule_at: A, ranges: z.tuple([A, A, A]), fair_at: A, dec_at: A, new_at: A, every: z.number().int().min(8).max(60).default(14), count: z.number().int().min(1).max(8).default(8), line_at: A, hot_at: A, old_at: A }).optional(),
+  /** S12: one database → replicas → shards, and the tool that finds the shard */
+  path: z.strictObject({ name: z.string().min(1).max(12), one_at: A, replicas_at: A, busy_at: A, shards_at: A, tool: z.strictObject({ text: z.string().min(1).max(20), note: z.string().min(1).max(40), at: A, note_at: A }), until: A }).optional(),
+  /** S12: the same pieces, first 15 on each of 32 databases, then 5 on each of 96 */
+  grid: z.strictObject({
+    name: z.string().min(1).max(12), at: A, pieces_at: A,
+    from: z.strictObject({ databases: z.number().int(), each: z.number().int(), at: A, each_at: A, year: z.string().max(6) }),
+    to: z.strictObject({ databases: z.number().int(), each: z.number().int(), at: A, each_at: A, year: z.string().max(6), year_at: A }), same_at: A,
+  }).optional(),
+  pulses: z.array(A).default([]),
+  pills: z.array(CountPill).max(2).default([]),
+  tags: z.array(ShardTag).max(3).default([]),
+  chips: z.array(NameChipSpec).max(3).default([]),
+}).refine((p) => p.hook || p.one || p.split || p.months || p.path || p.grid, 'DrawerStory needs one of hook, one, split, months, path, grid');
+
+const ShardNo = z.number().int().min(1).max(4);
+const CustomerNo = z.number().int().min(1).max(99);
+const Dollars = z.number().int().min(1).max(9999);
+/** the events are explained in sharding/simulate.ts */
+const ShardEventSchema = z.discriminatedUnion('kind', [
+  repEvent('place', { n: CustomerNo }), repEvent('write', { n: CustomerNo }),
+  repEvent('run', { ns: z.array(CustomerNo).min(1).max(60), every: z.number().int().min(4).max(60).default(12) }),
+  repEvent('ask', { n: CustomerNo, back: A.optional() }),
+  /** `land` = the word on which each shard's answer reaches the app */
+  repEvent('ask_all', { sums: z.array(Dollars).min(2).max(4), land: z.array(A).min(2).max(4), total_at: A.optional() }),
+  repEvent('clear', {}), repEvent('fold', {}), repEvent('visit', { n: CustomerNo }), repEvent('file', {}),
+  repEvent('grow', { how: z.enum(['recount', 'folders']), move_at: A.optional(), every: z.number().int().min(4).max(60).optional() }),
+  repEvent('take', { n: CustomerNo, amount: Dollars }), repEvent('give', { n: CustomerNo, amount: Dollars }),
+  repEvent('merge', {}), repEvent('transfer', { from: CustomerNo, to: CustomerNo, amount: Dollars }), repEvent('split', {}),
+  repEvent('crash', { shard: ShardNo }), repEvent('copies', {}),
+  repEvent('reset', { to: RingId.optional(), text: z.string().min(1).max(30).optional() }),
+]);
+/** ShardFlow story checks (sharding/checks.ts) */
+export const ShardExpectSchema = z.strictObject({
+  on: z.array(z.strictObject({ item: CustomerNo, shard: ShardNo, at: A })).optional(),
+  orders: z.array(z.strictObject({ at: A, loads: z.array(z.number().int().min(0)).min(3).max(4) })).optional(),
+  touched: z.array(z.strictObject({ event: RingId, shards: z.array(ShardNo).min(1) })).optional(),
+  total: z.array(z.strictObject({ event: RingId, sum: z.number().int().min(1) })).optional(),
+  moved: z.array(z.strictObject({ event: RingId, items: z.array(CustomerNo), each: z.number().int().min(0).optional() })).optional(),
+  keeps_folder: z.strictObject({ customers: CustomerNo }).optional(),
+  credit: z.array(z.strictObject({ at: A, amounts: z.record(z.string(), z.number().int()) })).optional(),
+  atomic: z.array(z.strictObject({ event: RingId })).optional(),
+  dark: z.array(z.strictObject({ at: A, shards: z.array(ShardNo) })).optional(),
+});
+export const ShardFlowPropsSchema = z.strictObject({
+  shards: z.literal(3).default(3), kind: z.enum(['customer', 'folder']).default('customer'),
+  /** customers / folders 1..n that are filed from the start */
+  items: z.number().int().min(0).max(12).default(12),
+  /** store credit per customer: the cards show accounts instead of customers */
+  credit: z.record(z.string().regex(/^\d+$/), Dollars).optional(),
+  events: z.array(ShardEventSchema).default([]),
+  names: z.array(z.strictObject({ n: CustomerNo, name: z.string().min(1).max(6), at: A })).default([]),
+  load: z.strictObject({ at: A, full: z.number().int().min(1), label: z.string().min(1).max(14).default('orders') }).optional(),
+  page: z.strictObject({ title: z.string().min(1).max(12), at: A, ask: RingId, unit: z.string().max(2).default(''), until: A.optional() }).optional(),
+  list: z.strictObject({ at: A }).optional(),
+  counters: z.array(z.strictObject({ event: RingId, at: A, until: A.optional() })).max(2).default([]),
+  job: z.strictObject({ at: A, title: z.string().min(1).max(14), until: A.optional() }).optional(),
+  both: z.strictObject({ text: z.string().min(1).max(24), at: A }).optional(),
+  group: z.strictObject({ shard: ShardNo, name: z.string().min(1).max(6), things: z.array(z.string().min(1).max(9)).min(1).max(3), at: A, ring_at: A }).optional(),
+  compare: z.strictObject({ at: A, items: z.array(z.strictObject({ title: z.string().min(1).max(14), shards: z.number().int().min(1).max(3), when: z.string().min(1).max(16), at: A, when_at: A })).length(2) }).optional(),
+  ladder: z.strictObject({ items: z.array(z.strictObject({ text: z.string().min(1).max(16), note: z.string().min(1).max(14).optional(), at: A })).min(3).max(5), until: A }).optional(),
+  traffic: z.array(z.strictObject({ at: A, until: A, every: z.number().int().min(4).max(60).default(8) })).default([]),
+  labels: z.array(z.strictObject({ text: z.string().min(1).max(44), at: A, until: A })).max(5).default([]),
+  focus: z.array(z.strictObject({ shards: z.union([z.literal('all'), z.array(ShardNo).min(1)]), at: A })).default([]),
+  pulses: z.array(z.strictObject({ at: A, until: A.optional(), part: z.union([z.enum(['app', 'copies', 'shards']), ShardNo]), item: CustomerNo.optional() })).default([]),
+  pills: z.array(CountPill).max(2).default([]),
+  tags: z.array(ShardTag).max(3).default([]),
+  chips: z.array(NameChipSpec).max(3).default([]),
+});
+
 export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('StepList', StepListPropsSchema),
   custom('CompareTable', CompareTablePropsSchema),
@@ -558,8 +652,10 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('FridgeStory', FridgeStoryPropsSchema, { expect: FridgeExpectSchema.optional() }),
   custom('NotebookStory', NotebookStoryPropsSchema),
   custom('ReplicaFlow', ReplicaFlowPropsSchema, { expect: ReplicaExpectSchema.optional() }),
+  custom('DrawerStory', DrawerStoryPropsSchema, { expect: DrawerExpectSchema.optional() }),
+  custom('ShardFlow', ShardFlowPropsSchema, { expect: ShardExpectSchema.optional() }),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });

@@ -1,6 +1,7 @@
 # EP04 Database Replication (v1): approved script
 
 Approved by Asiri on 2026-12-23 (Sri Lanka time), together with the title. Source of truth for narration (the plain paragraphs) and on-screen notes (the `> screen:` lines) for TASK-035.
+Changed on 2026-12-23 (Asiri): no PDF mention at the start, no references to earlier episodes (S03 only).
 Do not reword the narration without asking Asiri (pronunciation fixes go in `lexicon.yaml` / `say:` / `asr:`, not here).
 
 Title: **What Happens When Your Database Dies?**
@@ -35,9 +36,9 @@ It's two in the morning, and a shop's only database dies. The disk is gone. But 
 > channel-intro.mp4 + UncodeDev logo in the ring (same as EP01 to EP03)
 
 ## S03 · One notebook (ch. 01)
-Welcome to episode four of UncodeDev's system design series. Like every episode, this one comes with a free PDF guide, linked in the description. Today's topic is database replication. Let's start in a classroom. Maya takes great notes, and the whole class depends on her one notebook. That's a problem in two ways. Before the exam, everyone wants to read it at the same time. And if she leaves it on the bus, everything is gone. Many apps start the same way. In episode one, we added more servers. In episode three, we added a cache. But behind them, there was still just one database. One notebook.
+Welcome to episode four of UncodeDev's system design series. Today's topic is database replication. Let's start in a classroom. Maya takes great notes, and the whole class depends on her one notebook. That's a problem in two ways. Before the exam, everyone wants to read it at the same time. And if she leaves it on the bus, everything is gone. Many apps start the same way. As they grow, they add more servers, and maybe a cache, a small, fast store for answers they need again and again. But behind all that, there's still just one database. One notebook.
 
-> screen: "EP 04 · Replication" badge + "Free PDF guide ↓" pill (timed) · one notebook, many readers waiting · notebook fades out, "all gone" · then App servers (← EP01) → Cache (← EP03) → one Database, a ring around the single database · memory tag "one copy = one big risk"
+> screen: "EP 04 · Replication" badge (timed) · one notebook, many readers waiting · notebook fades out, "all gone" · then App servers → Cache ("fast store") → one Database, a ring around the single database · memory tag "one copy = one big risk"
 
 ## S04 · Copy every line (ch. 02)
 So the class makes a plan. Maya still writes the notes. But two friends, Leo and Sam, sit next to her and copy every line, in the same order. Now there are three notebooks. Databases do the same. One database takes all the new data. It's called the primary. The others copy it, and they're called replicas. When order one comes in, the primary writes it down, and sends the change to both replicas. Then order two, then order three. Same changes, same order, so they all end up with the same data. That's called replication. And notice one rule: only Maya writes. If all three wrote their own notes, the notebooks would soon disagree.

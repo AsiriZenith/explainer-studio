@@ -10,6 +10,9 @@ import { MIN_CLOCK_EVENT_GAP, buildClock, type HashClockProps } from '../custom/
 import { checkCountOff, type CountOffProps } from '../custom/countOffModel';
 import { notebookProblems, type NotebookStoryProps } from '../custom/notebookModel';
 import { buildReplica, replicaProblems, type ReplicaFlowProps } from '../custom/replicaModel';
+import { checkDrawers, drawerProblems, type DrawerStoryProps } from '../custom/drawerModel';
+import { buildShards, shardProblems, type ShardFlowProps } from '../custom/shardModel';
+import { checkShards, type ShardEvent, type ShardExpect } from '../sharding';
 import { checkReplication, type NodeId, type RepEvent, type RepExpect } from '../replication';
 import type { Anchor, CustomSpec } from './schema';
 
@@ -22,6 +25,13 @@ const resolveTags = (tags: Array<{ text: string; at: Anchor; until?: Anchor; acc
   out.forEach((t, i) => { if (i && t.at < (out[i - 1].until ?? Infinity)) fail(`${who}: tag "${t.text}" starts before tag "${out[i - 1].text}" has gone (give the earlier one an until)`); });
   return out;
 };
+
+/** corner pills and name chips: the same in every flow component (TASK-036) */
+type PillSpec = { text: string; icon: 'doc' | 'none'; at: Anchor; until: Anchor };
+const common = (p: { pills: PillSpec[]; chips: Array<{ text: string; at: Anchor; until: Anchor }> }, r: (a: Anchor, l: string) => number) => ({
+  pills: p.pills.map((x) => ({ text: x.text, icon: x.icon, at: r(x.at, `pill "${x.text}"`), until: r(x.until, `pill "${x.text}" until`) })),
+  chips: p.chips.map((x) => ({ text: x.text, at: r(x.at, `chip "${x.text}"`), until: r(x.until, `chip "${x.text}" until`) })),
+});
 
 export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<string, unknown> => {
   switch (spec.custom) {
@@ -319,6 +329,55 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
         chips: p.chips.map((x) => ({ text: x.text, at: r(x.at, `chip "${x.text}"`), until: r(x.until, `chip "${x.text}" until`) })),
       };
       for (const x of replicaProblems(buildReplica(out))) fail(x);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'DrawerStory': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `DrawerStory ${l}`);
+      const out: DrawerStoryProps = { ...common(p, r), pulses: p.pulses.map((a) => r(a, 'pulse')), tags: resolveTags(p.tags, R, fail, 'DrawerStory') };
+      if (p.hook) { const h = p.hook; out.hook = { dbAt: r(h.db_at, 'hook db_at'), fullAt: r(h.full_at, 'hook full_at'), splitAt: r(h.split_at, 'hook split_at'), shareAt: r(h.share_at, 'hook share_at'), idleAt: [r(h.idle_at[0], 'hook idle 1'), r(h.idle_at[1], 'hook idle 2')], busyAt: r(h.busy_at, 'hook busy_at'), slowAt: r(h.slow_at, 'hook slow_at'), evenAt: r(h.even_at, 'hook even_at'), drawerAt: r(h.drawer_at, 'hook drawer_at') }; }
+      if (p.one) { const o = p.one; out.one = { at: r(o.at, 'one at'), early: o.early, growAt: r(o.grow_at, 'one grow_at'), fullAt: r(o.full_at, 'one full_at'), lineAt: r(o.line_at, 'one line_at'), copiesAt: r(o.copies_at, 'one copies_at'), note: { text: o.note.text, at: r(o.note.at, 'one note') }, everyAt: r(o.every_at, 'one every_at'), facts: o.facts.map((x) => ({ text: x.text, ok: x.ok, at: r(x.at, `fact "${x.text}"`) })) }; }
+      if (p.split) { const s = p.split; out.split = { at: r(s.at, 'split at'), splitAt: r(s.split_at, 'split split_at'), spaceAt: r(s.space_at, 'split space_at'), fileAt: r(s.file_at, 'split file_at'), machineAt: r(s.machine_at, 'split machine_at'), renameAt: r(s.rename_at, 'split rename_at'), rates: s.rates.map((x) => ({ text: x.text, about: x.about, shards: x.shards, at: r(x.at, `rate "${x.text}"`) })), ifAt: r(s.if_at, 'split if_at') }; }
+      if (p.months) { const m = p.months; out.months = { at: r(m.at, 'months at'), ruleAt: r(m.rule_at, 'months rule_at'), ranges: [r(m.ranges[0], 'months range 1'), r(m.ranges[1], 'months range 2'), r(m.ranges[2], 'months range 3')], fairAt: r(m.fair_at, 'months fair_at'), decAt: r(m.dec_at, 'months dec_at'), newAt: r(m.new_at, 'months new_at'), every: m.every, count: m.count, lineAt: r(m.line_at, 'months line_at'), hotAt: r(m.hot_at, 'months hot_at'), oldAt: r(m.old_at, 'months old_at') }; }
+      if (p.path) { const x = p.path; out.path = { name: x.name, oneAt: r(x.one_at, 'path one_at'), replicasAt: r(x.replicas_at, 'path replicas_at'), busyAt: r(x.busy_at, 'path busy_at'), shardsAt: r(x.shards_at, 'path shards_at'), tool: { text: x.tool.text, note: x.tool.note, at: r(x.tool.at, 'path tool'), noteAt: r(x.tool.note_at, 'path tool note') }, until: r(x.until, 'path until') }; }
+      if (p.grid) { const g = p.grid; out.grid = { name: g.name, at: r(g.at, 'grid at'), piecesAt: r(g.pieces_at, 'grid pieces_at'), from: { databases: g.from.databases, each: g.from.each, year: g.from.year, at: r(g.from.at, 'grid from'), eachAt: r(g.from.each_at, 'grid from each') }, to: { databases: g.to.databases, each: g.to.each, year: g.to.year, at: r(g.to.at, 'grid to'), eachAt: r(g.to.each_at, 'grid to each'), yearAt: r(g.to.year_at, 'grid to year') }, sameAt: r(g.same_at, 'grid same_at') }; }
+      for (const x of drawerProblems(out)) fail(x);
+      if (spec.expect) for (const x of checkDrawers(out, { ...(spec.expect.old ? { old: spec.expect.old } : {}), ...(spec.expect.pieces !== undefined ? { pieces: spec.expect.pieces } : {}), ...(spec.expect.fresh ? { fresh: spec.expect.fresh.map((c) => ({ drawers: c.drawers, at: r(c.at, 'expect fresh') })) } : {}) })) fail(x);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ShardFlow': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `ShardFlow ${l}`), end = (a: Anchor | undefined, l: string) => (a ? { until: r(a, `${l} until`) } : {});
+      const events = p.events.map((e) => {
+        const at = r(e.at, `event ${e.id}`);
+        if (e.kind === 'ask') { const { back, ...x } = e; return { ...x, at, ...(back ? { back: r(back, `event ${e.id} back`) } : {}) }; }
+        if (e.kind === 'ask_all') { const { land, total_at, ...x } = e; return { ...x, at, land: land.map((a, i) => r(a, `event ${e.id} answer ${i + 1}`)), ...(total_at ? { totalAt: r(total_at, `event ${e.id} total`) } : {}) }; }
+        if (e.kind === 'grow') { const { move_at, ...x } = e; return { ...x, at, ...(move_at ? { moveAt: r(move_at, `event ${e.id} move`) } : {}) }; }
+        return { ...e, at };
+      }) as unknown as ShardEvent[];
+      const out: ShardFlowProps = {
+        ...common(p, r), shards: p.shards, kind: p.kind, items: p.items, events, tags: resolveTags(p.tags, R, fail, 'ShardFlow'),
+        ...(p.credit ? { credit: Object.fromEntries(Object.entries(p.credit).map(([n, v]) => [Number(n), v])) } : {}),
+        names: p.names.map((x) => ({ ...x, at: r(x.at, `name ${x.name}`) })),
+        ...(p.load ? { load: { at: r(p.load.at, 'load'), full: p.load.full, label: p.load.label } } : {}),
+        ...(p.page ? { page: { title: p.page.title, ask: p.page.ask, unit: p.page.unit, at: r(p.page.at, 'page'), ...end(p.page.until, 'page') } } : {}),
+        ...(p.list ? { list: { at: r(p.list.at, 'list') } } : {}),
+        counters: p.counters.map((x) => ({ event: x.event, at: r(x.at, `counter ${x.event}`), ...end(x.until, `counter ${x.event}`) })),
+        ...(p.job ? { job: { title: p.job.title, at: r(p.job.at, 'job'), ...end(p.job.until, 'job') } } : {}),
+        ...(p.both ? { both: { text: p.both.text, at: r(p.both.at, 'both') } } : {}),
+        ...(p.group ? { group: { shard: p.group.shard, name: p.group.name, things: p.group.things, at: r(p.group.at, 'group'), ringAt: r(p.group.ring_at, 'group ring') } } : {}),
+        ...(p.compare ? { compare: { at: r(p.compare.at, 'compare'), items: p.compare.items.map((x) => ({ title: x.title, shards: x.shards, when: x.when, at: r(x.at, `compare "${x.title}"`), whenAt: r(x.when_at, `compare "${x.when}"`) })) } } : {}),
+        ...(p.ladder ? { ladder: { items: p.ladder.items.map((x) => ({ text: x.text, ...(x.note ? { note: x.note } : {}), at: r(x.at, `ladder "${x.text}"`) })), until: r(p.ladder.until, 'ladder until') } } : {}),
+        traffic: p.traffic.map((x) => ({ at: r(x.at, 'traffic'), until: r(x.until, 'traffic until'), every: x.every })),
+        labels: p.labels.map((x) => ({ text: x.text, at: r(x.at, `label "${x.text}"`), until: r(x.until, `label "${x.text}" until`) })),
+        focus: p.focus.map((x) => ({ shards: x.shards, at: r(x.at, 'focus') })),
+        pulses: p.pulses.map((x) => ({ at: r(x.at, 'pulse'), ...end(x.until, 'pulse'), part: x.part as ShardFlowProps['pulses'][number]['part'], ...(x.item ? { item: x.item } : {}) })),
+      };
+      const m = buildShards(out);
+      for (const x of shardProblems(m)) fail(x);
+      if (spec.expect) {
+        const ex = spec.expect, at = <T extends { at: Anchor }>(xs: T[] | undefined, l: string) => xs?.map((c) => ({ ...c, at: r(c.at, `expect ${l}`) }));
+        const e = { ...ex, on: at(ex.on, 'on'), orders: at(ex.orders, 'orders'), credit: at(ex.credit, 'credit'), dark: at(ex.dark, 'dark') };
+        for (const x of checkShards(m.sim, e as ShardExpect)) fail(x);
+      }
       return out as unknown as Record<string, unknown>;
     }
     case 'HashRing': {

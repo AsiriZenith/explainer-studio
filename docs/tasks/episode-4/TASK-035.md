@@ -125,3 +125,19 @@ Run this section only when Asiri starts it: that is the approval of the 9:45 dra
 7. Guide link https://uncodedev-org.github.io/ep04/: HTTP 200? If not, put "push `uncodedev-guides`" at the top of the report.
 8. Thumbnails: if `youtube\thumb-src-1.png` to `-3.png` exist, make them with the overlay settings; if not, say so and finish the rest.
 9. Report as `docs/reports/episode-4/REPORT-035-final.md`. Add "outro tail 240 is the default from EP04 on" to `LESSONS-EP04.md`. Delete nothing, no commit, no push, no upload.
+
+## Gate C follow-up: final v2, S03 only (Asiri, 2026-12-23)
+Asiri approved this change for EP04 on 2026-12-23. **Run it only after the EP05 final (TASK-036 Gate C) is finished:** both touch the kit.
+Why: no PDF mention at the start of a video (it stays in the outro, the description and the pinned comment), and every video must be complete on its own, without "in episode one, we…".
+
+1. **S03 narration:** `docs/tasks/episode-4/TASK-035-script.md` is already updated. Copy the new S03 narration and `> screen:` line into `script\S03…`, verbatim. Remove its old `asr:` line, make a new voice take
+   for S03 only, align it and check it (new `asr:` only where the speech is correct). All other scenes keep their approved takes.
+2. **S03 storyboard:** remove the "Free PDF guide ↓" pill and its `pop`. `one.until` "In episode one @-14" → "As they grow @-14"; `stack.at` → "As they grow"; `cache_at` → "maybe a cache"; `db_at` → "But behind all that";
+   `ring_at` and the tag keep "just one database". Update the note above the scene block. The "EP 04 · Replication" badge stays. Check on stills that the welcome is not empty.
+3. **Kit:** `NotebookStory.tsx` draws "← EP01" and "← EP03" under App servers and Cache as fixed text. Remove the first and change the second to "fast store". Only EP04 S03 uses this beat. Tests and typecheck pass.
+4. Nothing from "EP01" to "EP03", "episode one" to "episode three" or "last episode" may be left in the narration or on screen. S15 stays as it is, with its PDF line and pill.
+5. **Export as v2:** `renders\final\ep04-database-replication-v2.mp4` + `youtube\captions-v2.en.srt` + `chapters.txt`. The other scenes should come from the render cache; compare a few of their frames with v1. Outro last-frame check passes.
+   Keep v1: delete nothing.
+6. **`upload.md`:** v2 file names, new duration, chapters and end-screen window (last 20 s, exact start time). Title, description, pinned comment and schedule (Sun Dec 27 2026, 8:30 PM Sri Lanka time) stay the same.
+7. **Thumbnails:** if `youtube\thumb-src-1.png` to `-3.png` exist, make them with the overlay settings; if not, say so.
+8. Report as `docs/reports/episode-4/REPORT-035-v2.md`: the new S03 time range to watch, the length, loudness and problems. Update the EP04 row in `docs/README.md`. No commit, no push, no upload.
