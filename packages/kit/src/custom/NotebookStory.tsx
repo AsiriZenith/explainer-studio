@@ -148,9 +148,9 @@ const Stack: React.FC<{ s: NotebookStack; f: number; pulse: number }> = ({ s, f,
   return (
     <g>
       <g opacity={a}>{[0, 1, 2].map((i) => <g key={i} transform={`translate(${-24 * (1 - a)} 0)`}><rect x={170} y={y + i * 115} width={340} height={100} rx={18} {...panel(COLORS.ink2)} /><circle cx={214} cy={y + i * 115 + 50} r={9} fill={COLORS.tealHi} /><path d={`M252 ${y + i * 115 + 50} H460`} stroke={COLORS.ink2} strokeWidth={6} strokeLinecap="round" opacity={0.6} /></g>)}</g>
-      {word(340, 'App servers', '← EP01', a)}
+      {word(340, 'App servers', undefined, a)}
       {c > 0.01 && <g opacity={c}><Arrow pts={[{ x: 536, y: cy }, { x: lerp(560, 756, c), y: cy }]} color={COLORS.ink2} w={6} head={20} /><rect x={780} y={y + 40} width={300} height={h - 80} rx={26} {...panel(COPY)} /><path transform={`translate(${930 - 54} ${cy - 54}) scale(4.5)`} d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill={alpha(COPY, 0.25)} stroke={COPY} strokeWidth={1.4} {...ROUND} /></g>}
-      {word(930, 'Cache', '← EP03', c)}
+      {word(930, 'Cache', 'fast store', c)}
       {d > 0.01 && <g opacity={d}><Arrow pts={[{ x: 1106, y: cy }, { x: lerp(1130, 1316, d), y: cy }]} color={COLORS.ink2} w={6} head={20} /><rect x={1370} y={y} width={320} height={h} rx={26} {...panel(PRIMARY)} /><DbIcon x={1530} y={cy} size={190} color={PRIMARY} /></g>}
       {word(1530, 'Database', undefined, d)}
       {r > 0.01 && <g><ellipse cx={1530} cy={cy - 18} rx={270 + 14 * pulse} ry={290 + 14 * pulse} fill="none" stroke={COLORS.ink} strokeWidth={7 + 3 * pulse} pathLength={1} strokeDasharray={1} strokeDashoffset={1 - r} strokeLinecap="round" transform={`rotate(-90 1530 ${cy - 18})`} /></g>}
