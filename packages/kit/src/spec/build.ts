@@ -10,9 +10,10 @@ import type { GraphEdge, GraphNode } from '../network/graph';
 import { simulate } from '../network/simulate';
 import { poolMoves } from '../network/queries';
 import type { SimInput, SimNode, SimRequest, StateEvent } from '../network/types';
-import { WHITE_ONLY, WHITE_READY } from '../theme/palette';
+import type { Look } from '../theme/look';
+import { CORAL_FAILURE, COURSE_ONLY, WHITE_READY } from '../theme/palette';
 import { interWidth } from '../theme/textWidth';
-import { BASE_LAYOUT, CHAPTER_HUES, CRISP_CHAPTER_HUES, SERIES_HUE, VIVID_CHAPTER_HUES, WHITE } from '../theme/tokens';
+import { BASE_LAYOUT, chapterHue } from '../theme/tokens';
 import { MASK_WIPE_FRAMES, MASK_WIPE_HOLD_AFTER } from '../transitions/timing';
 import { CUSTOM_COMPONENTS } from '../custom/registry';
 import { validateDnsPhase, type DnsPhaseSpec } from '../network/dnsPhase';
@@ -48,11 +49,12 @@ export const resolveIntro = (branding: Channel['branding'], assets: BuildAssets 
 };
 export const CHAPTER_CARD_FRAMES = 120;
 export const WORDS_PER_SECOND = 2.5;
+const LOOKS: readonly Look[] = ['classic', 'crisp', 'vivid', 'night', 'white'];
 
 // ── input / output types ──────────────────────────────────────────────────────────────────────────────────
 export type BuildInput = {
   episode: {
-    id: string; title: string; series?: string; channel?: unknown; /** `classic` (default, EP01), `crisp` (TASK-024), `vivid` (TASK-031) or `white` (TASK-A01, the AI course) */ look?: 'classic' | 'crisp' | 'vivid' | 'white'; fps?: number; size?: { width: number; height: number };
+    id: string; title: string; series?: string; channel?: unknown; /** `classic` (default, EP01), `crisp` (TASK-024), `vivid` (TASK-031), `night` (TASK-A03, the AI course) or `white` (TASK-A01, not used any more) */ look?: Look; fps?: number; size?: { width: number; height: number };
     chapters: Array<{ no: number | string; title: string }>;
     bgm?: { track?: string; durationS?: number; loop_start?: number; loop_end?: number };
     /** build lints (warnings only): empty_stage_s = longest silent-stage stretch during narration, default 3.0 */
@@ -105,7 +107,7 @@ export type BuiltScene = {
   type: SceneSpec['type'];
   chapter: { no: string; title: string; intro: boolean; demoteAt?: number } | null;
   hue: string;
-  /** `look: white`: written only for a `glow` stage */
+  /** course looks: written only for a `glow` stage */
   stage?: 'glow';
   start: number;
   frames: number;
@@ -144,7 +146,7 @@ export type ScenesJson = {
   /** resolved episode.yaml `channel` (defaults filled in): name, handle, tagline, branding */
   channel: Channel;
   /** episode.yaml `look`; written only when it is not `classic` (a classic episode's scenes.json is unchanged) */
-  look?: 'crisp' | 'vivid' | 'white';
+  look?: Exclude<Look, 'classic'>;
   slice: boolean;
   totalFrames: number;
   /** bed file (relative to the public dir) + its length in frames (0 = unknown → played once); looped with a crossfade when shorter than the episode */
@@ -174,22 +176,25 @@ export const fixCaptionWord = (word: string, fix: Record<string, string>): strin
 };
 const normLine = (s: string) => s.replace(/[^\w']+/g, ' ').trim().toLowerCase();
 
-/** TASK-A01: a StepList row must fit its box (checked for `look: white` only, so finished episodes keep building as they are) */
+/** TASK-A01: a StepList row must fit its box (checked for the course looks only, so finished episodes keep building as they are) */
 const stepListProblems = (p: { mode: string; items: Array<{ title: string; gist?: string }> }): string[] => p.items.flatMap((it) => {
   const check = p.mode === 'checklist', room = check ? 1560 - 76 - 52 - 26 : 1380 - 76 - 64 - 26;
   const w = interWidth(it.title, check ? 46 : 60, 700) + (it.gist && !check ? 26 + interWidth(it.gist, 40, 500) : 0);
   return w > room ? [`StepList: "${it.title}"${it.gist ? ` + "${it.gist}"` : ''} is ${Math.round(w)} px wide, the row has ${room} px: shorten it`] : [];
 });
 
-/** TASK-A01: a `white` episode may use only what has a white look (never teal on white); the course components exist only there. `glow` is for title cards. */
-export const whiteProblems = (spec: SceneSpec, white: boolean, spoken: boolean): string[] => {
+/** Build guard of the course looks (TASK-A01, TASK-A03). `white`: only what has a white look (never teal on white). `night`: everything that works in `crisp`, but a component that
+ *  still draws failures in coral stops the build, because coral looks like Claude's orange. The course components exist in these two looks only. `glow` is for title cards. */
+export const lookProblems = (spec: SceneSpec, look: Look, spoken: boolean): string[] => {
   const name = spec.type === 'custom' ? spec.custom : spec.type === 'graph' ? 'NetworkGraph' : spec.type === 'intro' ? 'the channel intro' : 'ChapterTitle';
-  if (!white) return [...(spec.stage ? ['stage: is only for `look: white`'] : []), ...(WHITE_ONLY.has(name) ? [`${name} is drawn for \`look: white\` only`] : [])];
-  return [
+  const glow = spec.stage === 'glow' && name !== 'LessonCard' && name !== 'ChapterTitle' ? [`stage: glow is only for title cards, not for ${name}`] : [];
+  if (look === 'night') return [...(CORAL_FAILURE.has(name) ? [`${name} draws failures in coral, which looks like Claude's orange in \`look: night\`: give it the palette's failure colour first (theme/palette.ts CORAL_FAILURE)`] : []), ...glow];
+  if (look === 'white') return [
     ...(name !== 'ChapterTitle' && !WHITE_READY.has(name) ? [`${name} has no white look yet`] : []),
     ...(spec.captions === 'on' && spoken ? ['SentenceCaptions has no white look yet: set `captions: off`'] : []),
-    ...(spec.stage === 'glow' && name !== 'LessonCard' && name !== 'ChapterTitle' ? [`stage: glow is only for title cards, not for ${name}`] : []),
+    ...glow,
   ];
+  return [...(spec.stage ? ['stage: is only for the course looks (`look: night` or `white`)'] : []), ...(COURSE_ONLY.has(name) ? [`${name} is drawn for the course looks only (\`look: night\` or \`white\`)`] : [])];
 };
 
 // ── the build ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -200,8 +205,9 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
   const chParsed = ChannelSchema.safeParse(ep.channel ?? {});
   if (!chParsed.success) return { ok: false, errors: [`episode.yaml channel: ${formatIssues(chParsed.error).join('; ')}`], warnings };
   const channel = chParsed.data;
-  if (ep.look !== undefined && ep.look !== 'classic' && ep.look !== 'crisp' && ep.look !== 'vivid' && ep.look !== 'white') return { ok: false, errors: [`episode.yaml look: "${String(ep.look)}" is not classic | crisp | vivid | white`], warnings };
-  const white = ep.look === 'white';
+  const look = ep.look ?? 'classic';
+  if (!LOOKS.includes(look)) return { ok: false, errors: [`episode.yaml look: "${String(ep.look)}" is not ${LOOKS.join(' | ')}`], warnings };
+  const white = look === 'white', course = white || look === 'night';
   if (white && channel.branding.bug.enabled) return { ok: false, errors: ['episode.yaml: the corner mark (channel.branding.bug) has no white look yet: turn it off'], warnings };
   const fps = ep.fps ?? 30;
   let introRes: ReturnType<typeof resolveIntro>;
@@ -315,9 +321,9 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
       const intro = chNo != null && firstOfChapter.get(chNo) === id && spec.type !== 'intro';
       const demoteAt = intro ? chapterDemoteAt(chTitle, 0) : spec.label ? chapterDemoteAt(spec.label, 0) : undefined;
       const lessonCard = spec.type === 'custom' && spec.custom === 'LessonCard';
-      for (const m of whiteProblems(spec, white, tm.words.length > 0)) fail(m);
-      const glow = white && (spec.stage ?? (lessonCard ? 'glow' : 'clean')) === 'glow';
-      const hue = white ? WHITE.orange : chNo != null ? (ep.look === 'vivid' ? VIVID_CHAPTER_HUES[chapterKey(chNo)] : ep.look === 'crisp' ? CRISP_CHAPTER_HUES[chapterKey(chNo)] : undefined) ?? CHAPTER_HUES[chapterKey(chNo)] ?? SERIES_HUE : SERIES_HUE;
+      for (const m of lookProblems(spec, look, tm.words.length > 0)) fail(m);
+      const glow = course && (spec.stage ?? (lessonCard ? 'glow' : 'clean')) === 'glow';
+      const hue = chapterHue(chNo != null ? chapterKey(chNo) : undefined, look);
 
       const wipe = typeof spec.transition_out === 'object' ? spec.transition_out : null;
       const defaultWipeAt = tm.frames - MASK_WIPE_FRAMES - MASK_WIPE_HOLD_AFTER;
@@ -384,7 +390,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
         if (spec.custom === 'CacheFlow') { cprops.hue = hue; cacheStoryChecks(spec, cprops, tm.frames, (a, l) => R(a, l), fail); }
         if (spec.custom === 'HashClock' || spec.custom === 'CountOff') { cprops.hue = hue; clockStoryChecks(spec, cprops, tm.frames, (a, l) => R(a, l), fail); }   // TASK-033
         if (spec.custom === 'ReplicaFlow') replicaStoryChecks(spec, cprops, (a, l) => R(a, l), fail);   // TASK-035
-        if (white && spec.custom === 'StepList') for (const m of stepListProblems(spec.props)) fail(m);
+        if (course && spec.custom === 'StepList') for (const m of stepListProblems(spec.props)) fail(m);
         out.custom = { component: spec.custom, props: cprops };
         if (!CUSTOM_COMPONENTS[spec.custom]) pending.push(`component ${spec.custom} (kit/custom registry)`);
       } else {

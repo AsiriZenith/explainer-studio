@@ -1,0 +1,10 @@
+# Lesson lexicon (written -> spoken). Voice only; the .srt keeps the script text. Whole words, case-sensitive. A phrase works too.
+# Every lesson starts with the fixes found so far. Closing quote marks after a full stop are handled by `drop_closing_quotes` in episode.yaml.
+# Spoken right without help (checked in the pilot): API, "messages dot create", max tokens, stateless, sorbet, Lisbon.
+# Before a vowel, "Maya" came out as "Mayer" (a linking r); this spelling gives the same name without it. "opens" and "asks" were checked in the pilot, the others follow the same rule.
+"Maya opens": "Myah opens"
+"Maya asks": "Myah asks"
+"Maya adds": "Myah adds"
+"Maya and": "Myah and"
+"Maya is": "Myah is"
+"Maya answers": "Myah answers"

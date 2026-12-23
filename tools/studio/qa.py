@@ -16,7 +16,7 @@ import json, os, re, subprocess, sys, tempfile
 sys.stdout.reconfigure(encoding="utf-8")
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
-TMP = os.path.join(REPO, ".cache", "tmp")
+TMP = os.environ.get("STUDIO_TMP") or os.path.join(REPO, ".cache", "tmp")
 os.makedirs(TMP, exist_ok=True)
 os.environ["TEMP"] = os.environ["TMP"] = TMP
 tempfile.tempdir = TMP

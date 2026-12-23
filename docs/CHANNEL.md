@@ -97,7 +97,7 @@ mark top-left (`brand: false` in `thumbnails.json` to omit). Raster limits: the 
 
 A separate playlist on the same channel. It must not look like the system design series, and it must not look official.
 
-- **White look** (`look: white`): white stage, one orange accent. The dark look stays with system design.
+- **Night look** (`look: night`, TASK-A03): the dark stage of the channel, with a little orange for Claude and one soft orange corner on the title card. (The white look of TASK-A01 is not used.)
 - **Unofficial.** Say so in the description of every upload and of the playlist ("unofficial course, not affiliated with Anthropic"). Exam-style questions are our own, never copied from an exam.
 - **No Claude logo and no Anthropic logo**, anywhere: not in the video, the thumbnail or the playlist picture. The word "Claude" as plain text is fine. The orange box is only a box.
-- Lessons have no channel intro and no outro: a silent title card, then the lesson. They are joined into one long video later.
+- Lessons have no channel intro and no outro: the hook, a silent title card, then the lesson. They are joined into one long video later.

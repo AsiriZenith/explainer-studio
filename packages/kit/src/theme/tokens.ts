@@ -94,7 +94,7 @@ export const VIVID_CHAPTER_HUES: Record<string, string> = {
 };
 /** the vivid colour of each part of the cache picture (TASK-031): App = brand violet family, Cache = teal, Database = sky blue */
 export const VIVID = { app: '#8a73ff', cache: '#2ee6c8', db: '#46b6ff', value: '#ffe36e', hit: '#5ff5da', bgTop: '#0f1a58', bgBottom: '#060b2c', glowViolet: '#563bfe' } as const;
-export const chapterHue = (no?: string, look: 'classic' | 'crisp' | 'vivid' | 'white' = 'classic'): string => look === 'white' ? WHITE.orange : (no !== undefined ? (look === 'vivid' ? VIVID_CHAPTER_HUES[no] : look === 'crisp' ? CRISP_CHAPTER_HUES[no] : undefined) ?? CHAPTER_HUES[no] : undefined) ?? SERIES_HUE;
+export const chapterHue = (no?: string, look: 'classic' | 'crisp' | 'vivid' | 'white' | 'night' = 'classic'): string => look === 'white' ? WHITE.orange : look === 'night' ? (no !== undefined ? NIGHT.hue : SERIES_HUE) : (no !== undefined ? (look === 'vivid' ? VIVID_CHAPTER_HUES[no] : look === 'crisp' ? CRISP_CHAPTER_HUES[no] : undefined) ?? CHAPTER_HUES[no] : undefined) ?? SERIES_HUE;
 /** `look: white` (TASK-A01, the AI course): white stage, ink text, ONE accent. Orange = Claude and whatever is active now, never a failure.
  *  Crimson = failure only (always with ✗ and a dashed edge). Green = correct / finished (always with ✓). No chapter hues: every module is orange.
  *  Orange under white text is 3.65 : 1, so only from 34 px / weight 600 up; smaller orange text on white uses `orangeText` (4.9 : 1). */
@@ -104,3 +104,9 @@ export const WHITE = {
 } as const;
 /** syntax colours of the code panel (white look): quiet and outside the meaning colours above, so orange / green / crimson keep their one meaning */
 export const WHITE_CODE = { keyword: '#4a3f9f', string: '#2b5f78', comment: '#66625c', rest: '#1b1a18' } as const;
+
+/** `look: night` (TASK-A03, the AI course): the crisp stage, teal = active now, blue = structure, as in the system design videos. Orange = Claude and nothing else.
+ *  Failure is rose (always with ✗ and a dashed edge), because the usual coral is too close to the orange. One sky hue for every module. */
+export const NIGHT = { hue: '#2fb8e6', claude: '#e8825a', claudeText: '#ffab86', claudeSoft: '#4c2618', fail: '#ff4d7a', surface: '#0c1c2b', soft: '#13293a', activeSoft: '#0d3f3f', glow: '232,130,90' } as const;
+/** syntax colours on the dark code panel: violet, light blue, grey-green and ink; no orange, no teal, no rose */
+export const NIGHT_CODE = { keyword: '#b9a5ff', string: '#8fcbff', comment: '#a3c2bd', rest: '#eefaf7' } as const;

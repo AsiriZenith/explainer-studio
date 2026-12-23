@@ -10,7 +10,7 @@ import { reasonAt, stopMarkAt, replyLayout, replyProblems, type ReplyCardsProps 
 import { SEND_F, checkFolder, namesAt, rightAt, simulateFolder, type FolderEvent, type Letter } from '../src/folder';
 import { buildEpisode, type BuildInput } from '../src/spec/build';
 import { CUSTOM_NAMES, ExamCardPropsSchema } from '../src/spec/schema';
-import { WHITE_ONLY, WHITE_READY, paletteOf } from '../src/theme/palette';
+import { COURSE_ONLY, WHITE_READY, paletteOf } from '../src/theme/palette';
 import { COLORS, WHITE, WHITE_CODE, chapterHue } from '../src/theme/tokens';
 import { interWidth, wrapInter } from '../src/theme/textWidth';
 
@@ -45,7 +45,7 @@ describe('white look: build guard', () => {
   it('every registered component either has a white look or is refused with a clear message', () => {
     for (const n of CUSTOM_NAMES) { expect(CUSTOM_COMPONENTS[n], n).toBeTruthy(); expect(CUSTOM_TIMELINES[n], n).toBeTruthy(); }
     for (const n of WHITE_READY) expect(CUSTOM_NAMES).toContain(n);
-    for (const n of WHITE_ONLY) expect(WHITE_READY.has(n)).toBe(true);
+    for (const n of COURSE_ONLY) expect(WHITE_READY.has(n)).toBe(true);
     const outro = { id: 'S01', type: 'custom', custom: 'Outro', duration: 200, props: { title: 'Bye', actions: [1, 2, 3].map((i) => ({ icon: 'like', label: `L${i}`, at: `scene_start @+${i * 20}` })) } };
     expect(errorsOf(input({ S01: outro }))).toContain('Outro has no white look yet');
     expect(errorsOf(input({ S01: { id: 'S01', type: 'intro', props: {} } }))).toContain('has no white look yet');
@@ -58,9 +58,9 @@ describe('white look: build guard', () => {
     const spoken = { ...list, captions: 'on', duration: undefined, props: { items: [{ title: 'One', at: 'one' }, { title: 'Two', at: 'two' }] } };
     expect(errorsOf(input({ S02: spoken }, { S02: 'one and then two and done' }))).toContain('set `captions: off`');
     expect(errorsOf(input({ S02: { ...list, stage: 'glow' } }))).toContain('stage: glow is only for title cards');
-    expect(errorsOf(input({ S01: card }, {}, { look: 'crisp' }))).toContain('LessonCard is drawn for `look: white` only');
-    expect(errorsOf(input({ S02: { ...list, stage: 'clean' } }, {}, { look: 'crisp' }))).toContain('only for `look: white`');
-    expect(errorsOf(input({ S02: list }, {}, { look: 'pink' as never }))).toContain('classic | crisp | vivid | white');
+    expect(errorsOf(input({ S01: card }, {}, { look: 'crisp' }))).toContain('LessonCard is drawn for the course looks only');
+    expect(errorsOf(input({ S02: { ...list, stage: 'clean' } }, {}, { look: 'crisp' }))).toContain('only for the course looks');
+    expect(errorsOf(input({ S02: list }, {}, { look: 'pink' as never }))).toContain('classic | crisp | vivid | night | white');
   });
   it('LessonCard: glow, no chapter title on it, the next scene has the settled label; one orange for every module', () => {
     const s = scenesOf(input({ S01: card, S02: list }));

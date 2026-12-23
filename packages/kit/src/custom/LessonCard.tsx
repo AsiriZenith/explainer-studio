@@ -22,7 +22,7 @@ export const LessonCard: React.FC<CustomSceneProps> = ({ props }) => {
       <div style={{ width: LESSON.w, marginTop: 34, textAlign: 'center', fontSize: t.size, fontWeight: 700, lineHeight: 1.12, letterSpacing: '-0.02em' }}>
         {t.lines.map((l, i) => { const k = ramp(f, 10 + i * 6, 18, EASE.out); return <div key={i} style={{ whiteSpace: 'nowrap', opacity: k, transform: `translateY(${((1 - k) * 26).toFixed(2)}px)` }}>{l}</div>; })}
       </div>
-      <div style={{ width: 240, height: 10, marginTop: 48, background: c.active, transform: `scaleX(${line.toFixed(4)})` }} />
+      <div style={{ width: 240, height: 10, marginTop: 48, background: c.claude, transform: `scaleX(${line.toFixed(4)})` }} />
     </div>
   );
 };

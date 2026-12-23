@@ -1,0 +1,47 @@
+# LESSONS — AI course "Build with Claude" (TASK-A01 to A03)
+
+The rules for every lesson. They come from the pilot `ai-m02-l01-one-request`. Component fields are in `ENGINE-CAPABILITIES.md`, "The AI course".
+
+## Look: `look: night`
+| Colour | Means | Always with |
+|---|---|---|
+| Teal | active now: the marked code line, the folder that travels, the word in focus | |
+| Blue | structure: boxes, edges, code panels | |
+| **Orange** | **Claude, and nothing else**: its box, its replies, the `text` chip, the line on the title card | |
+| Rose | failure | ✗ and a dashed edge |
+| Light teal | right, finished | ✓ |
+| Grey | past, or "not this one" (a wrong exam option is not a failure) | |
+
+- Background: sky light in all modules; teal in the hook and the recap. One soft orange corner, on the title card only.
+- No Claude logo and no Anthropic logo. The orange box is only a box with the word "Claude".
+- `white` is not used. Components that show failures in coral stop the build; ask for them to be converted when a lesson needs one.
+
+## Order of a lesson
+1. **S01 hook** (with voice): a small, concrete problem. It asks, it does not explain. The tag repeats the question ("what is missing?").
+2. **S02 title card**: silent, 4 seconds.
+3. The everyday picture, then the same picture with the real names (Chef becomes Claude, Folder becomes Request). Same places, new names.
+4. Picture first, then the code that does the same.
+5. **Exam-style question**: the question stands **alone** while the voice reads it, even for 19 seconds. Options appear when they are read. Then 3 seconds "Pause & think".
+6. Recap with three ticks. No Subscribe, no "next lesson": lessons are joined into one long video.
+
+## Picture
+- One scene holds one component. Split a script scene at a sentence end when it needs two.
+- Letters in the folder are 36 px. Keep a letter under about 25 characters, so a ✓ or ✗ fits beside it. The build measures it.
+- Never show an old good result next to a new bad one. The old one turns grey with "last time" and loses its ✓.
+- Numbers need a unit ("60 tokens") and "toy numbers" when they are invented.
+- A tag has at most one accent word, and only that word is underlined. A tag without an accent word has no line.
+- Code: at most 14 lines; a short note beside the line that the voice explains.
+
+## Voice
+- EP05's voice and settings. Every sentence that ends inside quotation marks needs `drop_closing_quotes: true` (in the template), or the voice runs into the next sentence.
+- "Maya" before a vowel sounded like "Mayer": the template's `lexicon.yaml` fixes it. Add each new fix there, for the next lesson too.
+- Right without help: API, "messages dot create", max tokens, stateless, sorbet, Lisbon.
+- The speech checker sometimes mishears good audio. Listen first; if it is right, write `asr:` in the scene.
+
+## Way of working
+1. `studio new` → script → voice → storyboard.
+2. **`studio stills` before the first render.** Look at every scene at full size and at the phone sheets.
+3. **Fresh-eyes check on those stills**, by someone who has not seen the script. Fix one round. In the pilot this check came after the render and cost a second round of 11 minutes.
+4. `make --until draft`, Asiri watches, `storyboard\APPROVED`, `make --until final`. The final renders every scene again.
+5. Several lessons: `studio queue … --until draft` overnight; read the table in `_courses\claude-developer\queue-log.md` in the morning.
+6. Only one render at a time on this PC, also when the other folder is rendering.

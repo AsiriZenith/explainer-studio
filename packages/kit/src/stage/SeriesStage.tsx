@@ -5,7 +5,7 @@ import React from 'react';
 import { AbsoluteFill } from 'remotion';
 import { LOOKS, Stage } from '../fixtures/Look';
 import { FONT } from '../fixtures/Polish';
-import { COLORS, SERIES_HUE, VIVID, WHITE } from '../theme/tokens';
+import { COLORS, NIGHT, SERIES_HUE, VIVID, WHITE } from '../theme/tokens';
 import { SceneHueProvider, useCrisp, useLook, useVivid, type StageVariant } from '../theme/look';
 
 const hex = (h: string) => {
@@ -71,8 +71,11 @@ const WhiteStage: React.FC<{ variant: StageVariant; children?: React.ReactNode }
   </AbsoluteFill>
 );
 
-export const SeriesStage: React.FC<{ hue?: string; /** `look: white` only */ variant?: StageVariant; children?: React.ReactNode }> = ({ hue = SERIES_HUE, variant = 'clean', children }) => {
-  const white = useLook() === 'white';
+/** `look: night` (TASK-A03): one soft orange light in the top right corner, on the title card only, over the crisp stage */
+const NIGHT_GLOW = `radial-gradient(circle 760px at 100% 0%, rgba(${NIGHT.glow},0.30) 0%, rgba(${NIGHT.glow},0.10) 50%, rgba(${NIGHT.glow},0) 100%)`;
+
+export const SeriesStage: React.FC<{ hue?: string; /** course looks only */ variant?: StageVariant; children?: React.ReactNode }> = ({ hue = SERIES_HUE, variant = 'clean', children }) => {
+  const episodeLook = useLook(), white = episodeLook === 'white', night = episodeLook === 'night';
   const vivid = useVivid();
   const crisp = useCrisp();
   if (white) return <WhiteStage variant={variant}>{children}</WhiteStage>;
@@ -84,6 +87,7 @@ export const SeriesStage: React.FC<{ hue?: string; /** `look: white` only */ var
   return (
     <AbsoluteFill style={{ background: COLORS.bg[1], fontFamily: FONT.sans, overflow: 'hidden' }}>
       <Stage look={look} keyLight={{ x: 0.5, y: 0.0 }} fill={{ x: 0.85, y: 0.95 }} intensity={st.intensity} keyScale={st.keyScale} vignette={st.vignette} grain={st.grain} />
+      {night && variant === 'glow' && <AbsoluteFill style={{ background: NIGHT_GLOW }} />}
       {children}
     </AbsoluteFill>
   );

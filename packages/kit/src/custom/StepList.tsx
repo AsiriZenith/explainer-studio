@@ -30,7 +30,7 @@ const DRIFT_PX_PER_FRAME = 0.12;
 export const CHECKLIST_MAX_RISE = 24;
 /** TASK-033: a long list scene (EP02 S12, 43 s) drifted 144 px up into the chapter label; row 1 now stops below it */
 export const LIST_MAX_RISE = 60;
-export const WHITE_LIST_CENTRE = 560;
+export const LIST_CENTRE = 560;
 
 const Tick: React.FC<{ k: number; color: string }> = ({ k, color }) => (
   <svg width={34} height={34} viewBox="0 0 34 34"><path d="M 7 17.5 L 14 24.5 L 27 9.5" fill="none" stroke={color} strokeWidth={4.4} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - k} /></svg>
@@ -53,9 +53,9 @@ export const StepList: React.FC<{ sceneFrames: number; props: Record<string, unk
   const check = mode === 'checklist';
   const rowH = check ? 96 : 120;
   const gap = check ? 16 : 24;
-  // white (TASK-A02): the rows are centred on the page (the drift ends there); the old looks keep their place
+  // course looks (TASK-A02): the rows are centred on the page (the drift ends there); the old looks keep their place
   const oldTop = check ? 190 : 232, rows = items.length * rowH + (items.length - 1) * gap;
-  const top = c.white ? Math.max(oldTop, Math.round(WHITE_LIST_CENTRE - rows / 2) + (check ? CHECKLIST_MAX_RISE : LIST_MAX_RISE) / 2) : oldTop;
+  const top = c.centredList ? Math.max(oldTop, Math.round(LIST_CENTRE - rows / 2) + (check ? CHECKLIST_MAX_RISE : LIST_MAX_RISE) / 2) : oldTop;
   const width = check ? 1560 : 1380;
   // the recap's rows start right under the "Recap" label: its drift stops before row 1 can reach the header (TASK-014)
   const drift = Math.max(check ? -CHECKLIST_MAX_RISE : -LIST_MAX_RISE, 10 - DRIFT_PX_PER_FRAME * Math.min(f, sceneFrames));
@@ -69,7 +69,7 @@ export const StepList: React.FC<{ sceneFrames: number; props: Record<string, unk
         const pNo = SOFT_BACK(ramp(f, it.at + 2, STEP_ENTER, EASE.linear));
         const isNewest = i === newest;
         const col = vivid ? (isNewest ? VIVID.cache : VIVID.app) : isNewest ? c.active : c.structure;
-        const box_ = c.white ? c.ok : c.active; // white: a tick is always green, the newest row is orange
+        const box_ = c.tick;
         const ghost = !landed;
         if (check && ghost) return null; // TASK-012: the recap has no empty checkbox rows; each row (box + text) appears when its sentence is spoken
         const tick = ramp(f, it.at + 6, 10, EASE.out);

@@ -80,7 +80,7 @@ def generate(S, a, ed, model, want):
     bad = []
     for sc in scenes:
         sid = sc["id"]
-        spoken = V.spoken_text(sc, lex)
+        spoken = V.spoken_text(sc, lex, bool((raw or {}).get("drop_closing_quotes")))
         key = V.cache_key(spoken, cfg, mid)
         wav = os.path.join(out_dir, sid + ".wav")
         old = report["scenes"].get(sid, {})

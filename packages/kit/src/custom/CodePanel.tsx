@@ -1,10 +1,9 @@
-// CodePanel (TASK-A01): real code on the white stage. Lines appear on words, the lines being talked about get a soft orange band with a solid bar, the rest
+// CodePanel (TASK-A01): real code. Lines appear on words, the lines being talked about get a soft band with a solid bar in the active colour, the rest
 // steps back but stays readable. The type is as large as the longest line allows (44 … 34 px); too long = the build fails, never a silent shrink or wrap.
 import React from 'react';
 import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, ramp } from '../fixtures/Polish';
 import { usePalette } from '../theme/palette';
-import { WHITE_CODE } from '../theme/tokens';
 import { CODE, codeWindows, fitCode, lineFocusAt, tokenizeLine, type CodePanelProps } from './codeModel';
 import { ReplyCardsView } from './ReplyCards';
 import { Abs, Band } from './whiteShared';
@@ -38,7 +37,7 @@ export const CodePanel: React.FC<CustomSceneProps> = ({ props }) => {
                 position: 'absolute', left: CODE.padX - 4, top: 0, height: fit.lineH, display: 'flex', alignItems: 'center', whiteSpace: 'pre', fontFamily: FONT.mono, fontSize: fit.size, fontWeight: 500, fontVariantLigatures: 'none',
                 opacity: k * (1 - (1 - CODE.dim) * back), transform: `translateX(${((1 - k) * -14).toFixed(2)}px)`,
               }}>
-                {tokenizeLine(line, p.lang).map((t, ti) => <span key={ti} style={{ color: WHITE_CODE[t.k], fontWeight: t.k === 'keyword' ? 700 : 500 }}>{t.t}</span>)}
+                {tokenizeLine(line, p.lang).map((t, ti) => <span key={ti} style={{ color: c.code[t.k], fontWeight: t.k === 'keyword' ? 700 : 500 }}>{t.t}</span>)}
                 {note && <span style={{ marginLeft: CODE.noteGap, fontFamily: FONT.sans, fontSize: CODE.noteSize, fontWeight: 600, color: c.activeText, opacity: noteK }}>← {note.text}</span>}
               </div>
             </div>

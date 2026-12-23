@@ -10,6 +10,8 @@
   python tools/studio.py render <episode> [--scenes S03,S07] [--draft | --quick] [--force] [--explain-cache] [--dry-run] [--audio-engine ffmpeg|remotion] [--concurrency N]   (TASK-009/029)
   python tools/studio.py export <episode>                                                    (TASK-009: renders/final/ YouTube deliverables)
   python tools/studio.py make   <episode> [--until voice|align|build|draft|final] [--scenes S03,S07] [--skip voice,align] [--no-review]   (TASK-029: the whole chain, cached)
+  python tools/studio.py stills <episode> [--scenes S03,S09:120] [--no-build]                (TASK-A03: stills of every beat + contact sheets, no render)
+  python tools/studio.py queue  <lesson> <lesson> ... [--until draft|final]                  (TASK-A03: make, one lesson after the other, log in _courses/)
   python tools/studio.py review <episode> [--gate preview|draft|final]                       (TASK-029: renders/review/index.html)
   python tools/studio.py guide <episode>                                                     (TASK-025: companion/*-guide.md -> <slug>-guide.pdf + .html)
   python tools/studio.py publish-guide <episode> [--keep-pdf]                                             (TASK-025: copy the guide into the guides site folder, regenerate index)
@@ -24,16 +26,18 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 # Engine rule (REPORT-007-feedback): TEMP/TMP live on the repo's drive, never C: (cleaned when the tool exits).
 _REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-_TMP = os.path.join(_REPO, ".cache", "tmp")
+# TASK-A03: every run has its OWN folder in .cache/tmp and shares it with the programs it starts (env STUDIO_TMP). Before, one finishing run emptied the
+# folder under every other run (random test failures; a render next to a queue would have been hit too).
+_TMP_OWNER = "STUDIO_TMP" not in os.environ
+_TMP = os.environ.setdefault("STUDIO_TMP", os.path.join(_REPO, ".cache", "tmp", f"py-{os.getpid()}"))
 os.makedirs(_TMP, exist_ok=True)
 os.environ["TEMP"] = os.environ["TMP"] = os.environ["TMPDIR"] = _TMP
 tempfile.tempdir = _TMP
 
 
 def _clean_tmp():
-    for e in os.listdir(_TMP):
-        p = os.path.join(_TMP, e)
-        shutil.rmtree(p, ignore_errors=True) if os.path.isdir(p) else (os.path.exists(p) and os.remove(p))
+    if _TMP_OWNER:
+        shutil.rmtree(_TMP, ignore_errors=True)
 
 
 atexit.register(_clean_tmp)
@@ -98,7 +102,7 @@ def cmd_new(a):
     if lesson:
         fill.update(module=lesson.group(1), module_no=str(int(lesson.group(1))), lesson_no=str(int(lesson.group(2))))
     base = TEMPLATES if ep else os.path.join(TEMPLATES, "lesson")
-    rels = ["episode.yaml", "BRIEF.md", "script/S01-hook.md"] if ep else ["episode.yaml", "BRIEF.md", "script/S01-title.md", "script/S02-hook.md", "storyboard/S01-title.md"]
+    rels = ["episode.yaml", "BRIEF.md", "script/S01-hook.md"] if ep else ["episode.yaml", "BRIEF.md", "lexicon.yaml", "script/S01-hook.md", "script/S02-title.md", "storyboard/S02-title.md"]
     for rel in rels:
         txt = open(os.path.join(base, rel), encoding="utf-8").read()
         for k, v in fill.items():
@@ -696,11 +700,12 @@ def read_approved(ed):
 def typecheck(quiet=False):
     """TASK-018: `tsc --noEmit` in packages/kit and packages/studio. Returns the list of error lines."""
     errs = []
-    for pkg in ("kit", "studio"):
-        cwd = os.path.join(HERE, "..", "packages", pkg)
-        r = subprocess.run("npx tsc --noEmit", cwd=cwd, shell=True, capture_output=True, text=True, encoding="utf-8")
-        if r.returncode != 0:
-            errs += [f"packages/{pkg}: {l}" for l in (r.stdout + r.stderr).splitlines() if l.strip()]
+    runs = [(pkg, subprocess.Popen("npx tsc --noEmit", cwd=os.path.join(HERE, "..", "packages", pkg), shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   text=True, encoding="utf-8")) for pkg in ("kit", "studio")]      # both at once (TASK-A03)
+    for pkg, p in runs:
+        out = p.communicate()[0]
+        if p.returncode != 0:
+            errs += [f"packages/{pkg}: {l}" for l in out.splitlines() if l.strip()]
     if not quiet:
         print("typecheck: " + (f"{len(errs)} error line(s)" if errs else "0 errors (kit, studio)"))
     return errs
@@ -1110,6 +1115,18 @@ def cmd_review(a):
     sys.exit(r.returncode)
 
 
+def cmd_stills(a):
+    """TASK-A03: stills of every beat + contact sheets, without a render (tools/lib/stills_cmd.py)"""
+    import stills_cmd
+    stills_cmd.run(sys.modules[__name__], a)
+
+
+def cmd_queue(a):
+    """TASK-A03: `make` for several lessons, one after the other (tools/lib/queue_cmd.py)"""
+    import queue_cmd
+    sys.exit(queue_cmd.run(a.lessons, a.until, a.course, a.max_minutes))
+
+
 def cmd_course(a):
     """TASK-A01: join the finished lessons of a course (tools/lib/course_cmd.py)"""
     need_tool("ffmpeg"); need_tool("ffprobe")
@@ -1204,6 +1221,17 @@ def main():
     p.add_argument("course", help="course id, or a path to a course.yaml (output goes to final/ beside it)")
     p.add_argument("--module", type=int, help="only the lessons of this module")
     p.set_defaults(fn=cmd_course)
+    p = sub.add_parser("stills", help="full-size stills of every scene at its beats + contact sheets in renders/review/; no render needed (TASK-A03)")
+    p.add_argument("episode")
+    p.add_argument("--scenes", help="only these, e.g. S03,S09 ; S09:120 = exactly frame 120 of S09")
+    p.add_argument("--no-build", action="store_true", help="draw build/scenes.json as it is (do not run make --until build first)")
+    p.set_defaults(fn=cmd_stills)
+    p = sub.add_parser("queue", help="run `make` for several lessons, strictly one after the other; a failed lesson is written down and the next one starts (TASK-A03)")
+    p.add_argument("lessons", nargs="+", help="lesson ids, in this order")
+    p.add_argument("--until", choices=["draft", "final"], default="draft")
+    p.add_argument("--course", default="claude-developer", help="the log goes to _courses/<course>/queue-log.md")
+    p.add_argument("--max-minutes", type=int, default=120, help="stop a lesson that takes longer than this and go on (default 120)")
+    p.set_defaults(fn=cmd_queue)
     a = ap.parse_args()
     if a.cmd == "voice":      # both `voice --audition <ep>` and `voice <ep> --audition`
         if isinstance(a.audition, str):

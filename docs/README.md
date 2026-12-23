@@ -61,12 +61,15 @@ python tools/studio.py review ep03-slug                        # just rebuild th
 
 ## AI course (Claude Developer, unofficial)
 
-A second product on the same engine: short white lessons about building with Claude, later joined into one long video.
+A second product on the same engine: short dark lessons (`look: night`) about building with Claude, later joined into one long video.
 Tasks `docs/tasks/ai-course/TASK-A01.md` … (own numbers, A01 on), reports `docs/reports/ai-course/`. Lessons: `<episodes>\ai-mNN-lNN-slug\`, course manifest: `<episodes>\_courses\claude-developer\course.yaml`.
+Rules for every lesson: `claude-project/LESSONS-AI-COURSE.md`.
 Until the pilot is approved the work lives in the second folder `D:\my-works\video-lab\explainer-studio-ai` (git worktree, branch `ai-course`); Asiri merges.
 
 ```text
-python tools/studio.py new ai-m02-l01-one-request      # lesson folder: look white, no intro, no outro
+python tools/studio.py new ai-m02-l01-one-request      # lesson folder: look night, hook then title card, no intro, no outro
+python tools/studio.py stills ai-m02-l01-one-request   # every scene as stills + contact sheets, no render: look here first
+python tools/studio.py queue ai-m02-l02-a ai-m02-l03-b --until draft   # one lesson after the other, also overnight; log in _courses\claude-developer\queue-log.md
 python tools/studio.py course claude-developer --module 2   # join the finished lessons of one module (without --module: all)
 ```
 
@@ -129,7 +132,8 @@ next task. One task per session is fine — everything needed is in the files, n
 | TASK-035 | EP04 Database Replication, script to draft in one task: one class notebook (Maya writes, Leo and Sam copy), one fixed app picture, orders 1–10 ("where is order 10?"); new kit components `NotebookStory` and `ReplicaFlow` (`replication/simulate.ts` + `expect:` checks); approved PDF guide on the guides site | REPORT-035 (`docs/reports/episode-4/`) | You watch the draft and approve (`storyboard/APPROVED` or a message); then final, upload Sun Dec 27, 8:30 PM SL | **done** (draft approved 2026-12-23 with a shorter outro; final **v1** exported 9:34, Gate C report `REPORT-035-final.md`; **v2** exported 9:30, only S03 changed, `REPORT-035-v2.md`; upload v2 Sun Dec 27, 8:30 PM SL, not uploaded) |
 | TASK-036 | EP05 Database Sharding, script to draft in one task: one shop's receipt drawers, one fixed app picture (Shard 1, 2, 3 in the places of the three drawers); new kit components `DrawerStory` and `ShardFlow` (`sharding/simulate.ts` + `expect:` checks); approved script `docs/tasks/episode-5/TASK-036-script.md` | REPORT-036 (draft), REPORT-036-final (`docs/reports/episode-5/`) | You push `uncodedev-guides`, make the thumbnails, watch the four changed scenes; upload Tue Dec 29, 8:30 PM SL | **done** (final v1, awaiting your review) |
 | TASK-A01 | AI course engine setup: second folder + branch, `look: white` with a build guard, `CodePanel`, `FolderStory`, `ReplyCards`, `ExamCard`, `LessonCard`, lesson ids + template, `studio course` | REPORT-A01 (`docs/reports/ai-course/`) | You approve the 8 stills | **done** (approved) |
-| TASK-A02 | Pilot lesson `ai-m02-l01-one-request` (6:40): white look fixes, `ChatWindow`, voice, 15 scenes, draft | REPORT-A02 (`docs/reports/ai-course/`) | You approve the draft | **draft ready** (awaiting your review) |
+| TASK-A02 | Pilot lesson `ai-m02-l01-one-request` (6:40): white look fixes, `ChatWindow`, voice, 15 scenes, draft | REPORT-A02 (`docs/reports/ai-course/`) | You approve the draft | **done** (approved; look changed to dark in TASK-A03) |
+| TASK-A03 | Dark course look `look: night`, 36 px letters, `studio stills`, `studio queue`, lesson template, pilot final v1 in the dark look, LESSONS-AI-COURSE | REPORT-A03 (`docs/reports/ai-course/`) | You watch the final | **final ready** (awaiting your review) |
 | EP05 | Database Sharding (`ep05-database-sharding`), "Your Database Is Full. Now What?". Tasks/reports in `docs/tasks/episode-5/` and `docs/reports/episode-5/`. Status: **v1 exported (9:46), ready to upload Tue Dec 29, 8:30 PM SL** once the guides repo is pushed and the thumbnails are made | — | — | final |
 | EP04 | Database Replication (`ep04-database-replication`, 9:30), "What Happens When Your Database Dies?". Tasks/reports in `docs/tasks/episode-4/` and `docs/reports/episode-4/`. Status: **v2 exported (9:30, S03 without the PDF line and episode references), ready to upload Sun Dec 27, 8:30 PM SL** once the guides repo is pushed and the thumbnails are made | — | — | ready to upload (v2) |
 | EP03 | Caching Strategies (`ep03-caching`, ≈ 8 min). Tasks/reports in `docs/tasks/episode-3/` and `docs/reports/episode-3/`. TASK-030 = Gate A (scripts + CacheFlow preview); next TASK-031 = Gate B (full voice, storyboard, draft), TASK-032 = Gate C (final). TASK-034 = v2 remake (one fridge story; `FridgeStory`). Status: **v2 exported (9:15), ready to upload Fri Dec 25, 8:30 PM SL** as a new video | — | — | ready to upload (v2) |

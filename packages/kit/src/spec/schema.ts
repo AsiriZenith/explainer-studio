@@ -75,7 +75,7 @@ const commonShape = {
   caption_fix: z.record(z.string(), z.string()).default({}),
   /** section label for a scene that has no chapter (e.g. "Recap"): the title rises and demotes to the top-left label like a chapter title */
   label: z.string().min(1).optional(),
-  /** `look: white` only (TASK-A01): `glow` = soft orange corners, for title cards; everything else is `clean`. LessonCard is `glow` by itself. */
+  /** course looks only (TASK-A01): `glow` = soft orange light, for title cards; everything else is `clean`. LessonCard is `glow` by itself. */
   stage: z.enum(['clean', 'glow']).optional(),
 };
 
@@ -641,8 +641,8 @@ export const ShardFlowPropsSchema = z.strictObject({
   chips: z.array(NameChipSpec).max(3).default([]),
 });
 
-// ── the AI course (TASK-A01): white look only ─────────────────────────────────────────────────────────────
-/** memory tag of a course scene: `accent` = index of the word that gets the orange underline */
+// ── the AI course (TASK-A01): looks `night` and `white` only ─────────────────────────────────────────────────────────────
+/** memory tag of a course scene: `accent` = index of the word that gets the underline */
 const CourseTag = z.strictObject({ text: z.string().min(1).max(50), at: A, until: A.optional(), accent: z.number().int().min(0).optional() });
 const courseBand = { tags: z.array(CourseTag).max(3).default([]), chips: z.array(NameChipSpec).max(3).default([]) };
 /** line numbers of the code, from 1: 3 · "2-4" · "2-4,6" */

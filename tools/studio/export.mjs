@@ -37,7 +37,7 @@ const wrap2 = (t, max = 42) => {
 };
 
 async function loadKit() {
-  const tmp = path.join(REPO, '.cache', 'tmp');
+  const tmp = useRepoTmp();
   const require = createRequire(path.join(REPO, 'packages', 'kit', 'package.json'));
   const esbuild = require('esbuild');
   const out = path.join(tmp, `export-kit-${process.pid}.mjs`);

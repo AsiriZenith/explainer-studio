@@ -1,7 +1,8 @@
 // usePalette() (TASK-A01): the colours of the episode's look, named by ROLE. The old looks get exactly today's values (COLORS), `white` gets the WHITE table.
-// A component that should work in the white look reads its colours here and never from COLORS; it is then listed in WHITE_READY below.
+// `night` (TASK-A03) = the old dark values with its own Claude, failure and surface colours. A component that draws for the course reads its colours here and never from
+// COLORS, and it never asks which look it is in: what differs is a role in this table. The build guard reads the lists at the end of this file.
 import { useLook, type Look } from './look';
-import { COLORS, WHITE } from './tokens';
+import { COLORS, NIGHT, NIGHT_CODE, WHITE, WHITE_CODE } from './tokens';
 
 export type Palette = {
   white: boolean;
@@ -20,20 +21,44 @@ export type Palette = {
   surface: string; surface2: string; shadow: string;
   /** neutral chip fill */
   soft: string;
+  /** the user's own chat messages */
+  user: string;
+  /** Claude and nothing else: edge, line and bar · small text · fill of its replies · fill of its box · text on that box */
+  claude: string; claudeText: string; claudeSoft: string; claudeFill: string; onClaude: string;
+  /** syntax colours of the code panel */
+  code: Record<'keyword' | 'string' | 'comment' | 'rest', string>;
+  /** the finished tick of a checklist */
+  tick: string;
+  /** a memory tag without an accent word has no underline */
+  plainTag: boolean;
+  /** a StepList is centred on the page */
+  centredList: boolean;
 };
 
 const DARK: Palette = {
   white: false, bg: COLORS.bg, ink: COLORS.ink, ink2: COLORS.ink2, ink3: COLORS.ink3, active: COLORS.teal, activeText: COLORS.teal, activeHi: COLORS.tealHi, activeSoft: '#0f4a47',
   structure: COLORS.blueSoft, ok: COLORS.tealHi, fail: COLORS.coral, surface: COLORS.surface, surface2: COLORS.surface2, shadow: COLORS.shadow, soft: COLORS.surface2,
+  claude: COLORS.teal, claudeText: COLORS.teal, claudeSoft: '#0f4a47', claudeFill: COLORS.teal, onClaude: COLORS.bg[0], code: NIGHT_CODE,
+  user: '#0f4a47', tick: COLORS.teal, plainTag: false, centredList: false,
+};
+const NIGHTLY: Palette = {
+  ...DARK, activeSoft: NIGHT.activeSoft, fail: NIGHT.fail, surface: NIGHT.surface, surface2: NIGHT.surface, soft: NIGHT.soft,
+  claude: NIGHT.claude, claudeText: NIGHT.claudeText, claudeSoft: NIGHT.claudeSoft, claudeFill: NIGHT.claudeSoft, onClaude: COLORS.ink,
+  user: NIGHT.activeSoft, tick: COLORS.tealHi, plainTag: true, centredList: true,
 };
 const LIGHT: Palette = {
   white: true, bg: [WHITE.bg, WHITE.bg, WHITE.bg], ink: WHITE.ink, ink2: WHITE.ink2, ink3: WHITE.ink2, active: WHITE.orange, activeText: WHITE.orangeText, activeHi: WHITE.orangeText, activeSoft: WHITE.orangeSoft,
   structure: WHITE.line, ok: WHITE.ok, fail: WHITE.fail, surface: WHITE.bg, surface2: WHITE.bg, shadow: WHITE.ink, soft: WHITE.soft,
+  claude: WHITE.orange, claudeText: WHITE.orangeText, claudeSoft: WHITE.orangeSoft, claudeFill: WHITE.orange, onClaude: WHITE.bg, code: WHITE_CODE,
+  user: WHITE.soft, tick: WHITE.ok, plainTag: true, centredList: true,
 };
-export const paletteOf = (look: Look): Palette => (look === 'white' ? LIGHT : DARK);
+export const paletteOf = (look: Look): Palette => (look === 'white' ? LIGHT : look === 'night' ? NIGHTLY : DARK);
 export const usePalette = (): Palette => paletteOf(useLook());
 
 /** custom components that have a white look. The build stops a `look: white` episode that uses anything else: it must never render teal on white. */
 export const WHITE_READY: ReadonlySet<string> = new Set(['StepList', 'FlipCards', 'CompareTable', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow']);
-/** made for the course and drawn for white only */
-export const WHITE_ONLY: ReadonlySet<string> = new Set(['CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow']);
+/** made for the course: they exist in `night` and `white` only */
+export const COURSE_ONLY: ReadonlySet<string> = new Set(['CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow']);
+/** these draw a failure with COLORS.coral directly. In `night` coral would look like Claude's orange, so the build stops until the component takes `fail` from the palette;
+ *  then its name leaves this list (test/taskA03.test.ts compares the list with the source files). */
+export const CORAL_FAILURE: ReadonlySet<string> = new Set(['CacheFlow', 'CountOff', 'DrawerStory', 'FridgeStory', 'HashRing', 'HashZones', 'NetworkGraph', 'NotebookStory', 'ReplicaFlow', 'ShardFlow']);

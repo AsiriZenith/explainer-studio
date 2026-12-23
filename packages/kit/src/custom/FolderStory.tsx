@@ -7,15 +7,13 @@ import { EASE, FONT, ramp } from '../fixtures/Polish';
 import { usePalette } from '../theme/palette';
 import { interWidth, monoWidth } from '../theme/textWidth';
 import { APPEND_F, FORGET_F, PIN_F, RENAME_F, REPLY_F, SEND_F, rightAt, type Names, type Request } from '../folder';
-import { BOX, FOLDER, LEDGER, LETTER, NOTE, NO_FOLDER, buildFolder, noteW, folderWindows, ledgerChipW, type FolderStoryProps } from './folderModel';
+import { BOX, FOLDER, LEDGER, LETTER, NOTE, NO_FOLDER, buildFolder, noteW, folderWindows, ledgerChipW, letterPlace, letterW, type FolderStoryProps } from './folderModel';
 import { lerp } from './flowShared';
 import { Abs, Band, Mark, Mono } from './whiteShared';
 import type { CustomSceneProps } from './registry';
 import type { CustomTimeline } from './timeline';
 
 export const timeline: CustomTimeline = (props) => folderWindows(props as unknown as FolderStoryProps);
-
-const letterW = FOLDER.w - 2 * FOLDER.pad;
 
 export const FolderStory: React.FC<CustomSceneProps> = ({ props }) => {
   const f = useCurrentFrame();
@@ -25,12 +23,12 @@ export const FolderStory: React.FC<CustomSceneProps> = ({ props }) => {
   const rowY = (i: number, system: boolean) => L.top + FOLDER.tab + FOLDER.pad + (system ? FOLDER.pin + FOLDER.gap : 0) + i * (FOLDER.row + FOLDER.gap);
 
   const letter = (id: string, x: number, y: number, opacity = 1, key = id) => {
-    const l = sim.letters.get(id)!, mine = l.role === 'user', mark = p.marks.find((m) => m.letter === id), mk = mark ? ramp(f, mark.at, 14, EASE.out) : 0, bad = mark?.is === 'fail' && mk > 0.5;
+    const l = sim.letters.get(id)!, mine = l.role === 'user', mark = p.marks.find((m) => m.letter === id), mk = mark ? ramp(f, mark.at, 14, EASE.out) : 0, bad = mark?.is === 'fail' && mk > 0.5, at = letterPlace(l.role, !!mark);
     return (
-      <Abs key={key} x={x} y={y} w={letterW} h={FOLDER.row} opacity={opacity} style={{ borderRadius: 12, overflow: 'hidden', background: mine ? c.surface : c.activeSoft, border: bad ? `4px dashed ${c.fail}` : `3px solid ${mine ? c.structure : c.activeSoft}` }}>
-        {!bad && <div style={{ position: 'absolute', top: 0, bottom: 0, width: LETTER.bar, ...(mine ? { left: 0, background: c.ink } : { right: 0, background: c.active }) }} />}
-        <div style={{ ...text, position: 'absolute', left: (mine ? LETTER.padL : LETTER.padR) - 3, top: 0, height: FOLDER.row - 6, display: 'flex', alignItems: 'center', fontSize: LETTER.size, fontWeight: 500 }}>{l.text}</div>
-        {mark && <Mark is={mark.is} x={letterW - (mine ? 30 : 42)} y={FOLDER.row / 2 - 3} s={0.8} w={6} k={mk} />}
+      <Abs key={key} x={x} y={y} w={letterW} h={FOLDER.row} opacity={opacity} style={{ borderRadius: 12, overflow: 'hidden', background: mine ? c.surface : c.claudeSoft, border: bad ? `4px dashed ${c.fail}` : `3px solid ${mine ? c.structure : c.claudeSoft}` }}>
+        {!bad && <div style={{ position: 'absolute', top: 0, bottom: 0, width: LETTER.bar, ...(mine ? { left: 0, background: c.ink } : { right: 0, background: c.claude }) }} />}
+        <div style={{ ...text, position: 'absolute', left: at.text - 3, top: 0, height: FOLDER.row - 6, display: 'flex', alignItems: 'center', fontSize: LETTER.size, fontWeight: 500 }}>{l.text}</div>
+        {mark && <Mark is={mark.is} x={at.mark - 3} y={FOLDER.row / 2 - 3} s={0.8} w={6} k={mk} />}
       </Abs>
     );
   };
@@ -102,9 +100,9 @@ export const FolderStory: React.FC<CustomSceneProps> = ({ props }) => {
   const side = (x: number, who: { value: string; k: number }, claude: boolean) => {
     const off = claude ? blank > 0.5 : true;
     return (
-      <Abs x={x} y={L.boxTop} w={BOX.w} h={L.boxH} style={{ borderRadius: 30, background: off ? c.surface : c.active, border: claude ? (off ? `5px dashed ${c.structure}` : `4px solid ${c.active}`) : `4px solid ${c.structure}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-        <div style={{ ...text, fontSize: 48, fontWeight: 700, color: off ? c.ink : c.bg[0], opacity: who.k, transform: claude ? `translateY(${(51 * (1 - spoke)).toFixed(2)}px)` : undefined }}>{who.value}</div>
-        {claude && <div style={{ ...text, whiteSpace: 'normal', width: BOX.w - 50, marginTop: 14, minHeight: 88, fontSize: 36, lineHeight: '44px', fontWeight: 600, color: off ? c.ink2 : c.bg[0], opacity: saysK }}>{says}</div>}
+      <Abs x={x} y={L.boxTop} w={BOX.w} h={L.boxH} style={{ borderRadius: 30, background: off ? c.surface : c.claudeFill, border: claude ? (off ? `5px dashed ${c.structure}` : `4px solid ${c.claude}`) : `4px solid ${c.structure}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+        <div style={{ ...text, fontSize: BOX.name, fontWeight: 700, color: off ? c.ink : c.onClaude, opacity: who.k, transform: claude ? `translateY(${(51 * (1 - spoke)).toFixed(2)}px)` : undefined }}>{who.value}</div>
+        {claude && <div style={{ ...text, whiteSpace: 'normal', width: BOX.w - 24, marginTop: 14, minHeight: 88, fontSize: 36, lineHeight: '44px', fontWeight: 600, color: off ? c.ink2 : c.onClaude, opacity: saysK }}>{says}</div>}
       </Abs>
     );
   };

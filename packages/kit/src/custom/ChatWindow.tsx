@@ -1,5 +1,5 @@
-// ChatWindow (TASK-A02): a plain chat window for the course (white look only). User messages right (grey), app messages left (soft orange); each lands on its word.
-// One message can turn into a failure: dashed crimson edge and ✗. Not the look of any real product, no logo.
+// ChatWindow (TASK-A02): a plain chat window for the course (course looks only). User messages right, app messages left (soft orange: Claude wrote them); each lands on its word.
+// One message can turn into a failure: dashed edge in the failure colour and ✗. Not the look of any real product, no logo.
 import React from 'react';
 import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, ramp } from '../fixtures/Polish';
@@ -26,7 +26,7 @@ export const ChatWindow: React.FC<CustomSceneProps> = ({ props }) => {
         const r = l.rows[i], k = ramp(f, m.at, 16, EASE.out), bad = m.failAt !== undefined ? ramp(f, m.failAt, 12, EASE.out) : 0;
         const ring = Math.max(0, ...m.pulses.map((a) => ramp(f, a, 14, EASE.out) * (1 - ramp(f, a + CHAT_PULSE_F - 14, 14, EASE.out))));
         return (
-          <Abs key={i} x={CHAT.x + r.x} y={l.top + r.y + (1 - k) * 18} w={r.w} h={r.h} opacity={k} style={{ borderRadius: 26, background: bad > 0.5 ? c.surface : m.from === 'user' ? c.soft : c.activeSoft }}>
+          <Abs key={i} x={CHAT.x + r.x} y={l.top + r.y + (1 - k) * 18} w={r.w} h={r.h} opacity={k} style={{ borderRadius: 26, background: bad > 0.5 ? c.surface : m.from === 'user' ? c.user : c.claudeSoft }}>
             {bad > 0 && <div style={{ position: 'absolute', inset: 0, borderRadius: 26, border: `5px dashed ${c.fail}`, opacity: bad }} />}
             {ring > 0 && <div style={{ position: 'absolute', inset: 0, borderRadius: 26, border: `5px solid ${c.ink}`, opacity: ring }} />}
             <div style={{ ...text, position: 'absolute', left: CHAT.padX, top: CHAT.padY, fontSize: CHAT.size, lineHeight: `${CHAT.line}px`, fontWeight: 500 }}>{r.lines.map((t, li) => <div key={li}>{t}</div>)}</div>

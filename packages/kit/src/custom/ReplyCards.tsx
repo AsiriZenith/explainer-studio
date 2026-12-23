@@ -1,5 +1,5 @@
 // ReplyCards (TASK-A01): one reply of the Messages API as three cards: what (content blocks), why it stopped (stop_reason), how much (usage).
-// The stop reason can flip from end_turn ✓ to max_tokens ✗ (crimson, dashed edge): no error was raised, but the answer is not finished.
+// The stop reason can flip from end_turn ✓ to max_tokens ✗ (failure colour, dashed edge): no error was raised, but the answer is not finished.
 import React from 'react';
 import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, ramp } from '../fixtures/Polish';
@@ -40,7 +40,7 @@ export const ReplyCardsView: React.FC<{ p: ReplyCardsProps; side: ReplySide; /**
         by += g.h + 16;
         return (
           <Abs key={i} x={REPLY.pad - 4} y={y} w={l.inner} h={g.h} opacity={k}>
-            <div style={{ position: 'absolute', left: 0, top: 0, height: 56, width: g.chip, borderRadius: 14, background: b.type === 'text' ? c.activeSoft : c.soft, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Mono size={REPLY.block} color={b.type === 'text' ? c.activeText : c.ink2}>{b.type}</Mono></div>
+            <div style={{ position: 'absolute', left: 0, top: 0, height: 56, width: g.chip, borderRadius: 14, background: b.type === 'text' ? c.claudeSoft : c.soft, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Mono size={REPLY.block} color={b.type === 'text' ? c.claudeText : c.ink2}>{b.type}</Mono></div>
             <div style={{ position: 'absolute', left: g.chip + 24, top: g.lines.length > 1 ? 4 : 5, fontFamily: FONT.sans, fontSize: REPLY.text, fontWeight: 500, lineHeight: '46px', color: c.ink, whiteSpace: 'nowrap' }}>
               {g.lines.map((t, li) => (
                 <div key={li}>{t}{cut > 0 && i === lastText && li === g.lines.length - 1 && <span style={{ display: 'inline-block', verticalAlign: 'middle', marginLeft: 12, height: 46, borderLeft: `5px dashed ${c.fail}`, opacity: cut }} />}</div>

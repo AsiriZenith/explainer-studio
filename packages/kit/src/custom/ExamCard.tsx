@@ -1,5 +1,5 @@
 // ExamCard (TASK-A01): one exam-style question with 3 or 4 options. Options land on their words, a scene `hold` gives the think-pause, then the right option turns
-// green with a ✓ and every wrong one gets its short reason. A wrong option is not a failure, so it goes grey with a grey ✗: crimson stays free for real failures.
+// green with a ✓ and every wrong one gets its short reason. A wrong option is not a failure, so it goes grey with a grey ✗: the failure colour stays free for real failures.
 import React from 'react';
 import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, ramp } from '../fixtures/Polish';

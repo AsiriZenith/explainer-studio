@@ -44,9 +44,14 @@ def apply_lexicon(text, lex):
     return re.sub(rf"(?<!\w)(?:{alt})(?!\w)", lambda m: lex[m.group(0)], text)
 
 
-def spoken_text(scene, lex):
-    """`say:` front matter is used verbatim; otherwise the display text with the lexicon applied."""
-    return " ".join(str(scene["say"]).split()) if scene.get("say") else apply_lexicon(scene["text"], lex)
+def spoken_text(scene, lex, drop_closing_quotes=False):
+    """`say:` front matter is used verbatim; otherwise the display text with the lexicon applied.
+    drop_closing_quotes (TASK-A03, episode.yaml `voice: {drop_closing_quotes: true}`): a quote mark after the full stop hides the sentence end from the
+    pause splitter, so `No nuts." The` is spoken as `No nuts. The`. Opt-in: episodes without it keep their voice files."""
+    if scene.get("say"):
+        return " ".join(str(scene["say"]).split())
+    text = apply_lexicon(scene["text"], lex)
+    return re.sub(r"([.!?…])[\"”](?=\s|$)", r"\1", text) if drop_closing_quotes else text
 
 
 # ---------------------------------------------------------------- config + cache
