@@ -13,15 +13,17 @@ import React from 'react';
 import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, bezier, mix, ramp } from '../fixtures/Polish';
 import { alpha, springAt } from '../fixtures/Look';
-import { COLORS, VIVID } from '../theme/tokens';
+import { VIVID } from '../theme/tokens';
 import { useCrisp, useVivid } from '../theme/look';
+import { usePalette } from '../theme/palette';
+import { PauseCue, type SceneHold } from './PauseCue';
 import type { CustomTimeline } from './timeline';
 
 export type FlipCardsProps = {
   cards: Array<{ eyebrow: string; question: string; answer: string; focus: number; flip: number; /** the answer as lines that each appear on their sentence (a visible beat per answer sentence); overrides `answer` on the card */ lines?: Array<{ text: string; at: number }> }>;
   cueText: string;
 };
-export type SceneHold = { at: number; frames: number; cue: 'pause' | 'none' };
+export type { SceneHold };
 
 const PRE = 4;
 const FLIP = 16;
@@ -36,13 +38,13 @@ export const flipAngleAt = (f: number, start: number): number => {
   return PEAK - (PEAK - 180) * springAt(f, start + PRE + FLIP, { damping: 15, stiffness: 190 });
 };
 
-const FaceLight: React.FC<{ angle: number }> = ({ angle }) => {
+const FaceLight: React.FC<{ angle: number; shade?: number }> = ({ angle, shade = 0.5 }) => {
   const c = Math.abs(Math.cos((angle * Math.PI) / 180));
   const band = Math.max(0, 1 - Math.abs(angle - 90) / 34);
   const pos = mix(-20, 120, Math.min(1, Math.max(0, (angle - 56) / 68)));
   return (
     <>
-      <div style={{ position: 'absolute', inset: 0, background: '#000', opacity: (1 - c) * 0.5 }} />
+      <div style={{ position: 'absolute', inset: 0, background: '#000', opacity: (1 - c) * shade }} />
       {band > 0.01 && <div style={{ position: 'absolute', inset: 0, opacity: band * 0.45, background: `linear-gradient(100deg, rgba(255,255,255,0) ${pos - 12}%, rgba(255,255,255,0.9) ${pos}%, rgba(255,255,255,0) ${pos + 12}%)` }} />}
     </>
   );
@@ -65,6 +67,8 @@ export const FlipCards: React.FC<{ sceneFrames: number; props: Record<string, un
   const n = cards.length;
   const crisp = useCrisp();
   const vivid = useVivid();
+  const pal = usePalette();
+  const shade = pal.white ? 0.12 : 0.5; // white: a light turn shadow, never a grey card
   const CARD_HUES = [VIVID.app, VIVID.cache, VIVID.db, '#ffd23f'];
   // TASK-032: a single card (EP01 S10 "Quick check") is a wide centred card; 2–4 cards unchanged
   const CW = n === 1 ? 960 : n >= 4 ? 410 : crisp ? 560 : 520;
@@ -73,7 +77,6 @@ export const FlipCards: React.FC<{ sceneFrames: number; props: Record<string, un
   const x0 = (1920 - (CW * n + GAP * (n - 1))) / 2;
   const y0 = vivid ? 200 : 188; // vivid: taller cards, centred (the stage was empty below)
   const hold = holds.find((h) => h.cue === 'pause' && f >= h.at && f < h.at + h.frames);
-  const holdK = hold ? ramp(f, hold.at, 10, EASE.out) * (1 - ramp(f, hold.at + hold.frames - 8, 8, EASE.out)) : 0;
   return (
     <>
       {cards.map((c, i) => {
@@ -95,55 +98,41 @@ export const FlipCards: React.FC<{ sceneFrames: number; props: Record<string, un
               {/* front: the question */}
               <div style={{
                 position: 'absolute', inset: 0, backfaceVisibility: 'hidden', borderRadius: 32, overflow: 'hidden', boxSizing: 'border-box', padding: '40px 38px',
-                background: vivid ? `linear-gradient(180deg, ${alpha(CARD_HUES[i % 4], 0.3)} 0%, ${alpha(CARD_HUES[i % 4], 0.12)} 100%), #0a1030` : `linear-gradient(180deg, ${alpha(COLORS.surface2, 0.98)} 0%, ${alpha(COLORS.surface, 0.99)} 100%)`,
-                border: `3px solid ${alpha(vivid ? CARD_HUES[i % 4] : focusK > 0.5 ? COLORS.teal : COLORS.blueSoft, 0.2 + 0.7 * bright)}`,
-                boxShadow: `0 30px 60px -24px ${alpha(COLORS.shadow, 0.95)}${focusK > 0.1 ? `, 0 0 ${(46 * focusK).toFixed(0)}px ${alpha(COLORS.teal, 0.22 * focusK)}` : ''}`,
+                background: pal.white ? pal.surface : vivid ? `linear-gradient(180deg, ${alpha(CARD_HUES[i % 4], 0.3)} 0%, ${alpha(CARD_HUES[i % 4], 0.12)} 100%), #0a1030` : `linear-gradient(180deg, ${alpha(pal.surface2, 0.98)} 0%, ${alpha(pal.surface, 0.99)} 100%)`,
+                border: pal.white ? `4px solid ${focusK > 0.5 ? pal.active : pal.structure}` : `3px solid ${alpha(vivid ? CARD_HUES[i % 4] : focusK > 0.5 ? pal.active : pal.structure, 0.2 + 0.7 * bright)}`,
+                boxShadow: pal.white ? undefined : `0 30px 60px -24px ${alpha(pal.shadow, 0.95)}${focusK > 0.1 ? `, 0 0 ${(46 * focusK).toFixed(0)}px ${alpha(pal.active, 0.22 * focusK)}` : ''}`,
               }}>
-                <div style={{ fontFamily: FONT.mono, fontSize: 40, fontWeight: 700, color: vivid ? CARD_HUES[i % 4] : COLORS.teal }}>{c.eyebrow}</div>
-                <div style={{ fontFamily: FONT.sans, fontSize: 48, fontWeight: 650, lineHeight: 1.18, letterSpacing: '-0.015em', color: COLORS.ink, marginTop: 28 }}>{c.question}</div>
-                <FaceLight angle={angle} />
+                <div style={{ fontFamily: FONT.mono, fontSize: 40, fontWeight: 700, color: vivid ? CARD_HUES[i % 4] : pal.activeText }}>{c.eyebrow}</div>
+                <div style={{ fontFamily: FONT.sans, fontSize: 48, fontWeight: 650, lineHeight: 1.18, letterSpacing: '-0.015em', color: pal.ink, marginTop: 28 }}>{c.question}</div>
+                <FaceLight angle={angle} shade={shade} />
               </div>
               {/* back: the answer */}
               <div style={{
                 position: 'absolute', inset: 0, backfaceVisibility: 'hidden', transform: 'rotateY(180deg)', borderRadius: 32, overflow: 'hidden', boxSizing: 'border-box', padding: '40px 38px',
-                background: vivid ? `linear-gradient(180deg, ${alpha(CARD_HUES[i % 4], 0.36)} 0%, ${alpha(CARD_HUES[i % 4], 0.16)} 100%), #0a1030` : `linear-gradient(180deg, ${alpha('#0f4a47', 0.98)} 0%, ${alpha('#0a2f33', 0.99)} 100%)`, border: `3px solid ${vivid ? CARD_HUES[i % 4] : COLORS.teal}`,
-                boxShadow: `0 30px 60px -24px ${alpha(COLORS.shadow, 0.95)}, 0 0 50px ${alpha(COLORS.teal, 0.2)}`,
+                background: pal.white ? pal.activeSoft : vivid ? `linear-gradient(180deg, ${alpha(CARD_HUES[i % 4], 0.36)} 0%, ${alpha(CARD_HUES[i % 4], 0.16)} 100%), #0a1030` : `linear-gradient(180deg, ${alpha(pal.activeSoft, 0.98)} 0%, ${alpha('#0a2f33', 0.99)} 100%)`, border: `${pal.white ? 4 : 3}px solid ${vivid ? CARD_HUES[i % 4] : pal.active}`,
+                boxShadow: pal.white ? undefined : `0 30px 60px -24px ${alpha(pal.shadow, 0.95)}, 0 0 50px ${alpha(pal.active, 0.2)}`,
               }}>
-                <div style={{ fontFamily: FONT.mono, fontSize: 40, fontWeight: 700, color: COLORS.tealHi }}>A{c.eyebrow.replace(/\D/g, '')}</div>
+                <div style={{ fontFamily: FONT.mono, fontSize: 40, fontWeight: 700, color: pal.activeHi }}>A{c.eyebrow.replace(/\D/g, '')}</div>
                 {c.lines?.length ? (
                   <div style={{ marginTop: 28, display: 'flex', flexDirection: 'column', gap: 20 }}>
                     {c.lines.map((ln, li) => {
                       const k = ramp(f, Math.max(ln.at, land - 2), 14, EASE.out);
-                      return <div key={li} style={{ fontFamily: FONT.sans, fontSize: crisp ? 44 : 40, fontWeight: crisp ? 600 : 560, lineHeight: 1.2, letterSpacing: '-0.01em', color: COLORS.ink, opacity: k, transform: `translateY(${((1 - k) * 14).toFixed(2)}px)` }}>{ln.text}</div>;
+                      return <div key={li} style={{ fontFamily: FONT.sans, fontSize: crisp ? 44 : 40, fontWeight: crisp ? 600 : 560, lineHeight: 1.2, letterSpacing: '-0.01em', color: pal.ink, opacity: k, transform: `translateY(${((1 - k) * 14).toFixed(2)}px)` }}>{ln.text}</div>;
                     })}
                   </div>
                 ) : (
-                  <div style={{ fontFamily: FONT.sans, fontSize: 44, fontWeight: 560, lineHeight: 1.24, letterSpacing: '-0.01em', color: COLORS.ink, marginTop: 28, opacity: ans, transform: `translateY(${((1 - ans) * 14).toFixed(2)}px)` }}>{c.answer}</div>
+                  <div style={{ fontFamily: FONT.sans, fontSize: 44, fontWeight: 560, lineHeight: 1.24, letterSpacing: '-0.01em', color: pal.ink, marginTop: 28, opacity: ans, transform: `translateY(${((1 - ans) * 14).toFixed(2)}px)` }}>{c.answer}</div>
                 )}
-                <FaceLight angle={180 - angle} />
+                <FaceLight angle={180 - angle} shade={shade} />
               </div>
             </div>
           </div>
         );
       })}
       {/* think-hold cue */}
-      {hold && holdK > 0.01 && (() => {
-        const dots = Math.max(1, Math.round(hold.frames / 30));
+      {hold && (() => {
         const asked = cards.reduce((best, c, ci) => (c.focus <= f && c.focus >= (cards[best]?.focus ?? -1) ? ci : best), 0);
-        const cueX = x0 + asked * (CW + GAP) + CW / 2; // under the card being asked, not the row centre
-        const lit = Math.min(dots, Math.floor(((f - hold.at) / hold.frames) * dots) + 1);
-        return (
-          <div style={{ position: 'absolute', left: cueX, top: y0 + CH + 40, display: 'flex', justifyContent: 'center', opacity: holdK, transform: `translateX(-50%) translateY(${((1 - holdK) * 10).toFixed(2)}px)` }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 26, height: 66, padding: '0 38px', borderRadius: 33, background: alpha(COLORS.surface, 0.94), border: `2.5px solid ${COLORS.teal}` }}>
-              <div style={{ fontFamily: FONT.sans, fontSize: 40, fontWeight: 650, color: COLORS.ink, whiteSpace: 'nowrap' }}>{cueText}</div>
-              <div style={{ display: 'flex', gap: 12 }}>
-                {Array.from({ length: dots }, (_, i) => (
-                  <div key={i} style={{ width: 18, height: 18, borderRadius: 9, background: i < lit ? COLORS.teal : alpha(COLORS.ink3, 0.5), boxShadow: i < lit ? `0 0 14px ${alpha(COLORS.teal, 0.7)}` : undefined }} />
-                ))}
-              </div>
-            </div>
-          </div>
-        );
+        return <PauseCue hold={hold} text={cueText} x={x0 + asked * (CW + GAP) + CW / 2} y={y0 + CH + 40} />; // under the card being asked, not the row centre
       })()}
     </>
   );

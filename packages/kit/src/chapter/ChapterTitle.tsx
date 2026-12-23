@@ -19,7 +19,8 @@ import React from 'react';
 import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, SpeedBlur, bezier, mix, ramp } from '../fixtures/Polish';
 import { TextReveal, rgbOf } from '../fixtures/Look';
-import { COLORS, LAYOUT, TYPE_ROLES } from '../theme/tokens';
+import { LAYOUT, TYPE_ROLES } from '../theme/tokens';
+import { usePalette } from '../theme/palette';
 import { useSceneHue, useVivid } from '../theme/look';
 
 import { CHAPTER_CONTENT_DELAY, DEMOTE_FRAMES, chapterDemoteAt, chapterRevealFrames } from './timing';
@@ -59,7 +60,8 @@ export type ChapterTitleProps = {
 export const ChapterTitle: React.FC<ChapterTitleProps> = ({ no, title, reveal = 0, demote, settled = false, sub, subAt = 0 }) => {
   const frame = useCurrentFrame();
   const vivid = useVivid(), sceneHue = useSceneHue();
-  const accent = vivid ? sceneHue ?? COLORS.teal : COLORS.teal; // vivid: "NN / TITLE" in the chapter hue (TASK-031)
+  const c = usePalette();
+  const accent = vivid ? sceneHue ?? c.activeText : c.activeText; // vivid: "NN / TITLE" in the chapter hue (TASK-031)
   const hero = heroSizeFor(title);
   const LABEL_SCALE = LABEL / hero;
   const demoteAt = demote ?? chapterDemoteAt(title, reveal);
@@ -78,7 +80,7 @@ export const ChapterTitle: React.FC<ChapterTitleProps> = ({ no, title, reveal = 
   const eyebrowIn = ramp(f, reveal, 16, EASE.out);
   const eyebrowOut = ramp(f, demoteAt, 6, EASE.exit);
   const numIn = ramp(f, demoteAt + 20, 12, EASE.out);
-  const ink = mixHex(COLORS.ink, COLORS.ink2, dem);
+  const ink = mixHex(c.ink, c.ink2, dem);
   const subIn = sub ? ramp(frame, subAt, 14, EASE.out) : 0;
 
   return (
@@ -89,7 +91,7 @@ export const ChapterTitle: React.FC<ChapterTitleProps> = ({ no, title, reveal = 
         fontFamily: FONT.mono, fontSize: LABEL, fontWeight: 600, color: accent, whiteSpace: 'nowrap',
         clipPath: `inset(-10px ${((1 - numIn) * 100).toFixed(1)}% -10px 0)`, opacity: numIn,
       }}>
-        {no} <span style={{ color: COLORS.ink3 }}>/</span>
+        {no} <span style={{ color: c.ink3 }}>/</span>
       </div>}
       <SpeedBlur vx={v * (SLOT_.x - CENTRE.x)} vy={v * (SLOT_.y - CENTRE.y)} amount={0.2} max={12}>
         <div style={{

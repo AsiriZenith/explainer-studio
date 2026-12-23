@@ -103,7 +103,7 @@ const Picture: React.FC<{ scene: BuiltScene; next?: BuiltScene; frozen?: boolean
   } else {
     throw new Error(`${s.id}: cannot render scene of type ${s.type}`);
   }
-  return <SeriesStage hue={s.hue}><div style={{ opacity: fade, position: 'absolute', inset: 0 }}>{body}{captions}</div>{vo}{sfx}</SeriesStage>;
+  return <SeriesStage hue={s.hue} variant={s.stage}><div style={{ opacity: fade, position: 'absolute', inset: 0 }}>{body}{captions}</div>{vo}{sfx}</SeriesStage>;
 };
 
 /** TASK-016: optional burned-in corner mark (channel.branding.bug) — off by default; positioned by absolute episode frame so chunks agree */

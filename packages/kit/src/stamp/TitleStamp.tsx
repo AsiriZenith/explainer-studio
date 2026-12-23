@@ -9,7 +9,7 @@ import React from 'react';
 import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, bezier, ramp } from '../fixtures/Polish';
 import { alpha } from '../fixtures/Look';
-import { COLORS } from '../theme/tokens';
+import { usePalette } from '../theme/palette';
 
 const PRESS = bezier(0.2, 0.75, 0.3, 1);
 export const STAMP_WORD_STEP = 4;
@@ -35,12 +35,13 @@ export const stampLandedAt = (text: string, at: number) => at + 4 + STAMP_WORD_S
 export const TitleStamp: React.FC<TitleStampProps> = ({ text, at, accentWord, tone = 'coral', place = 'center', size: sizeIn, underlineAt = 'center' }) => {
   const size = sizeIn ?? (place === 'bottom' ? 60 : 120);
   const f = useCurrentFrame();
+  const c = usePalette();
   if (f < at) return null;
   const words = text.split(/\s+/);
   // a newline in `text` forces a line break (no orphan word); word indices and timing are unchanged
   const breaks = new Set<number>();
   text.split('\n').reduce((n, line) => { const m = n + line.trim().split(/\s+/).length; breaks.add(m); return m; }, 0);
-  const toneCol = tone === 'coral' ? COLORS.coral : COLORS.teal;
+  const toneCol = tone === 'coral' ? c.fail : c.active;
   const landed = stampLandedAt(text, at);
   const underline = ramp(f, landed - 6, 18, bezier(0.3, 0, 0.2, 1));
   // `bottom` is laid out like `center` (centred line, centred underline), only in the bottom band
@@ -55,9 +56,9 @@ export const TitleStamp: React.FC<TitleStampProps> = ({ text, at, accentWord, to
     <div style={box}>
       <div style={{ textAlign: center ? 'center' : 'right' }}>
         <div style={{
-          fontFamily: FONT.sans, fontSize: size, fontWeight: 700, lineHeight: 1.12, letterSpacing: '-0.02em', color: COLORS.ink,
+          fontFamily: FONT.sans, fontSize: size, fontWeight: 700, lineHeight: 1.12, letterSpacing: '-0.02em', color: c.ink,
           display: 'flex', flexWrap: 'wrap', justifyContent: center ? 'center' : 'flex-end', columnGap: '0.26em',
-          textShadow: `0 4px 30px ${alpha(COLORS.shadow, 0.9)}`,
+          textShadow: c.white ? undefined : `0 4px 30px ${alpha(c.shadow, 0.9)}`,
         }}>
           {words.map((w, i) => {
             const t = ramp(f, at + 4 + STAMP_WORD_STEP * i, STAMP_WORD_FRAMES, PRESS);
@@ -66,8 +67,8 @@ export const TitleStamp: React.FC<TitleStampProps> = ({ text, at, accentWord, to
               <React.Fragment key={i}>
               <span style={{
                 display: 'inline-block', opacity: t, transform: `scale(${(1.28 - 0.28 * t).toFixed(4)})`, filter: t < 1 ? `blur(${((1 - t) * 7).toFixed(2)}px)` : undefined,
-                fontStyle: accent ? 'italic' : 'normal', color: accent ? toneCol : undefined, ...(accent && underlineAt === 'accent' ? { position: 'relative' as const } : {}),
-              }}>{w}{accent && underlineAt === 'accent' && <span style={{ position: 'absolute', left: 0, right: 0, bottom: -12, height: 5, borderRadius: 4, background: toneCol, transform: `scaleX(${underline.toFixed(4)})`, boxShadow: `0 0 18px ${alpha(toneCol, 0.5)}` }} />}</span>
+                fontStyle: accent && !c.white ? 'italic' : 'normal', color: accent && !c.white ? toneCol : undefined, ...(accent && underlineAt === 'accent' ? { position: 'relative' as const } : {}),
+              }}>{w}{accent && underlineAt === 'accent' && <span style={{ position: 'absolute', left: 0, right: 0, bottom: -12, height: c.white ? 8 : 5, borderRadius: c.white ? 0 : 4, background: toneCol, transform: `scaleX(${underline.toFixed(4)})`, boxShadow: c.white ? undefined : `0 0 18px ${alpha(toneCol, 0.5)}` }} />}</span>
               {breaks.has(i + 1) && i + 1 < words.length && <span style={{ flexBasis: '100%', height: 0 }} />}
               </React.Fragment>
             );
@@ -76,7 +77,7 @@ export const TitleStamp: React.FC<TitleStampProps> = ({ text, at, accentWord, to
         <div style={{
           visibility: underlineAt === 'accent' && accentWord !== undefined ? 'hidden' : undefined, // keeps the line where it was
           height: center && !small ? 7 : 5, width: small ? 150 : center ? 240 : 150, borderRadius: 4, background: toneCol, marginTop: small ? 12 : center ? 30 : 14, marginLeft: center ? 'auto' : 'auto', marginRight: center ? 'auto' : 0,
-          transform: `scaleX(${underline.toFixed(4)})`, transformOrigin: center ? '50% 50%' : '100% 50%', boxShadow: `0 0 18px ${alpha(toneCol, 0.5)}`,
+          transform: `scaleX(${underline.toFixed(4)})`, transformOrigin: center ? '50% 50%' : '100% 50%', boxShadow: c.white ? undefined : `0 0 18px ${alpha(toneCol, 0.5)}`,
         }} />
       </div>
     </div>

@@ -2,7 +2,7 @@
 import React from 'react';
 import { alpha } from '../fixtures/Look';
 import { EASE, ramp } from '../fixtures/Polish';
-import { COLORS } from '../theme/tokens';
+import { usePalette } from '../theme/palette';
 import { TitleStamp } from '../stamp/TitleStamp';
 import { SvgText } from './zonesShared';
 
@@ -11,11 +11,7 @@ export type NameChip = { text: string; at: number; until: number };
 export type Pt = { x: number; y: number };
 
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-export const mixHex = (a: string, b: string, t: number) => {
-  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
-  const ch = (s: number) => Math.round(((pa >> s) & 255) + (((pb >> s) & 255) - ((pa >> s) & 255)) * Math.max(0, Math.min(1, t)));
-  return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join('')}`;
-};
+export { mixHex } from './color';
 export const ROUND = { strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 /** 0 → 1 → 0 over `len` frames from `at` */
 export const bump = (f: number, at: number, len = 40) => (f >= at && f < at + len ? Math.sin(Math.PI * (f - at) / len) : 0);
@@ -32,30 +28,40 @@ export const UserIcon: React.FC<{ x: number; y: number; size: number; color: str
     <circle cx={12} cy={8} r={4} /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
   </g>
 );
-export const Check: React.FC<{ x: number; y: number; s?: number; color?: string; w?: number }> = ({ x, y, s = 1, color = COLORS.tealHi, w = 7 }) => (
-  <path d={`M${x - 16 * s} ${y + 2 * s} l${12 * s} ${13 * s} l${24 * s} ${-28 * s}`} fill="none" stroke={color} strokeWidth={w} {...ROUND} />
-);
+export const Check: React.FC<{ x: number; y: number; s?: number; color?: string; w?: number }> = ({ x, y, s = 1, color, w = 7 }) => {
+  const c = usePalette();
+  return <path d={`M${x - 16 * s} ${y + 2 * s} l${12 * s} ${13 * s} l${24 * s} ${-28 * s}`} fill="none" stroke={color ?? c.ok} strokeWidth={w} {...ROUND} />;
+};
+/** failure: always with a dashed edge around the thing that failed */
+export const Cross: React.FC<{ x: number; y: number; s?: number; color?: string; w?: number }> = ({ x, y, s = 1, color, w = 7 }) => {
+  const c = usePalette();
+  return <path d={`M${x - 13 * s} ${y - 13 * s} l${26 * s} ${26 * s} M${x + 13 * s} ${y - 13 * s} l${-26 * s} ${26 * s}`} fill="none" stroke={color ?? c.fail} strokeWidth={w} {...ROUND} />;
+};
 
 /** rough width of a text in px (Inter 700 / JetBrains Mono) */
 export const textW = (t: string, size: number, mono = false) => t.length * size * (mono ? 0.61 : 0.56);
 
 export const chipW = (t: string, size: number, mono = false) => textW(t, size, mono) + size * 1.25;
 /** a rounded chip with one short text, centred on (x, y) */
-export const Chip: React.FC<{ x: number; y: number; text: string; size?: number; color?: string; fill?: string; ink?: string; opacity?: number; scale?: number; dashed?: boolean; mono?: boolean }> = ({ x, y, text, size = 34, color = COLORS.ink, fill = COLORS.bg[2], ink, opacity = 1, scale = 1, dashed, mono }) => {
+export const Chip: React.FC<{ x: number; y: number; text: string; size?: number; color?: string; fill?: string; ink?: string; opacity?: number; scale?: number; dashed?: boolean; mono?: boolean }> = ({ x, y, text, size = 34, color, fill, ink, opacity = 1, scale = 1, dashed, mono }) => {
+  const c = usePalette();
   if (opacity <= 0.01) return null;
   const w = chipW(text, size, mono), h = size * 1.62;
   return (
     <g opacity={opacity} transform={`translate(${x} ${y}) scale(${scale})`}>
-      <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={h / 2} fill={fill} stroke={color} strokeWidth={4} strokeDasharray={dashed ? '12 9' : undefined} />
-      <SvgText x={0} y={1} size={size} weight={750} mono={mono} fill={ink ?? COLORS.ink} halo={false}>{text}</SvgText>
+      {c.white // white (look A): a soft block without an outline; only a dashed chip (failure) keeps its edge
+        ? <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={14} fill={fill ?? c.soft} stroke={dashed ? color ?? c.fail : 'none'} strokeWidth={4} strokeDasharray={dashed ? '12 9' : undefined} />
+        : <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={h / 2} fill={fill ?? c.bg[2]} stroke={color ?? c.ink} strokeWidth={4} strokeDasharray={dashed ? '12 9' : undefined} />}
+      <SvgText x={0} y={1} size={size} weight={750} mono={mono} fill={ink ?? c.ink} halo={false}>{text}</SvgText>
     </g>
   );
 };
 
 /** bottom band: the name of the idea, on the word the voice says it ("replica lag") */
-export const NameChips: React.FC<{ chips: NameChip[]; f: number }> = ({ chips, f }) => (
-  <>{chips.map((c) => { if (f < c.at) return null; const k = ramp(f, c.at, 14, EASE.overshoot), o = 1 - ramp(f, c.until, 12, EASE.swift); return <Chip key={c.text} x={960} y={958} text={c.text} size={50} color={COLORS.tealHi} opacity={Math.min(1, k * 1.4) * o} scale={0.86 + 0.14 * k} />; })}</>
-);
+export const NameChips: React.FC<{ chips: NameChip[]; f: number }> = ({ chips, f }) => {
+  const pal = usePalette();
+  return <>{chips.map((c) => { if (f < c.at) return null; const k = ramp(f, c.at, 14, EASE.overshoot), o = 1 - ramp(f, c.until, 12, EASE.swift); return <Chip key={c.text} x={960} y={958} text={c.text} size={50} color={pal.activeHi} {...(pal.white ? { fill: pal.activeSoft, ink: pal.activeText } : {})} opacity={Math.min(1, k * 1.4) * o} scale={0.86 + 0.14 * k} />; })}</>;
+};
 /** bottom band: memory tags, one at a time */
 export const MemoryTags: React.FC<{ tags: MemoryTag[]; f: number }> = ({ tags, f }) => (
   <>{tags.map((t, i) => {

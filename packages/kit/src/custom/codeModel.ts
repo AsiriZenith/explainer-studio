@@ -1,0 +1,93 @@
+// CodePanel (TASK-A01): tokenizer, line ranges, fit, activity windows. No React, no highlighter package.
+import { interWidth, monoWidth } from '../theme/textWidth';
+import { bandProblems, type MemoryTag, type NameChip } from './flowShared';
+import { replyWindows, type ReplyCardsProps } from './replyModel';
+import type { ActivityWindow } from './timeline';
+
+export type CodeLang = 'python' | 'json';
+export type TokenKind = 'keyword' | 'string' | 'comment' | 'rest';
+export type CodeToken = { t: string; k: TokenKind };
+export type CodeSide = 'full' | 'left' | 'right';
+export type CodePanelProps = {
+  lines: string[]; lang: CodeLang; side: CodeSide;
+  /** lines that wait for their word; a line in no `show` is there from the start */
+  show: Array<{ at: number; lines: number[] }>;
+  /** the lines in focus from `at` until the next entry; [] = none (everything back to full strength) */
+  highlight: Array<{ at: number; lines: number[] }>;
+  note: Array<{ at: number; line: number; text: string; until?: number }>;
+  beside?: { custom: 'ReplyCards'; props: ReplyCardsProps };
+  tags: MemoryTag[]; chips: NameChip[];
+};
+
+const PY = new Set('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(' '));
+const push = (out: CodeToken[], t: string, k: TokenKind) => { const l = out[out.length - 1]; if (!t) return; if (l && l.k === k) l.t += t; else out.push({ t, k }); };
+/** four kinds only. JSON: a key counts as `keyword`, true / false / null too. */
+export const tokenizeLine = (line: string, lang: CodeLang): CodeToken[] => {
+  const out: CodeToken[] = [];
+  let i = 0;
+  while (i < line.length) {
+    const ch = line[i];
+    if (lang === 'python' && ch === '#') { push(out, line.slice(i), 'comment'); break; }
+    if (ch === '"' || (lang === 'python' && ch === "'")) {
+      let j = i + 1;
+      while (j < line.length && line[j] !== ch) j += line[j] === '\\' ? 2 : 1;
+      const s = line.slice(i, Math.min(line.length, j + 1));
+      push(out, s, lang === 'json' && /^\s*:/.test(line.slice(j + 1)) ? 'keyword' : 'string');
+      i += s.length; continue;
+    }
+    const word = /^[A-Za-z_][A-Za-z0-9_]*/.exec(line.slice(i))?.[0];
+    if (word) { push(out, word, (lang === 'python' ? PY.has(word) : /^(true|false|null)$/.test(word)) ? 'keyword' : 'rest'); i += word.length; continue; }
+    push(out, ch, 'rest'); i++;
+  }
+  return out;
+};
+
+/** "2-4,6" → [2, 3, 4, 6]; "none" → [] */
+export const parseLines = (raw: string | number, count: number): number[] => {
+  if (raw === 'none') return [];
+  const out = String(raw).split(',').flatMap((p) => { const [a, b = a] = p.trim().split('-').map(Number); return Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i); });
+  if (!out.length || out.some((n) => !(n >= 1 && n <= count))) throw new Error(`lines "${raw}": the code has lines 1–${count}`);
+  return out;
+};
+
+export const CODE = { minSize: 34, sizes: [44, 42, 40, 38, 36, 34], lineH: 1.4, padX: 48, padY: 26, maxLines: 14, area: { top: 150, bottom: 870 }, noteSize: 32, noteGap: 34, dim: 0.55 } as const;
+export const SIDE: Record<CodeSide, { x: number; w: number }> = { full: { x: 96, w: 1728 }, left: { x: 96, w: 1010 }, right: { x: 814, w: 1010 } };
+const noteW = (text: string) => interWidth(`← ${text}`, CODE.noteSize, 600);
+export type CodeFit = { size: number; lineH: number; x: number; y: number; w: number; h: number };
+/** the largest size (44 … 34 px) at which every line and note fits. It never goes below 34 px and never wraps: then it is a problem the build reports. */
+export const fitCode = (p: Pick<CodePanelProps, 'lines' | 'side' | 'note'>): { fit?: CodeFit; problems: string[] } => {
+  const side = SIDE[p.side], inner = side.w - 2 * CODE.padX;
+  const need = (size: number) => Math.max(...p.lines.map((l, i) => monoWidth(l, size) + Math.max(0, ...p.note.filter((n) => n.line === i + 1).map((n) => CODE.noteGap + noteW(n.text)))));
+  const height = (size: number) => Math.round(p.lines.length * size * CODE.lineH + 2 * CODE.padY), room = CODE.area.bottom - CODE.area.top;
+  if (p.lines.length > CODE.maxLines) return { problems: [`${p.lines.length} lines of code, at most ${CODE.maxLines} fit: split the example`] };
+  const size = CODE.sizes.find((s) => need(s) <= inner && height(s) <= room);
+  if (size === undefined) {
+    const s = CODE.minSize, problems = p.lines.flatMap((l, i) => {
+      const code = monoWidth(l, s), n = p.note.find((x) => x.line === i + 1 && code + CODE.noteGap + noteW(x.text) > inner);
+      return code > inner ? [`line ${i + 1} is ${l.length} characters, at ${s} px (the smallest size) ${Math.floor(inner / (s * 0.6))} fit: "${l.trim()}"`] : n ? [`the note "${n.text}" does not fit beside line ${i + 1}`] : [];
+    });
+    return { problems };
+  }
+  const h = height(size), w = p.side === 'full' ? Math.min(side.w, Math.max(1200, Math.ceil(need(size) + 2 * CODE.padX))) : side.w;
+  return { fit: { size, lineH: size * CODE.lineH, x: p.side === 'full' ? (1920 - w) / 2 : side.x, y: Math.round((CODE.area.top + CODE.area.bottom - h) / 2), w, h }, problems: [] };
+};
+export const codeProblems = (p: CodePanelProps): string[] => {
+  const out = [...fitCode(p).problems];
+  p.lines.forEach((l, i) => { if (l.includes('\t')) out.push(`line ${i + 1} has a tab: use spaces`); if (/"""|'''/.test(l)) out.push(`line ${i + 1}: triple quotes are not supported`); });
+  p.highlight.forEach((h, i) => { if (i && h.at <= p.highlight[i - 1].at) out.push(`highlight ${i + 1} (f${h.at}) is not after highlight ${i} (f${p.highlight[i - 1].at})`); });
+  for (const n of p.note) if (n.line > p.lines.length) out.push(`note "${n.text}": there is no line ${n.line}`);
+  if (p.beside && p.side === 'full') out.push('something beside the code needs side: left or side: right');
+  return [...out, ...bandProblems('CodePanel', p.tags, p.chips)];
+};
+/** 0..1: is line `no` highlighted · 0..1: is it stepping back because other lines are */
+export const lineFocusAt = (p: Pick<CodePanelProps, 'highlight'>, no: number, f: number, ramp: (at: number) => number): { on: number; back: number } => {
+  const i = p.highlight.reduce((best, h, k) => (f >= h.at ? k : best), -1);
+  if (i < 0) return { on: 0, back: 0 };
+  const k = ramp(p.highlight[i].at), cur = p.highlight[i].lines, prev = i ? p.highlight[i - 1].lines : [];
+  const lvl = (x: boolean, y: boolean) => (x ? (y ? 1 : k) : y ? 1 - k : 0);
+  return { on: lvl(cur.includes(no), prev.includes(no)), back: lvl(cur.length > 0 && !cur.includes(no), prev.length > 0 && !prev.includes(no)) };
+};
+export const codeWindows = (p: CodePanelProps): ActivityWindow[] => [
+  { from: 0, to: 16 }, ...p.show.map((s) => ({ from: s.at, to: s.at + 14 + 3 * (s.lines.length - 1) })), ...p.highlight.map((h) => ({ from: h.at, to: h.at + 12 })),
+  ...p.note.map((n) => ({ from: n.at, to: n.at + 14 })), ...p.tags.map((t) => ({ from: t.at, to: t.at + 34 })), ...p.chips.map((c) => ({ from: c.at, to: c.at + 14 })), ...(p.beside ? replyWindows(p.beside.props) : []),
+];

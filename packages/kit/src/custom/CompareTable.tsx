@@ -7,8 +7,9 @@ import React from 'react';
 import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, ramp } from '../fixtures/Polish';
 import { alpha } from '../fixtures/Look';
-import { COLORS, VIVID } from '../theme/tokens';
+import { VIVID } from '../theme/tokens';
 import { useCrisp, useVivid } from '../theme/look';
+import { usePalette } from '../theme/palette';
 import type { CustomTimeline } from './timeline';
 
 export type CompareTableProps = {
@@ -56,6 +57,7 @@ export const rowFocusAt = (rows: CompareTableProps['rows'], footerAt: number | u
 const norm = (w: string) => w.toLowerCase().replace(/[^\w/]+/g, '');
 
 const CellText: React.FC<{ text: string; mono: string[]; underline?: { word: string; at: number }; f: number }> = ({ text, mono, underline, f }) => {
+  const pal = usePalette();
   // split into mono spans and plain words
   const parts: Array<{ t: string; mono: boolean }> = [];
   let rest = text;
@@ -70,13 +72,13 @@ const CellText: React.FC<{ text: string; mono: string[]; underline?: { word: str
   return (
     <>
       {parts.map((p, pi) => p.mono
-        ? <span key={pi} style={{ fontFamily: FONT.mono, fontWeight: 600, color: COLORS.teal, fontSize: '0.92em' }}>{p.t}</span>
+        ? <span key={pi} style={{ fontFamily: FONT.mono, fontWeight: 600, color: pal.activeText, fontSize: '0.92em' }}>{p.t}</span>
         : p.t.split(/(\s+)/).map((w, wi) => {
           const hit = underline && norm(w) === norm(underline.word) && w.trim() !== '';
           return (
             <span key={`${pi}-${wi}`} style={{ position: 'relative', whiteSpace: 'pre-wrap' }}>
               {w}
-              {hit && <span style={{ position: 'absolute', left: 0, right: 0, bottom: -4, height: 6, borderRadius: 3, background: COLORS.teal, transform: `scaleX(${k.toFixed(3)})`, transformOrigin: '0 50%' }} />}
+              {hit && <span style={{ position: 'absolute', left: 0, right: 0, bottom: -4, height: 6, borderRadius: 3, background: pal.active, transform: `scaleX(${k.toFixed(3)})`, transformOrigin: '0 50%' }} />}
             </span>
           );
         }))}
@@ -101,6 +103,7 @@ const Table: React.FC<CompareTableProps> = ({ columns, rows, mono, underlines, f
   const f = useCurrentFrame();
   const crisp = useCrisp();
   const vivid = useVivid();
+  const pal = usePalette();
   const DIM = crisp ? FOCUS_DIM_CRISP : FOCUS_DIM;
   const LABEL_W = crisp ? 270 : 230;
   const COL_W = crisp ? 690 : 680;
@@ -115,13 +118,13 @@ const Table: React.FC<CompareTableProps> = ({ columns, rows, mono, underlines, f
     <>
       {columns.map((c, ci) => {
         const k = ramp(f, c.at, 12, EASE.overshoot);
-        const col = vivid ? (ci === 0 ? VIVID.app : VIVID.cache) : ci === 0 ? COLORS.blueSoft : COLORS.teal;
+        const col = vivid ? (ci === 0 ? VIVID.app : VIVID.cache) : ci === 0 ? pal.structure : pal.active;
         return f >= c.at ? (
           <div key={ci} style={{
             position: 'absolute', left: colX(ci), top, width: COL_W, height: HEAD_H, borderRadius: 22, boxSizing: 'border-box', display: 'flex', alignItems: 'center', padding: '0 30px', gap: 16,
-            background: alpha(col, vivid ? 0.26 : 0.14), border: `3px solid ${col}`, boxShadow: vivid ? `0 0 28px ${alpha(col, 0.4)}` : undefined, opacity: Math.min(1, k * 1.5), transform: `translateY(${((1 - k) * 12).toFixed(2)}px) scale(${(0.94 + 0.06 * k).toFixed(3)})`,
+            background: pal.white ? (ci === 0 ? pal.soft : pal.activeSoft) : alpha(col, vivid ? 0.26 : 0.14), border: `${pal.white ? 4 : 3}px solid ${col}`, boxShadow: vivid ? `0 0 28px ${alpha(col, 0.4)}` : undefined, opacity: Math.min(1, k * 1.5), transform: `translateY(${((1 - k) * 12).toFixed(2)}px) scale(${(0.94 + 0.06 * k).toFixed(3)})`,
           }}>
-            <div style={{ fontFamily: FONT.sans, fontSize: 46, fontWeight: 700, letterSpacing: '-0.015em', color: COLORS.ink, whiteSpace: 'nowrap' }}>{c.head}</div>
+            <div style={{ fontFamily: FONT.sans, fontSize: 46, fontWeight: 700, letterSpacing: '-0.015em', color: pal.ink, whiteSpace: 'nowrap' }}>{c.head}</div>
           </div>
         ) : null;
       })}
@@ -139,8 +142,8 @@ const Table: React.FC<CompareTableProps> = ({ columns, rows, mono, underlines, f
         const y = top + HEAD_H + 18 + ri * ROW_H;
         return (
           <div key={ri} style={{ position: 'absolute', left, top: y, width: LABEL_W + 2 * COL_W + 2 * GAP, height: ROW_H - 14, opacity: eased }}>
-            <div style={{ position: 'absolute', left: 0, right: 0, top: -9, height: 2, background: alpha(COLORS.ink3, 0.35) }} />
-            <div style={{ position: 'absolute', left: 8, top: 0, bottom: 0, width: LABEL_W - 16, display: 'flex', alignItems: 'center', fontFamily: crisp ? FONT.sans : FONT.mono, fontSize: crisp ? 36 : 36, fontWeight: crisp ? 650 : 600, lineHeight: 1.15, color: crisp ? COLORS.ink : COLORS.ink2, opacity: reveal(start, 14) }}>{r.label}</div>
+            <div style={{ position: 'absolute', left: 0, right: 0, top: -9, height: 2, background: pal.white ? pal.structure : alpha(pal.ink3, 0.35) }} />
+            <div style={{ position: 'absolute', left: 8, top: 0, bottom: 0, width: LABEL_W - 16, display: 'flex', alignItems: 'center', fontFamily: crisp ? FONT.sans : FONT.mono, fontSize: crisp ? 36 : 36, fontWeight: crisp ? 650 : 600, lineHeight: 1.15, color: crisp ? pal.ink : pal.ink2, opacity: reveal(start, 14) }}>{r.label}</div>
             {r.cells.map((c, ci) => {
               const k = reveal(c.at);
               if (f < c.at) return null;
@@ -148,7 +151,7 @@ const Table: React.FC<CompareTableProps> = ({ columns, rows, mono, underlines, f
               return (
                 <div key={ci} style={{
                   position: 'absolute', left: colX(ci) - left, top: 0, width: COL_W, bottom: 0, display: 'flex', alignItems: 'center', padding: crisp ? '0 20px' : '0 24px', boxSizing: 'border-box',
-                  fontFamily: FONT.sans, fontSize: 42, fontWeight: crisp ? 540 : 500, lineHeight: 1.22, color: COLORS.ink, opacity: Math.min(1, k * 1.6),
+                  fontFamily: FONT.sans, fontSize: 42, fontWeight: crisp ? 540 : 500, lineHeight: 1.22, color: pal.ink, opacity: Math.min(1, k * 1.6),
                   transform: `translateY(${((1 - k) * 18).toFixed(2)}px)`, filter: k < 1 ? `blur(${((1 - k) * 8).toFixed(2)}px)` : undefined,
                 }}>
                   <div><CellText text={c.text} mono={mono} underline={u ? { word: u.word, at: u.at } : undefined} f={f} /></div>
@@ -162,7 +165,7 @@ const Table: React.FC<CompareTableProps> = ({ columns, rows, mono, underlines, f
         <div style={{
           position: 'absolute', left: 0, right: 0, top: top + HEAD_H + 18 + rows.length * ROW_H + 8, display: 'flex', justifyContent: 'center', opacity: reveal(footer.at, 16), transform: `translateY(${((1 - reveal(footer.at, 16)) * 14).toFixed(2)}px)`,
         }}>
-          <div style={{ padding: '10px 34px', borderRadius: 40, border: `2.5px solid ${alpha(COLORS.teal, 0.7)}`, background: alpha(COLORS.surface, 0.9), fontFamily: FONT.mono, fontSize: 34, fontWeight: 600, color: COLORS.ink, whiteSpace: 'nowrap' }}>{footer.text}</div>
+          <div style={{ padding: '10px 34px', borderRadius: 40, border: pal.white ? undefined : `2.5px solid ${alpha(pal.active, 0.7)}`, background: pal.white ? pal.activeSoft : alpha(pal.surface, 0.9), fontFamily: FONT.mono, fontSize: 34, fontWeight: 600, color: pal.ink, whiteSpace: 'nowrap' }}>{footer.text}</div>
         </div>
       )}
     </>

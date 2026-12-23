@@ -75,6 +75,8 @@ const commonShape = {
   caption_fix: z.record(z.string(), z.string()).default({}),
   /** section label for a scene that has no chapter (e.g. "Recap"): the title rises and demotes to the top-left label like a chapter title */
   label: z.string().min(1).optional(),
+  /** `look: white` only (TASK-A01): `glow` = soft orange corners, for title cards; everything else is `clean`. LessonCard is `glow` by itself. */
+  stage: z.enum(['clean', 'glow']).optional(),
 };
 
 // ── channel branding (TASK-016) ───────────────────────────────────────────────────────────────────────────
@@ -639,6 +641,71 @@ export const ShardFlowPropsSchema = z.strictObject({
   chips: z.array(NameChipSpec).max(3).default([]),
 });
 
+// ── the AI course (TASK-A01): white look only ─────────────────────────────────────────────────────────────
+/** memory tag of a course scene: `accent` = index of the word that gets the orange underline */
+const CourseTag = z.strictObject({ text: z.string().min(1).max(46), at: A, until: A.optional(), accent: z.number().int().min(0).optional() });
+const courseBand = { tags: z.array(CourseTag).max(3).default([]), chips: z.array(NameChipSpec).max(3).default([]) };
+/** line numbers of the code, from 1: 3 · "2-4" · "2-4,6" */
+const Lines = z.union([z.number().int().min(1), z.string().regex(/^\d+(-\d+)?(,\s*\d+(-\d+)?)*$/, 'lines like 3, "2-4" or "2-4,6"')]);
+
+export const ReplyCardsPropsSchema = z.strictObject({
+  content: z.strictObject({ at: A, blocks: z.array(z.strictObject({ type: z.string().min(1).max(12), text: z.string().min(1).optional(), at: A.optional() })).min(1).max(3), /** the last text stops in the middle: a dashed edge after its last word */ cut_at: A.optional() }),
+  stop: z.strictObject({ at: A, reason: z.enum(['end_turn', 'max_tokens']).default('end_turn'), flip: z.strictObject({ at: A, reason: z.enum(['end_turn', 'max_tokens']) }).optional() }),
+  usage: z.strictObject({ at: A, input: z.number().int().min(0), output: z.number().int().min(0) }),
+  focus: z.array(z.strictObject({ at: A, part: z.enum(['content', 'stop', 'usage', 'all']) })).default([]),
+  ...courseBand,
+});
+export const CodePanelPropsSchema = z.strictObject({
+  /** the code: a list of lines, or one block of text (`code: |`) */
+  lines: z.array(z.string()).min(1).optional(), code: z.string().min(1).optional(),
+  lang: z.enum(['python', 'json']).default('python'),
+  show: z.array(z.strictObject({ at: A, lines: Lines })).default([]),
+  highlight: z.array(z.strictObject({ at: A, lines: z.union([Lines, z.literal('none')]) })).default([]),
+  note: z.array(z.strictObject({ at: A, line: z.number().int().min(1), text: z.string().min(1).max(40), until: A.optional() })).default([]),
+  side: z.enum(['full', 'left', 'right']).default('full'),
+  /** the reply cards on the other side of the code */
+  beside: z.strictObject({ custom: z.literal('ReplyCards'), props: ReplyCardsPropsSchema.omit({ tags: true, chips: true }) }).optional(),
+  ...courseBand,
+}).refine((p) => (p.lines === undefined) !== (p.code === undefined), 'give the code as `lines` or as `code`, not both');
+
+const FolderNames = { left: z.string().min(1).max(14), right: z.string().min(1).max(14), folder: z.string().min(1).max(14) };
+const LetterIds = z.union([RingId.transform((x) => [x]), z.array(RingId).min(1)]);
+const FolderEventSchema = z.discriminatedUnion('kind', [
+  repEvent('append', { letters: LetterIds }),
+  /** without `letters` the whole folder goes; with `letters` only these, without the folder (= the bug) */
+  repEvent('send', { letters: LetterIds.optional() }),
+  repEvent('reply', { letter: RingId }),
+  repEvent('forget', {}),
+  repEvent('rename', { left: FolderNames.left.optional(), right: FolderNames.right.optional(), folder: FolderNames.folder.optional() }),
+  repEvent('pin', { text: z.string().min(1).max(40), tokens: z.number().int().min(1) }),
+  repEvent('weigh', { total_at: A.optional() }),
+]);
+export const FolderExpectSchema = z.strictObject({
+  sent: z.array(z.strictObject({ request: RingId, letters: z.array(RingId) })).optional(),
+  tokens: z.array(z.strictObject({ request: RingId, sum: z.number().int().min(0) })).optional(),
+  knows: z.array(z.strictObject({ request: RingId, text: z.string().min(1), is: z.boolean() })).optional(),
+});
+export const FolderStoryPropsSchema = z.strictObject({
+  letters: z.array(z.strictObject({ id: RingId, role: z.enum(['user', 'assistant']), text: z.string().min(1).max(40), tokens: z.number().int().min(1).optional() })).min(1).max(8),
+  /** tokens of a letter that does not say its own number */
+  tokens_each: z.number().int().min(1).default(20),
+  /** letters that are in the folder when the scene starts */
+  start: z.array(RingId).default([]),
+  names: z.strictObject(FolderNames).default({ left: 'Your app', right: 'Claude', folder: 'Request' }),
+  events: z.array(FolderEventSchema).min(1),
+  marks: z.array(z.strictObject({ letter: RingId, at: A, is: z.enum(['ok', 'fail']) })).default([]),
+  ...courseBand,
+});
+export const ExamCardPropsSchema = z.strictObject({
+  eyebrow: z.string().min(1).max(30).default('Exam question'),
+  question: z.string().min(1),
+  options: z.array(z.strictObject({ text: z.string().min(1), at: A, /** why it is wrong (at most two lines) */ reason: z.strictObject({ text: z.string().min(1), at: A }).optional() })).min(3).max(4),
+  correct: z.enum(['A', 'B', 'C', 'D']),
+  answer_at: A,
+  cue_text: z.string().default('Pause & think'),
+});
+export const LessonCardPropsSchema = z.strictObject({ title: z.string().min(1), module: z.strictObject({ no: z.number().int().min(1).max(99), name: z.string().min(1).max(40) }) });
+
 export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('StepList', StepListPropsSchema),
   custom('CompareTable', CompareTablePropsSchema),
@@ -654,8 +721,13 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('ReplicaFlow', ReplicaFlowPropsSchema, { expect: ReplicaExpectSchema.optional() }),
   custom('DrawerStory', DrawerStoryPropsSchema, { expect: DrawerExpectSchema.optional() }),
   custom('ShardFlow', ShardFlowPropsSchema, { expect: ShardExpectSchema.optional() }),
+  custom('CodePanel', CodePanelPropsSchema),
+  custom('FolderStory', FolderStoryPropsSchema, { expect: FolderExpectSchema.optional() }),
+  custom('ReplyCards', ReplyCardsPropsSchema),
+  custom('ExamCard', ExamCardPropsSchema),
+  custom('LessonCard', LessonCardPropsSchema),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });

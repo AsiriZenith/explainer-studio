@@ -5,8 +5,8 @@ import React from 'react';
 import { AbsoluteFill } from 'remotion';
 import { LOOKS, Stage } from '../fixtures/Look';
 import { FONT } from '../fixtures/Polish';
-import { COLORS, SERIES_HUE, VIVID } from '../theme/tokens';
-import { SceneHueProvider, useCrisp, useVivid } from '../theme/look';
+import { COLORS, SERIES_HUE, VIVID, WHITE } from '../theme/tokens';
+import { SceneHueProvider, useCrisp, useLook, useVivid, type StageVariant } from '../theme/look';
 
 const hex = (h: string) => {
   const n = parseInt(h.replace('#', ''), 16);
@@ -39,9 +39,43 @@ const VividBase: React.FC = () => (
 );
 const alphaHex = (h: string, a: number) => { const [r, g, b] = hex(h); return `rgba(${r},${g},${b},${a})`; };
 
-export const SeriesStage: React.FC<{ hue?: string; children?: React.ReactNode }> = ({ hue = SERIES_HUE, children }) => {
+/** `look: white` (TASK-A01). clean = pure white, nothing else. glow = two soft orange corners (title cards only); the corner colours are the ones of the approved
+ *  picture `docs/tasks/ai-course/look/white-c-glow.png`. */
+export const WHITE_GLOW = { topRight: { r: 770, rgb: '255,197,166' }, bottomLeft: { r: 620, rgb: '255,225,204' } } as const;
+/** At CRF 18 the soft glow comes out in ~40 px wide rings (measured, REPORT-A01). A fixed noise of 0–7 levels (of 255), the same in every frame and only where the glow is,
+ *  softens their edges; it cannot be seen itself and pure white stays pure white. */
+const GlowDither: React.FC = () => {
+  const mask = `radial-gradient(circle ${WHITE_GLOW.topRight.r}px at 100% 0%, #000 0%, #000 80%, transparent 100%), radial-gradient(circle ${WHITE_GLOW.bottomLeft.r}px at 0% 100%, #000 0%, #000 80%, transparent 100%)`;
+  return (
+    <AbsoluteFill style={{ maskImage: mask, WebkitMaskImage: mask }}>
+      <svg width="100%" height="100%">
+        <filter id="glow-dither" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves={2} seed={7} />
+          <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.04 0 0 0 -0.01" />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#glow-dither)" />
+      </svg>
+    </AbsoluteFill>
+  );
+};
+const WhiteStage: React.FC<{ variant: StageVariant; children?: React.ReactNode }> = ({ variant, children }) => (
+  <AbsoluteFill style={{ background: WHITE.bg, fontFamily: FONT.sans, overflow: 'hidden' }}>
+    {variant === 'glow' && (
+      <>
+        <AbsoluteFill style={{ background: `radial-gradient(circle ${WHITE_GLOW.topRight.r}px at 100% 0%, rgba(${WHITE_GLOW.topRight.rgb},1) 0%, rgba(${WHITE_GLOW.topRight.rgb},0) 100%)` }} />
+        <AbsoluteFill style={{ background: `radial-gradient(circle ${WHITE_GLOW.bottomLeft.r}px at 0% 100%, rgba(${WHITE_GLOW.bottomLeft.rgb},1) 0%, rgba(${WHITE_GLOW.bottomLeft.rgb},0) 100%)` }} />
+        <GlowDither />
+      </>
+    )}
+    <SceneHueProvider hue={WHITE.orange}>{children}</SceneHueProvider>
+  </AbsoluteFill>
+);
+
+export const SeriesStage: React.FC<{ hue?: string; /** `look: white` only */ variant?: StageVariant; children?: React.ReactNode }> = ({ hue = SERIES_HUE, variant = 'clean', children }) => {
+  const white = useLook() === 'white';
   const vivid = useVivid();
   const crisp = useCrisp();
+  if (white) return <WhiteStage variant={variant}>{children}</WhiteStage>;
   if (vivid) return <AbsoluteFill style={{ background: VIVID.bgBottom, fontFamily: FONT.sans, overflow: 'hidden' }}><VividBase /><SceneHueProvider hue={hue}>{children}</SceneHueProvider></AbsoluteFill>;
   const st = STAGE_LOOK[crisp ? 'crisp' : 'classic'];
   const look = hue === SERIES_HUE

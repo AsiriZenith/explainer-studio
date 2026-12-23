@@ -14,6 +14,11 @@ import { checkDrawers, drawerProblems, type DrawerStoryProps } from '../custom/d
 import { buildShards, shardProblems, type ShardFlowProps } from '../custom/shardModel';
 import { checkShards, type ShardEvent, type ShardExpect } from '../sharding';
 import { checkReplication, type NodeId, type RepEvent, type RepExpect } from '../replication';
+import { codeProblems, parseLines, type CodePanelProps } from '../custom/codeModel';
+import { replyProblems, type ReplyCardsProps } from '../custom/replyModel';
+import { buildFolder, folderProblems, type FolderStoryProps } from '../custom/folderModel';
+import { examProblems, lessonProblems, type ExamCardProps } from '../custom/examModel';
+import { checkFolder, type FolderEvent } from '../folder';
 import type { Anchor, CustomSpec } from './schema';
 
 type R = (a: Anchor, label: string) => number;
@@ -32,6 +37,23 @@ const common = (p: { pills: PillSpec[]; chips: Array<{ text: string; at: Anchor;
   pills: p.pills.map((x) => ({ text: x.text, icon: x.icon, at: r(x.at, `pill "${x.text}"`), until: r(x.until, `pill "${x.text}" until`) })),
   chips: p.chips.map((x) => ({ text: x.text, at: r(x.at, `chip "${x.text}"`), until: r(x.until, `chip "${x.text}" until`) })),
 });
+
+/** TASK-A01: tags and name chips of a course scene (the accent word gets the look's active colour) */
+type CourseBand = { tags: Array<{ text: string; at: Anchor; until?: Anchor; accent?: number }>; chips: Array<{ text: string; at: Anchor; until: Anchor }> };
+const courseBand = (p: CourseBand, R: R, fail: Fail, who: string) => ({
+  tags: resolveTags(p.tags.map(({ accent, ...t }) => ({ ...t, ...(accent !== undefined ? { accent: { word: accent, tone: 'teal' as const } } : {}) })), R, fail, who),
+  chips: common({ pills: [], chips: p.chips }, (a, l) => R(a, `${who} ${l}`)).chips,
+});
+type ReplySpec = Omit<Extract<CustomSpec, { custom: 'ReplyCards' }>['props'], 'tags' | 'chips'>;
+const resolveReply = (p: ReplySpec, r: (a: Anchor, l: string) => number): Omit<ReplyCardsProps, 'tags' | 'chips'> => {
+  const at = r(p.content.at, 'content');
+  return {
+    content: { at, blocks: p.content.blocks.map((b, i) => ({ type: b.type, ...(b.text ? { text: b.text } : {}), at: b.at !== undefined ? r(b.at, `content block ${i + 1}`) : at + 6 + 6 * i })), ...(p.content.cut_at !== undefined ? { cutAt: r(p.content.cut_at, 'content cut_at') } : {}) },
+    stop: { at: r(p.stop.at, 'stop'), reason: p.stop.reason, ...(p.stop.flip ? { flip: { at: r(p.stop.flip.at, 'stop flip'), reason: p.stop.flip.reason } } : {}) },
+    usage: { at: r(p.usage.at, 'usage'), input: p.usage.input, output: p.usage.output },
+    focus: p.focus.map((x) => ({ at: r(x.at, `focus ${x.part}`), part: x.part })),
+  };
+};
 
 export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<string, unknown> => {
   switch (spec.custom) {
@@ -379,6 +401,57 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
         for (const x of checkShards(m.sim, e as ShardExpect)) fail(x);
       }
       return out as unknown as Record<string, unknown>;
+    }
+    case 'CodePanel': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `CodePanel ${l}`);
+      const lines = p.lines ?? p.code!.replace(/\n+$/, '').split('\n');
+      const at = <T extends { at: Anchor; lines: string | number }>(xs: T[], l: string) => xs.map((x) => ({ at: r(x.at, `${l} ${x.lines}`), lines: parseLines(x.lines, lines.length) }));
+      const out: CodePanelProps = {
+        lines, lang: p.lang, side: p.side, show: at(p.show, 'show'), highlight: at(p.highlight, 'highlight'),
+        note: p.note.map((n) => ({ at: r(n.at, `note "${n.text}"`), line: n.line, text: n.text, ...(n.until ? { until: r(n.until, `note "${n.text}" until`) } : {}) })),
+        ...(p.beside ? { beside: { custom: 'ReplyCards' as const, props: { ...resolveReply(p.beside.props as ReplySpec, (a, l) => R(a, `ReplyCards ${l}`)), tags: [], chips: [] } } } : {}),
+        ...courseBand(p, R, fail, 'CodePanel'),
+      };
+      for (const x of codeProblems(out)) fail(`CodePanel: ${x}`);
+      if (out.beside && out.side !== 'full') for (const x of replyProblems(out.beside.props, out.side === 'left' ? 'right' : 'left')) fail(`ReplyCards: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ReplyCards': {
+      const p = spec.props;
+      const out: ReplyCardsProps = { ...resolveReply(p, (a, l) => R(a, `ReplyCards ${l}`)), ...courseBand(p, R, fail, 'ReplyCards') };
+      for (const x of replyProblems(out, 'full')) fail(`ReplyCards: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'FolderStory': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `FolderStory ${l}`);
+      const events = p.events.map((e) => {
+        const { at: a, ...rest } = e, at = r(a, `event ${e.id}`);
+        if (e.kind === 'weigh') return { id: e.id, kind: e.kind, at, ...(e.total_at !== undefined ? { totalAt: r(e.total_at, `event ${e.id} total_at`) } : {}) };
+        return { ...rest, at };
+      }) as FolderEvent[];
+      events.forEach((e, i) => { if (i && e.at < events[i - 1].at) fail(`FolderStory: event ${e.id} (f${e.at}) comes before ${events[i - 1].id} (f${events[i - 1].at})`); });
+      const out: FolderStoryProps = {
+        letters: p.letters.map((l) => ({ id: l.id, role: l.role, text: l.text, tokens: l.tokens ?? p.tokens_each })), start: p.start, names: p.names, events,
+        marks: p.marks.map((m) => ({ letter: m.letter, at: r(m.at, `mark ${m.letter}`), is: m.is })), ...courseBand(p, R, fail, 'FolderStory'),
+      };
+      const m = buildFolder(out);
+      for (const x of folderProblems(m)) fail(x.startsWith('FolderStory') ? x : `FolderStory: ${x}`);
+      if (spec.expect) for (const x of checkFolder(m.sim, spec.expect)) fail(x);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ExamCard': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `ExamCard ${l}`);
+      const out: ExamCardProps = {
+        eyebrow: p.eyebrow, question: p.question, correct: p.correct, answerAt: r(p.answer_at, 'answer_at'), cueText: p.cue_text,
+        options: p.options.map((o, i) => ({ key: 'ABCD'[i], text: o.text, at: r(o.at, `option ${'ABCD'[i]}`), ...(o.reason ? { reason: { text: o.reason.text, at: r(o.reason.at, `reason ${'ABCD'[i]}`) } } : {}) })),
+      };
+      for (const x of examProblems(out)) fail(`ExamCard: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'LessonCard': {
+      const out = { title: spec.props.title, module: spec.props.module };
+      for (const x of lessonProblems(out)) fail(`LessonCard: ${x}`);
+      return out;
     }
     case 'HashRing': {
       const p = spec.props;

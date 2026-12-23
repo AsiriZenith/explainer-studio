@@ -13,9 +13,11 @@ import React from 'react';
 import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, bezier, ramp } from '../fixtures/Polish';
 import { alpha } from '../fixtures/Look';
-import { COLORS, VIVID } from '../theme/tokens';
+import { VIVID } from '../theme/tokens';
 import { useVivid } from '../theme/look';
+import { usePalette } from '../theme/palette';
 import type { CustomTimeline } from './timeline';
+import { mixHex as mixHexA } from './color';
 
 export type StepListItem = { no?: string; title: string; gist?: string; at: number; /** TASK-033: an icon in place of the number */ icon?: 'fire' };
 /** a small flame (gold: "hot", not a failure) */
@@ -29,8 +31,8 @@ export const CHECKLIST_MAX_RISE = 24;
 /** TASK-033: a long list scene (EP02 S12, 43 s) drifted 144 px up into the chapter label; row 1 now stops below it */
 export const LIST_MAX_RISE = 60;
 
-const Tick: React.FC<{ k: number }> = ({ k }) => (
-  <svg width={34} height={34} viewBox="0 0 34 34"><path d="M 7 17.5 L 14 24.5 L 27 9.5" fill="none" stroke={COLORS.bg[1]} strokeWidth={4.4} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - k} /></svg>
+const Tick: React.FC<{ k: number; color: string }> = ({ k, color }) => (
+  <svg width={34} height={34} viewBox="0 0 34 34"><path d="M 7 17.5 L 14 24.5 L 27 9.5" fill="none" stroke={color} strokeWidth={4.4} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - k} /></svg>
 );
 
 /** Activity windows (TASK-018, lint): each item's landing (24f + number) and, in checklist mode, its box + tick. The slow drift does not count as activity. */
@@ -43,6 +45,7 @@ export const timeline: CustomTimeline = (props) => {
 export const StepList: React.FC<{ sceneFrames: number; props: Record<string, unknown> }> = ({ sceneFrames, props }) => {
   const f = useCurrentFrame();
   const vivid = useVivid();
+  const c = usePalette();
   const { mode, items, pulses = [] } = props as unknown as StepListProps;
   const pu = pulses.map((a) => (f - a) / 24).find((x) => x >= 0 && x < 1);
   const pulse = pu === undefined ? 0 : Math.sin(Math.PI * pu);
@@ -62,7 +65,8 @@ export const StepList: React.FC<{ sceneFrames: number; props: Record<string, unk
         const p = SOFT_BACK(lin);
         const pNo = SOFT_BACK(ramp(f, it.at + 2, STEP_ENTER, EASE.linear));
         const isNewest = i === newest;
-        const col = vivid ? (isNewest ? VIVID.cache : VIVID.app) : isNewest ? COLORS.teal : COLORS.blueSoft;
+        const col = vivid ? (isNewest ? VIVID.cache : VIVID.app) : isNewest ? c.active : c.structure;
+        const box_ = c.white ? c.ok : c.active; // white: a tick is always green, the newest row is orange
         const ghost = !landed;
         if (check && ghost) return null; // TASK-012: the recap has no empty checkbox rows; each row (box + text) appears when its sentence is spoken
         const tick = ramp(f, it.at + 6, 10, EASE.out);
@@ -71,9 +75,9 @@ export const StepList: React.FC<{ sceneFrames: number; props: Record<string, unk
         return (
           <div key={i} style={{
             position: 'absolute', left: 0, top: i * (rowH + gap), width, height: rowH, borderRadius: 26, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 26, padding: '0 38px 0 30px',
-            background: ghost ? 'transparent' : vivid ? `linear-gradient(180deg, ${alpha(col, 0.28)} 0%, ${alpha(col, 0.12)} 100%), #0a1030` : `linear-gradient(180deg, ${alpha(COLORS.surface2, 0.96)} 0%, ${alpha(COLORS.surface, 0.97)} 100%)`,
-            border: ghost ? `2.5px dashed ${alpha(COLORS.ink3, 0.4)}` : `3px solid ${alpha(col, isNewest ? 1 : 0.62)}`,
-            boxShadow: ghost ? undefined : `0 16px 36px -16px ${alpha(COLORS.shadow, 0.9)}${isNewest ? `, 0 0 ${(30 + 36 * pulse).toFixed(0)}px ${alpha(COLORS.teal, 0.18 + 0.5 * pulse)}` : ''}`,
+            background: ghost ? 'transparent' : c.white ? (isNewest && pulse > 0 ? mixHexA(c.bg[0], c.activeSoft, pulse) : c.surface) : vivid ? `linear-gradient(180deg, ${alpha(col, 0.28)} 0%, ${alpha(col, 0.12)} 100%), #0a1030` : `linear-gradient(180deg, ${alpha(c.surface2, 0.96)} 0%, ${alpha(c.surface, 0.97)} 100%)`,
+            border: ghost ? `2.5px dashed ${c.white ? c.structure : alpha(c.ink3, 0.4)}` : c.white ? `4px solid ${col}` : `3px solid ${alpha(col, isNewest ? 1 : 0.62)}`,
+            boxShadow: ghost || c.white ? undefined : `0 16px 36px -16px ${alpha(c.shadow, 0.9)}${isNewest ? `, 0 0 ${(30 + 36 * pulse).toFixed(0)}px ${alpha(c.active, 0.18 + 0.5 * pulse)}` : ''}`,
             filter: landed && lin < 1 ? `blur(${((1 - EASE.out(lin)) * 8).toFixed(2)}px)` : undefined,
             opacity: ghost ? 1 : Math.min(1, lin * 2.2),
             transform: landed ? `translateY(${((1 - p) * 44).toFixed(2)}px) scale(${(0.82 + 0.18 * p).toFixed(4)})` : undefined, transformOrigin: '30% 50%',
@@ -81,21 +85,21 @@ export const StepList: React.FC<{ sceneFrames: number; props: Record<string, unk
             {check ? (
               <div style={{
                 width: 52, height: 52, borderRadius: 14, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box',
-                border: `3px solid ${box > 0 ? COLORS.teal : alpha(COLORS.ink3, 0.55)}`, background: alpha(COLORS.teal, 0.92 * box),
-              }}>{box > 0 && <Tick k={tick} />}</div>
+                border: `3px solid ${box > 0 ? box_ : alpha(c.ink3, 0.55)}`, background: alpha(box_, (c.white ? 1 : 0.92) * box),
+              }}>{box > 0 && <Tick k={tick} color={c.bg[1]} />}</div>
             ) : (
               <div style={{
-                width: 64, flex: 'none', fontFamily: FONT.mono, fontSize: 52, fontWeight: 700, color: ghost ? alpha(COLORS.ink3, 0.6) : COLORS.teal, textAlign: 'center',
+                width: 64, flex: 'none', fontFamily: FONT.mono, fontSize: 52, fontWeight: 700, color: ghost ? alpha(c.ink3, 0.6) : c.activeText, textAlign: 'center',
                 transform: landed ? `scale(${(0.72 + 0.28 * pNo).toFixed(4)})` : undefined,
               }}>{it.icon === 'fire' && !ghost
-                ? <svg width={54} height={54} viewBox="0 0 24 24" style={{ verticalAlign: 'middle' }}><path d={FIRE} fill={'#e2c43c'} fillRule="evenodd" /></svg>
+                ? <svg width={54} height={54} viewBox="0 0 24 24" style={{ verticalAlign: 'middle' }}><path d={FIRE} fill={c.white ? c.active : '#e2c43c'} fillRule="evenodd" /></svg>
                 : no}</div>
             )}
             {landed && (
               <>
-                <div style={{ fontFamily: FONT.sans, fontSize: check ? 46 : 60, fontWeight: 650, letterSpacing: '-0.015em', color: COLORS.ink, whiteSpace: 'nowrap' }}>{it.title}</div>
+                <div style={{ fontFamily: FONT.sans, fontSize: check ? 46 : 60, fontWeight: 650, letterSpacing: '-0.015em', color: c.ink, whiteSpace: 'nowrap' }}>{it.title}</div>
                 {it.gist && (
-                  <div style={{ marginLeft: 'auto', fontFamily: FONT.sans, fontSize: 40, fontWeight: 450, color: COLORS.ink2, whiteSpace: 'nowrap', opacity: ramp(f, it.at + 4, 16, EASE.out), transform: `translateX(${((1 - ramp(f, it.at + 4, 16, EASE.out)) * 14).toFixed(2)}px)` }}>{it.gist}</div>
+                  <div style={{ marginLeft: 'auto', fontFamily: FONT.sans, fontSize: 40, fontWeight: 450, color: c.ink2, whiteSpace: 'nowrap', opacity: ramp(f, it.at + 4, 16, EASE.out), transform: `translateX(${((1 - ramp(f, it.at + 4, 16, EASE.out)) * 14).toFixed(2)}px)` }}>{it.gist}</div>
                 )}
               </>
             )}
