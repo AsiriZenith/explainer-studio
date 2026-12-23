@@ -1,0 +1,196 @@
+diff -ru src-orig/custom/ChatWindow.tsx repo/packages/kit/src/custom/ChatWindow.tsx
+--- src-orig/custom/ChatWindow.tsx	2026-12-23 14:24:42.123806929 +0000
++++ repo/packages/kit/src/custom/ChatWindow.tsx	2026-12-23 14:24:42.236965633 +0000
+@@ -26,7 +26,7 @@
+         const r = l.rows[i], k = ramp(f, m.at, 16, EASE.out), bad = m.failAt !== undefined ? ramp(f, m.failAt, 12, EASE.out) : 0;
+         const ring = Math.max(0, ...m.pulses.map((a) => ramp(f, a, 14, EASE.out) * (1 - ramp(f, a + CHAT_PULSE_F - 14, 14, EASE.out))));
+         return (
+-          <Abs key={i} x={CHAT.x + r.x} y={l.top + r.y + (1 - k) * 18} w={r.w} h={r.h} opacity={k} style={{ borderRadius: 26, background: bad > 0.5 ? c.surface : m.from === 'user' ? c.soft : c.activeSoft }}>
++          <Abs key={i} x={CHAT.x + r.x} y={l.top + r.y + (1 - k) * 18} w={r.w} h={r.h} opacity={k} style={{ borderRadius: 26, background: bad > 0.5 ? c.surface : m.from === 'user' ? (c.white ? c.soft : c.activeSoft) : c.claudeSoft }}>
+             {bad > 0 && <div style={{ position: 'absolute', inset: 0, borderRadius: 26, border: `5px dashed ${c.fail}`, opacity: bad }} />}
+             {ring > 0 && <div style={{ position: 'absolute', inset: 0, borderRadius: 26, border: `5px solid ${c.ink}`, opacity: ring }} />}
+             <div style={{ ...text, position: 'absolute', left: CHAT.padX, top: CHAT.padY, fontSize: CHAT.size, lineHeight: `${CHAT.line}px`, fontWeight: 500 }}>{r.lines.map((t, li) => <div key={li}>{t}</div>)}</div>
+diff -ru src-orig/custom/CodePanel.tsx repo/packages/kit/src/custom/CodePanel.tsx
+--- src-orig/custom/CodePanel.tsx	2026-12-23 14:24:42.123848001 +0000
++++ repo/packages/kit/src/custom/CodePanel.tsx	2026-12-23 14:24:42.234163306 +0000
+@@ -4,7 +4,6 @@
+ import { useCurrentFrame } from 'remotion';
+ import { EASE, FONT, ramp } from '../fixtures/Polish';
+ import { usePalette } from '../theme/palette';
+-import { WHITE_CODE } from '../theme/tokens';
+ import { CODE, codeWindows, fitCode, lineFocusAt, tokenizeLine, type CodePanelProps } from './codeModel';
+ import { ReplyCardsView } from './ReplyCards';
+ import { Abs, Band } from './whiteShared';
+@@ -38,7 +37,7 @@
+                 position: 'absolute', left: CODE.padX - 4, top: 0, height: fit.lineH, display: 'flex', alignItems: 'center', whiteSpace: 'pre', fontFamily: FONT.mono, fontSize: fit.size, fontWeight: 500, fontVariantLigatures: 'none',
+                 opacity: k * (1 - (1 - CODE.dim) * back), transform: `translateX(${((1 - k) * -14).toFixed(2)}px)`,
+               }}>
+-                {tokenizeLine(line, p.lang).map((t, ti) => <span key={ti} style={{ color: WHITE_CODE[t.k], fontWeight: t.k === 'keyword' ? 700 : 500 }}>{t.t}</span>)}
++                {tokenizeLine(line, p.lang).map((t, ti) => <span key={ti} style={{ color: c.code[t.k], fontWeight: t.k === 'keyword' ? 700 : 500 }}>{t.t}</span>)}
+                 {note && <span style={{ marginLeft: CODE.noteGap, fontFamily: FONT.sans, fontSize: CODE.noteSize, fontWeight: 600, color: c.activeText, opacity: noteK }}>← {note.text}</span>}
+               </div>
+             </div>
+diff -ru src-orig/custom/FolderStory.tsx repo/packages/kit/src/custom/FolderStory.tsx
+--- src-orig/custom/FolderStory.tsx	2026-12-23 14:24:42.124011805 +0000
++++ repo/packages/kit/src/custom/FolderStory.tsx	2026-12-23 14:24:42.237310214 +0000
+@@ -27,8 +27,8 @@
+   const letter = (id: string, x: number, y: number, opacity = 1, key = id) => {
+     const l = sim.letters.get(id)!, mine = l.role === 'user', mark = p.marks.find((m) => m.letter === id), mk = mark ? ramp(f, mark.at, 14, EASE.out) : 0, bad = mark?.is === 'fail' && mk > 0.5;
+     return (
+-      <Abs key={key} x={x} y={y} w={letterW} h={FOLDER.row} opacity={opacity} style={{ borderRadius: 12, overflow: 'hidden', background: mine ? c.surface : c.activeSoft, border: bad ? `4px dashed ${c.fail}` : `3px solid ${mine ? c.structure : c.activeSoft}` }}>
+-        {!bad && <div style={{ position: 'absolute', top: 0, bottom: 0, width: LETTER.bar, ...(mine ? { left: 0, background: c.ink } : { right: 0, background: c.active }) }} />}
++      <Abs key={key} x={x} y={y} w={letterW} h={FOLDER.row} opacity={opacity} style={{ borderRadius: 12, overflow: 'hidden', background: mine ? c.surface : c.claudeSoft, border: bad ? `4px dashed ${c.fail}` : `3px solid ${mine ? c.structure : c.claudeSoft}` }}>
++        {!bad && <div style={{ position: 'absolute', top: 0, bottom: 0, width: LETTER.bar, ...(mine ? { left: 0, background: c.ink } : { right: 0, background: c.claude }) }} />}
+         <div style={{ ...text, position: 'absolute', left: (mine ? LETTER.padL : LETTER.padR) - 3, top: 0, height: FOLDER.row - 6, display: 'flex', alignItems: 'center', fontSize: LETTER.size, fontWeight: 500 }}>{l.text}</div>
+         {mark && <Mark is={mark.is} x={letterW - (mine ? 30 : 42)} y={FOLDER.row / 2 - 3} s={0.8} w={6} k={mk} />}
+       </Abs>
+@@ -102,9 +102,9 @@
+   const side = (x: number, who: { value: string; k: number }, claude: boolean) => {
+     const off = claude ? blank > 0.5 : true;
+     return (
+-      <Abs x={x} y={L.boxTop} w={BOX.w} h={L.boxH} style={{ borderRadius: 30, background: off ? c.surface : c.active, border: claude ? (off ? `5px dashed ${c.structure}` : `4px solid ${c.active}`) : `4px solid ${c.structure}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+-        <div style={{ ...text, fontSize: 48, fontWeight: 700, color: off ? c.ink : c.bg[0], opacity: who.k, transform: claude ? `translateY(${(51 * (1 - spoke)).toFixed(2)}px)` : undefined }}>{who.value}</div>
+-        {claude && <div style={{ ...text, whiteSpace: 'normal', width: BOX.w - 50, marginTop: 14, minHeight: 88, fontSize: 36, lineHeight: '44px', fontWeight: 600, color: off ? c.ink2 : c.bg[0], opacity: saysK }}>{says}</div>}
++      <Abs x={x} y={L.boxTop} w={BOX.w} h={L.boxH} style={{ borderRadius: 30, background: off ? c.surface : c.claudeFill, border: claude ? (off ? `5px dashed ${c.structure}` : `4px solid ${c.claude}`) : `4px solid ${c.structure}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
++        <div style={{ ...text, fontSize: 48, fontWeight: 700, color: off ? c.ink : c.onClaude, opacity: who.k, transform: claude ? `translateY(${(51 * (1 - spoke)).toFixed(2)}px)` : undefined }}>{who.value}</div>
++        {claude && <div style={{ ...text, whiteSpace: 'normal', width: BOX.w - 50, marginTop: 14, minHeight: 88, fontSize: 36, lineHeight: '44px', fontWeight: 600, color: off ? c.ink2 : c.onClaude, opacity: saysK }}>{says}</div>}
+       </Abs>
+     );
+   };
+diff -ru src-orig/custom/LessonCard.tsx repo/packages/kit/src/custom/LessonCard.tsx
+--- src-orig/custom/LessonCard.tsx	2026-12-23 14:24:42.124143766 +0000
++++ repo/packages/kit/src/custom/LessonCard.tsx	2026-12-23 14:24:42.237732131 +0000
+@@ -22,7 +22,7 @@
+       <div style={{ width: LESSON.w, marginTop: 34, textAlign: 'center', fontSize: t.size, fontWeight: 700, lineHeight: 1.12, letterSpacing: '-0.02em' }}>
+         {t.lines.map((l, i) => { const k = ramp(f, 10 + i * 6, 18, EASE.out); return <div key={i} style={{ whiteSpace: 'nowrap', opacity: k, transform: `translateY(${((1 - k) * 26).toFixed(2)}px)` }}>{l}</div>; })}
+       </div>
+-      <div style={{ width: 240, height: 10, marginTop: 48, background: c.active, transform: `scaleX(${line.toFixed(4)})` }} />
++      <div style={{ width: 240, height: 10, marginTop: 48, background: c.claude, transform: `scaleX(${line.toFixed(4)})` }} />
+     </div>
+   );
+ };
+diff -ru src-orig/custom/ReplyCards.tsx repo/packages/kit/src/custom/ReplyCards.tsx
+--- src-orig/custom/ReplyCards.tsx	2026-12-23 14:24:42.124290996 +0000
++++ repo/packages/kit/src/custom/ReplyCards.tsx	2026-12-23 14:24:42.237539339 +0000
+@@ -40,7 +40,7 @@
+         by += g.h + 16;
+         return (
+           <Abs key={i} x={REPLY.pad - 4} y={y} w={l.inner} h={g.h} opacity={k}>
+-            <div style={{ position: 'absolute', left: 0, top: 0, height: 56, width: g.chip, borderRadius: 14, background: b.type === 'text' ? c.activeSoft : c.soft, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Mono size={REPLY.block} color={b.type === 'text' ? c.activeText : c.ink2}>{b.type}</Mono></div>
++            <div style={{ position: 'absolute', left: 0, top: 0, height: 56, width: g.chip, borderRadius: 14, background: b.type === 'text' ? c.claudeSoft : c.soft, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Mono size={REPLY.block} color={b.type === 'text' ? c.claudeText : c.ink2}>{b.type}</Mono></div>
+             <div style={{ position: 'absolute', left: g.chip + 24, top: g.lines.length > 1 ? 4 : 5, fontFamily: FONT.sans, fontSize: REPLY.text, fontWeight: 500, lineHeight: '46px', color: c.ink, whiteSpace: 'nowrap' }}>
+               {g.lines.map((t, li) => (
+                 <div key={li}>{t}{cut > 0 && i === lastText && li === g.lines.length - 1 && <span style={{ display: 'inline-block', verticalAlign: 'middle', marginLeft: 12, height: 46, borderLeft: `5px dashed ${c.fail}`, opacity: cut }} />}</div>
+diff -ru src-orig/custom/folderModel.ts repo/packages/kit/src/custom/folderModel.ts
+--- src-orig/custom/folderModel.ts	2026-12-23 14:24:42.123997949 +0000
++++ repo/packages/kit/src/custom/folderModel.ts	2026-12-23 14:25:21.145247169 +0000
+@@ -9,7 +9,7 @@
+ /** left box · folder at home · folder at the right side · right box; symmetric inside the 96 px margins */
+ export const BOX = { w: 270, left: 96, right: 1554 } as const;
+ export const FOLDER = { w: 560, home: 386, dest: 974, tab: 58, pad: 16, row: 66, gap: 10, pin: 70 } as const;
+-export const LETTER = { size: 32, bar: 10, padL: 26, padR: 14, mark: 44 } as const;
++export const LETTER = { size: 36, bar: 10, padL: 26, padR: 14, mark: 44 } as const;
+ export const LEDGER = { h: 76, size: 38, bar: 11, step: 18, pad: 28, gap: 26 } as const;
+ 
+ /** a frame no scene reaches (Infinity would not survive scenes.json) */
+diff -ru src-orig/stage/SeriesStage.tsx repo/packages/kit/src/stage/SeriesStage.tsx
+--- src-orig/stage/SeriesStage.tsx	2026-12-23 14:24:42.127702556 +0000
++++ repo/packages/kit/src/stage/SeriesStage.tsx	2026-12-23 14:24:42.237922120 +0000
+@@ -5,7 +5,7 @@
+ import { AbsoluteFill } from 'remotion';
+ import { LOOKS, Stage } from '../fixtures/Look';
+ import { FONT } from '../fixtures/Polish';
+-import { COLORS, SERIES_HUE, VIVID, WHITE } from '../theme/tokens';
++import { COLORS, NIGHT, SERIES_HUE, VIVID, WHITE } from '../theme/tokens';
+ import { SceneHueProvider, useCrisp, useLook, useVivid, type StageVariant } from '../theme/look';
+ 
+ const hex = (h: string) => {
+@@ -72,7 +72,7 @@
+ );
+ 
+ export const SeriesStage: React.FC<{ hue?: string; /** `look: white` only */ variant?: StageVariant; children?: React.ReactNode }> = ({ hue = SERIES_HUE, variant = 'clean', children }) => {
+-  const white = useLook() === 'white';
++  const look_ = useLook(), white = look_ === 'white', night = look_ === 'night';
+   const vivid = useVivid();
+   const crisp = useCrisp();
+   if (white) return <WhiteStage variant={variant}>{children}</WhiteStage>;
+@@ -84,6 +84,7 @@
+   return (
+     <AbsoluteFill style={{ background: COLORS.bg[1], fontFamily: FONT.sans, overflow: 'hidden' }}>
+       <Stage look={look} keyLight={{ x: 0.5, y: 0.0 }} fill={{ x: 0.85, y: 0.95 }} intensity={st.intensity} keyScale={st.keyScale} vignette={st.vignette} grain={st.grain} />
++      {night && variant === 'glow' && <AbsoluteFill style={{ background: `radial-gradient(circle 760px at 100% 0%, rgba(${NIGHT.glow},0.30) 0%, rgba(${NIGHT.glow},0.10) 50%, rgba(${NIGHT.glow},0) 100%)` }} />}
+       {children}
+     </AbsoluteFill>
+   );
+diff -ru src-orig/theme/look.tsx repo/packages/kit/src/theme/look.tsx
+--- src-orig/theme/look.tsx	2026-12-23 14:24:42.128019617 +0000
++++ repo/packages/kit/src/theme/look.tsx	2026-12-23 14:24:42.225329961 +0000
+@@ -5,7 +5,7 @@
+ // SceneRenderer provides the episode's look; components that differ read it with useLook().
+ import React, { createContext, useContext } from 'react';
+ 
+-export type Look = 'classic' | 'crisp' | 'vivid' | 'white';
++export type Look = 'classic' | 'crisp' | 'vivid' | 'white' | 'night';
+ const LookContext = createContext<Look>('classic');
+ export const LookProvider: React.FC<{ look?: Look; children?: React.ReactNode }> = ({ look = 'classic', children }) => <LookContext.Provider value={look}>{children}</LookContext.Provider>;
+ export const useLook = (): Look => useContext(LookContext);
+diff -ru src-orig/theme/palette.ts repo/packages/kit/src/theme/palette.ts
+--- src-orig/theme/palette.ts	2026-12-23 14:24:42.128032447 +0000
++++ repo/packages/kit/src/theme/palette.ts	2026-12-23 14:24:42.231185361 +0000
+@@ -1,7 +1,7 @@
+ // usePalette() (TASK-A01): the colours of the episode's look, named by ROLE. The old looks get exactly today's values (COLORS), `white` gets the WHITE table.
+ // A component that should work in the white look reads its colours here and never from COLORS; it is then listed in WHITE_READY below.
+ import { useLook, type Look } from './look';
+-import { COLORS, WHITE } from './tokens';
++import { COLORS, NIGHT, NIGHT_CODE, WHITE, WHITE_CODE } from './tokens';
+ 
+ export type Palette = {
+   white: boolean;
+@@ -20,17 +20,26 @@
+   surface: string; surface2: string; shadow: string;
+   /** neutral chip fill */
+   soft: string;
++  /** Claude: its box, its replies */
++  claude: string; claudeText: string; claudeSoft: string; claudeFill: string; onClaude: string;
++  code: Record<'keyword' | 'string' | 'comment' | 'rest', string>;
+ };
+ 
+ const DARK: Palette = {
+   white: false, bg: COLORS.bg, ink: COLORS.ink, ink2: COLORS.ink2, ink3: COLORS.ink3, active: COLORS.teal, activeText: COLORS.teal, activeHi: COLORS.tealHi, activeSoft: '#0f4a47',
+   structure: COLORS.blueSoft, ok: COLORS.tealHi, fail: COLORS.coral, surface: COLORS.surface, surface2: COLORS.surface2, shadow: COLORS.shadow, soft: COLORS.surface2,
++  claude: COLORS.teal, claudeText: COLORS.teal, claudeSoft: '#0f4a47', claudeFill: COLORS.teal, onClaude: COLORS.bg[0], code: NIGHT_CODE,
++};
++const NIGHT_P: Palette = {
++  ...DARK, activeSoft: NIGHT.activeSoft, fail: NIGHT.fail, surface: NIGHT.surface, surface2: NIGHT.surface, soft: NIGHT.soft,
++  claude: NIGHT.claude, claudeText: NIGHT.claudeText, claudeSoft: NIGHT.claudeSoft, claudeFill: NIGHT.claudeSoft, onClaude: COLORS.ink,
+ };
+ const LIGHT: Palette = {
+   white: true, bg: [WHITE.bg, WHITE.bg, WHITE.bg], ink: WHITE.ink, ink2: WHITE.ink2, ink3: WHITE.ink2, active: WHITE.orange, activeText: WHITE.orangeText, activeHi: WHITE.orangeText, activeSoft: WHITE.orangeSoft,
+   structure: WHITE.line, ok: WHITE.ok, fail: WHITE.fail, surface: WHITE.bg, surface2: WHITE.bg, shadow: WHITE.ink, soft: WHITE.soft,
++  claude: WHITE.orange, claudeText: WHITE.orangeText, claudeSoft: WHITE.orangeSoft, claudeFill: WHITE.orange, onClaude: WHITE.bg, code: WHITE_CODE,
+ };
+-export const paletteOf = (look: Look): Palette => (look === 'white' ? LIGHT : DARK);
++export const paletteOf = (look: Look): Palette => (look === 'white' ? LIGHT : look === 'night' ? NIGHT_P : DARK);
+ export const usePalette = (): Palette => paletteOf(useLook());
+ 
+ /** custom components that have a white look. The build stops a `look: white` episode that uses anything else: it must never render teal on white. */
+diff -ru src-orig/theme/tokens.ts repo/packages/kit/src/theme/tokens.ts
+--- src-orig/theme/tokens.ts	2026-12-23 14:24:42.128049856 +0000
++++ repo/packages/kit/src/theme/tokens.ts	2026-12-23 14:25:21.143235300 +0000
+@@ -94,7 +94,7 @@
+ };
+ /** the vivid colour of each part of the cache picture (TASK-031): App = brand violet family, Cache = teal, Database = sky blue */
+ export const VIVID = { app: '#8a73ff', cache: '#2ee6c8', db: '#46b6ff', value: '#ffe36e', hit: '#5ff5da', bgTop: '#0f1a58', bgBottom: '#060b2c', glowViolet: '#563bfe' } as const;
+-export const chapterHue = (no?: string, look: 'classic' | 'crisp' | 'vivid' | 'white' = 'classic'): string => look === 'white' ? WHITE.orange : (no !== undefined ? (look === 'vivid' ? VIVID_CHAPTER_HUES[no] : look === 'crisp' ? CRISP_CHAPTER_HUES[no] : undefined) ?? CHAPTER_HUES[no] : undefined) ?? SERIES_HUE;
++export const chapterHue = (no?: string, look: 'classic' | 'crisp' | 'vivid' | 'white' | 'night' = 'classic'): string => look === 'white' ? WHITE.orange : (no !== undefined ? (look === 'vivid' ? VIVID_CHAPTER_HUES[no] : look === 'crisp' ? CRISP_CHAPTER_HUES[no] : undefined) ?? CHAPTER_HUES[no] : undefined) ?? SERIES_HUE;
+ /** `look: white` (TASK-A01, the AI course): white stage, ink text, ONE accent. Orange = Claude and whatever is active now, never a failure.
+  *  Crimson = failure only (always with ✗ and a dashed edge). Green = correct / finished (always with ✓). No chapter hues: every module is orange.
+  *  Orange under white text is 3.65 : 1, so only from 34 px / weight 600 up; smaller orange text on white uses `orangeText` (4.9 : 1). */
+@@ -104,3 +104,7 @@
+ } as const;
+ /** syntax colours of the code panel (white look): quiet and outside the meaning colours above, so orange / green / crimson keep their one meaning */
+ export const WHITE_CODE = { keyword: '#4a3f9f', string: '#2b5f78', comment: '#66625c', rest: '#1b1a18' } as const;
++
++/** `look: night` (AI course, dark): the usual crisp dark look (teal = active, blue = structure). Orange = Claude ONLY. Failure is rose, because the usual coral is too close to orange. */
++export const NIGHT = { claude: '#e8825a', claudeText: '#ffab86', claudeSoft: '#4c2618', fail: '#ff4d7a', surface: '#0c1c2b', soft: '#13293a', activeSoft: '#0d3f3f', glow: '232,130,90' } as const;
++export const NIGHT_CODE = { keyword: '#b9a5ff', string: '#8fcbff', comment: '#a3c2bd', rest: '#eefaf7' } as const;
