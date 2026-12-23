@@ -8,3 +8,9 @@
 "Maya and": "Myah and"
 "Maya is": "Myah is"
 "Maya answers": "Myah answers"
+# TASK-A04: "evals" had the stress on the second half; "p.m." in the middle of a sentence was read as a sentence end.
+"eval": "ee-val"
+"evals": "ee-vals"
+"p.m.": "PM"
+# TASK-A04: without stress "weren't" sounded like "went" (the opposite meaning).
+"weren't": "wernt"

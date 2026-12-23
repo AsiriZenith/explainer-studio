@@ -23,11 +23,17 @@ import { ExamCard, timeline as examCardTimeline } from './ExamCard';
 import { FolderStory, timeline as folderStoryTimeline } from './FolderStory';
 import { LessonCard, timeline as lessonCardTimeline } from './LessonCard';
 import { ReplyCards, timeline as replyCardsTimeline } from './ReplyCards';
+import { CarStory, timeline as carStoryTimeline } from './CarStory';
+import { RoadMap, timeline as roadMapTimeline } from './RoadMap';
+import { NextToken, timeline as nextTokenTimeline } from './NextToken';
+import { BarList, timeline as barListTimeline } from './BarList';
+import { FactCard, timeline as factCardTimeline } from './FactCard';
+import { LibraryStory, timeline as libraryStoryTimeline } from './LibraryStory';
 import type { CustomTimeline } from './timeline';
 
 export type CustomHold = { at: number; frames: number; cue: 'pause' | 'none' };
 export type CustomSceneProps = { sceneFrames: number; props: Record<string, unknown>; holds?: CustomHold[] };
-export const CUSTOM_COMPONENTS: Record<string, React.ComponentType<CustomSceneProps>> = { StepList, CompareTable, FlipCards, Outro, HashRing, HashZones, CacheFlow, HashClock, CountOff, FridgeStory, NotebookStory, ReplicaFlow, DrawerStory, ShardFlow, CodePanel, FolderStory, ReplyCards, ExamCard, LessonCard, ChatWindow };
+export const CUSTOM_COMPONENTS: Record<string, React.ComponentType<CustomSceneProps>> = { StepList, CompareTable, FlipCards, Outro, HashRing, HashZones, CacheFlow, HashClock, CountOff, FridgeStory, NotebookStory, ReplicaFlow, DrawerStory, ShardFlow, CodePanel, FolderStory, ReplyCards, ExamCard, LessonCard, ChatWindow, CarStory, RoadMap, NextToken, BarList, FactCard, LibraryStory };
 
 /** TASK-018: activity windows per custom component, read by the empty-stage lint (a new custom component adds its `timeline` here — docs/STORYBOARD-PLAYBOOK.md). */
-export const CUSTOM_TIMELINES: Record<string, CustomTimeline> = { StepList: stepListTimeline, CompareTable: compareTableTimeline, FlipCards: flipCardsTimeline, Outro: outroTimeline, HashRing: hashRingTimeline, HashZones: hashZonesTimeline, HashRoad: hashRoadTimeline, CacheFlow: cacheFlowTimeline, HashClock: hashClockTimeline, CountOff: countOffTimeline, FridgeStory: fridgeStoryTimeline, NotebookStory: notebookStoryTimeline, ReplicaFlow: replicaFlowTimeline, DrawerStory: drawerStoryTimeline, ShardFlow: shardFlowTimeline, CodePanel: codePanelTimeline, FolderStory: folderStoryTimeline, ReplyCards: replyCardsTimeline, ExamCard: examCardTimeline, LessonCard: lessonCardTimeline, ChatWindow: chatWindowTimeline };
+export const CUSTOM_TIMELINES: Record<string, CustomTimeline> = { StepList: stepListTimeline, CompareTable: compareTableTimeline, FlipCards: flipCardsTimeline, Outro: outroTimeline, HashRing: hashRingTimeline, HashZones: hashZonesTimeline, HashRoad: hashRoadTimeline, CacheFlow: cacheFlowTimeline, HashClock: hashClockTimeline, CountOff: countOffTimeline, FridgeStory: fridgeStoryTimeline, NotebookStory: notebookStoryTimeline, ReplicaFlow: replicaFlowTimeline, DrawerStory: drawerStoryTimeline, ShardFlow: shardFlowTimeline, CodePanel: codePanelTimeline, FolderStory: folderStoryTimeline, ReplyCards: replyCardsTimeline, ExamCard: examCardTimeline, LessonCard: lessonCardTimeline, ChatWindow: chatWindowTimeline, CarStory: carStoryTimeline, RoadMap: roadMapTimeline, NextToken: nextTokenTimeline, BarList: barListTimeline, FactCard: factCardTimeline, LibraryStory: libraryStoryTimeline };

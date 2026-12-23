@@ -110,7 +110,7 @@ export async function exportEpisode(episode, { allowDraft = false } = {}) {
   const total = data.totalFrames / fps;
   const warnings = [];
   chap.forEach((c, i) => { c.len = (chap[i + 1]?.at ?? total) - c.at; if (c.len < 10) warnings.push(`chapter "${c.title}" is ${c.len.toFixed(1)} s (< 10 s)`); });
-  if (chap.length < 3 && !id.startsWith('ai-')) warnings.push( // a course lesson is one chapter of the joined course
+  if (chap.length < 3 && !id.startsWith('claude-course-')) warnings.push( // a course lesson is one chapter of the joined course
     `only ${chap.length} chapter(s): YouTube needs at least 3`);
   fs.writeFileSync(path.join(finalDir, 'chapters.txt'), chap.map((c) => `${ytTime(c.at)} ${c.title}`).join('\n') + '\n');
 

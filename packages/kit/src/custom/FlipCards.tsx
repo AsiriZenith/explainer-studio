@@ -17,11 +17,14 @@ import { VIVID } from '../theme/tokens';
 import { useCrisp, useVivid } from '../theme/look';
 import { usePalette } from '../theme/palette';
 import { PauseCue, type SceneHold } from './PauseCue';
+import { MemoryTags, type MemoryTag } from './flowShared';
 import type { CustomTimeline } from './timeline';
 
 export type FlipCardsProps = {
-  cards: Array<{ eyebrow: string; question: string; answer: string; focus: number; flip: number; /** the answer as lines that each appear on their sentence (a visible beat per answer sentence); overrides `answer` on the card */ lines?: Array<{ text: string; at: number }> }>;
+  cards: Array<{ eyebrow: string; /** TASK-A04: the small line on the back (default: "A" + the number of the eyebrow, as in Q1 → A1) */ back?: string; question: string; answer: string; focus: number; flip: number; /** the answer as lines that each appear on their sentence (a visible beat per answer sentence); overrides `answer` on the card */ lines?: Array<{ text: string; at: number }> }>;
   cueText: string;
+  /** TASK-A04: memory tags in the bottom band */
+  tags?: MemoryTag[];
 };
 export type { SceneHold };
 
@@ -52,18 +55,18 @@ const FaceLight: React.FC<{ angle: number; shade?: number }> = ({ angle, shade =
 
 /** Activity windows (TASK-018, lint): card entrance, "asked" focus, the flip with its spring settle and answer fade-in. Think-holds come from the scene's `holds`. */
 export const timeline: CustomTimeline = (props) => {
-  const { cards } = props as unknown as FlipCardsProps;
-  return cards.flatMap((c, i) => [
+  const { cards, tags = [] } = props as unknown as FlipCardsProps;
+  return [...tags.map((t) => ({ from: t.at, to: t.at + 34 })), ...cards.flatMap((c, i) => [
     { from: i * 6, to: i * 6 + 16 },
     { from: c.focus, to: c.focus + 14 },
     { from: c.flip, to: c.flip + PRE + FLIP + 26 },
     ...(c.lines ?? []).map((l) => ({ from: Math.max(l.at, c.flip + PRE + FLIP - 2), to: Math.max(l.at, c.flip + PRE + FLIP - 2) + 14 })),
-  ]);
+  ])];
 };
 
 export const FlipCards: React.FC<{ sceneFrames: number; props: Record<string, unknown>; holds?: SceneHold[] }> = ({ props, holds = [] }) => {
   const f = useCurrentFrame();
-  const { cards, cueText } = props as unknown as FlipCardsProps;
+  const { cards, cueText, tags } = props as unknown as FlipCardsProps;
   const n = cards.length;
   const crisp = useCrisp();
   const vivid = useVivid();
@@ -112,7 +115,7 @@ export const FlipCards: React.FC<{ sceneFrames: number; props: Record<string, un
                 background: pal.white ? pal.activeSoft : vivid ? `linear-gradient(180deg, ${alpha(CARD_HUES[i % 4], 0.36)} 0%, ${alpha(CARD_HUES[i % 4], 0.16)} 100%), #0a1030` : `linear-gradient(180deg, ${alpha(pal.activeSoft, 0.98)} 0%, ${alpha('#0a2f33', 0.99)} 100%)`, border: `${pal.white ? 4 : 3}px solid ${vivid ? CARD_HUES[i % 4] : pal.active}`,
                 boxShadow: pal.white ? undefined : `0 30px 60px -24px ${alpha(pal.shadow, 0.95)}, 0 0 50px ${alpha(pal.active, 0.2)}`,
               }}>
-                <div style={{ fontFamily: FONT.mono, fontSize: 40, fontWeight: 700, color: pal.activeHi }}>A{c.eyebrow.replace(/\D/g, '')}</div>
+                <div style={{ fontFamily: FONT.mono, fontSize: 40, fontWeight: 700, color: pal.activeHi }}>{c.back ?? `A${c.eyebrow.replace(/\D/g, '')}`}</div>
                 {c.lines?.length ? (
                   <div style={{ marginTop: 28, display: 'flex', flexDirection: 'column', gap: 20 }}>
                     {c.lines.map((ln, li) => {
@@ -129,6 +132,7 @@ export const FlipCards: React.FC<{ sceneFrames: number; props: Record<string, un
           </div>
         );
       })}
+      {tags && <MemoryTags tags={tags} f={f} />}
       {/* think-hold cue */}
       {hold && (() => {
         const asked = cards.reduce((best, c, ci) => (c.focus <= f && c.focus >= (cards[best]?.focus ?? -1) ? ci : best), 0);

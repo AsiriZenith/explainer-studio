@@ -50,7 +50,7 @@ const TransitionOutSchema = z.union([
 const commonShape = {
   id: z.string().regex(/^S\d{2}$/, 'scene id like S04'),
   /** Chapter number (episode.yaml). Defaults to the script front matter's `chapter`. */
-  chapter: z.number().int().min(1).optional(),
+  chapter: z.number().int().min(0).optional(),
   transition_in: z.enum(['cut', 'crossfade']).default('cut'),
   transition_out: TransitionOutSchema.default('cut'),
   captions: OnOff.default('on'),
@@ -178,6 +178,8 @@ export const CompareTablePropsSchema = CompareTableCore.extend({ then: CompareTa
 export const FlipCardsPropsSchema = z.strictObject({
   cards: z.array(z.strictObject({
     eyebrow: z.string().min(1),
+    /** TASK-A04: the small line on the back (default: A + the number of the eyebrow) */
+    back: z.string().min(1).max(16).optional(),
     question: z.string().min(1),
     answer: z.string().min(1),
     /** optional: the answer as lines, each fading in on its sentence (the card shows these instead of `answer`) */
@@ -189,6 +191,8 @@ export const FlipCardsPropsSchema = z.strictObject({
   })).min(1).max(4),
   /** text of the cue shown during a `pause` hold */
   cue_text: z.string().default('Pause & think'),
+  /** TASK-A04: memory tags in the bottom band */
+  tags: z.array(z.strictObject({ text: z.string().min(1).max(50), at: AnchorSchema, until: AnchorSchema.optional(), accent: z.number().int().min(0).optional() })).max(3).default([]),
 });
 
 /** Outro (GlowOrbIntro variant): closing call to action. Three pills land on their words; true still to the end, last 15f fade to black. */
@@ -709,12 +713,104 @@ export const ExamCardPropsSchema = z.strictObject({
   answer_at: A,
   cue_text: z.string().default('Pause & think'),
 });
+const Mark = z.enum(['ok', 'fail']);
 export const ChatWindowPropsSchema = z.strictObject({
-  title: z.string().min(1).max(30),
-  messages: z.array(z.strictObject({ from: z.enum(['user', 'app']), text: z.string().min(1), at: A, /** the word on which it turns out wrong */ fail_at: A.optional(), pulses: z.array(A).max(3).default([]) })).min(1).max(5),
+  title: z.string().min(1).max(30).optional(),
+  messages: z.array(z.strictObject({ from: z.enum(['user', 'app']), text: z.string().min(1), at: A, /** the word on which it turns out wrong */ fail_at: A.optional(), pulses: z.array(A).max(3).default([]) })).max(5).default([]),
+  /** TASK-A04: `other` = the app's messages come from any bot, so they are not orange */
+  bot: z.enum(['claude', 'other']).default('claude'),
+  /** TASK-A04: the window moves left, a closed shop door with this sign appears */
+  door: z.strictObject({ at: A, lines: z.array(z.string().min(1).max(12)).min(1).max(2) }).optional(),
+  /** TASK-A04: two windows side by side instead of one chat; `past_at`: the row is old, grey and without its ✓ */
+  pair: z.array(z.strictObject({ title: z.string().min(1).max(24), rows: z.array(z.strictObject({ text: z.string().min(1), at: A, is: z.enum(['plain', 'ok', 'fail']).default('plain'), past_at: A.optional() })).min(1).max(7) })).length(2).optional(),
+  ...courseBand,
+}).refine((p) => (p.pair ? !p.title && !p.messages.length && !p.door : !!p.title && p.messages.length > 0), 'give `title` and `messages`, or `pair`');
+
+// TASK-A04: module 0
+const Name = z.string().min(1).max(24);
+export const CarStoryPropsSchema = z.strictObject({
+  /** the engine is Claude: `label` = the everyday name, `name` lands on `at` */
+  engine: z.strictObject({ label: Name.default('engine'), name: Name.default('Claude'), at: A }),
+  /** the car appears around the engine */
+  body_at: A,
+  parts: z.array(z.strictObject({ part: z.enum(['steering', 'wheels', 'gauge', 'test', 'brakes']), label: Name, name: Name, at: A, /** its name in the app; default: with the part */ name_at: A.optional() })).min(1).max(5),
+  /** the engine shakes a little */
+  pulses: z.array(A).max(4).default([]),
+  /** this part is not there after all: rose, dashed, ✗ */
+  missing: z.strictObject({ part: z.enum(['steering', 'wheels', 'gauge', 'test', 'brakes']), text: Name, at: A }).optional(),
   ...courseBand,
 });
-export const LessonCardPropsSchema = z.strictObject({ title: z.string().min(1), module: z.strictObject({ no: z.number().int().min(1).max(99), name: z.string().min(1).max(40) }) });
+export const COURSE_STOPS = ['Start here', 'Models and cost', 'Messages API', 'Prompts and context', 'Tools and MCP', 'Agents', 'Claude Code', 'Evals', 'Security', 'Practice'];
+const StopNo = z.number().int().min(0).max(9);
+export const RoadMapPropsSchema = z.strictObject({
+  /** the ten stops, 0 to 9; default: the ten modules of the course */
+  stops: z.array(z.string().min(1).max(40)).default(COURSE_STOPS),
+  lit: z.array(z.strictObject({ stop: StopNo, at: A })).max(10).default([]),
+  current: z.strictObject({ stop: StopNo, at: A, text: z.string().min(1).max(16).default('you are here') }).optional(),
+  /** the road hops over this stop */
+  skip: z.strictObject({ stop: StopNo, at: A, text: z.string().min(1).max(24).default('know it? skip it') }).optional(),
+  pulses: z.array(A).max(4).default([]),
+  ...courseBand,
+});
+export const BarListPropsSchema = z.strictObject({
+  /** what the numbers are a share of */
+  title: z.string().min(1).max(60).optional(),
+  rows: z.array(z.strictObject({ label: z.string().min(1).max(30), value: z.number().positive(), at: A })).min(2).max(8),
+  unit: z.string().max(4).default('%'),
+  /** these rows (from 1) stay lit, the others step back; their sum is counted and stands beside them with `text` */
+  keep: z.strictObject({ rows: z.array(z.number().int().min(1)).min(1), at: A, text: z.string().min(1).max(24), text_at: A.optional() }).optional(),
+  ...courseBand,
+});
+export const BarExpectSchema = z.strictObject({ sum: z.number().optional(), kept: z.number().optional() });
+export const FactCardPropsSchema = z.strictObject({
+  eyebrow: z.string().min(1).max(50), title: z.string().min(1).max(60), title_at: A.optional(),
+  /** the month the facts were true */
+  date: z.strictObject({ text: z.string().min(1).max(20), at: A }),
+  facts: z.array(z.strictObject({ value: z.string().min(1).max(14), label: z.string().min(1).max(30), at: A })).min(2).max(4),
+  /** lines below; `strong` = the one that must be easy to read */
+  notes: z.array(z.strictObject({ text: z.string().min(1).max(80), at: A, strong: z.boolean().default(false) })).max(3).default([]),
+  pulses: z.array(z.strictObject({ note: z.number().int().min(1), at: A })).max(4).default([]),
+});
+const Renamed = z.strictObject({ name: z.string().min(1).max(14), at: A });
+export const LibraryStoryPropsSchema = z.strictObject({
+  shelves: z.array(Renamed).length(4),
+  books: z.strictObject({ name: z.string().min(1).max(14).default('Books'), then: Renamed.optional() }).default({ name: 'Books' }),
+  reader: z.strictObject({ name: z.string().min(1).max(14).default('Friend'), at: A, then: Renamed.optional() }),
+  /** a text goes in, the next piece comes out */
+  runs: z.array(z.strictObject({ text: z.string().min(1).max(40), at: A, next: z.string().min(1).max(20), next_at: A })).min(1).max(3),
+  ...courseBand,
+});
+const Token = z.string().min(1).max(30);
+const Score = z.number().int().min(0).max(100);
+export const NextTokenPropsSchema = z.strictObject({
+  /** the text so far, one entry per token */
+  text: z.array(Token).max(10).default([]), text_at: A.optional(),
+  /** above the bars; the scores are invented, so `label` says so */
+  question: z.string().min(1).max(40).default('What comes next?'), label: z.string().min(1).max(16).optional(),
+  /** each round: options with scores (sum 100), then `pick` joins the text on `pick_at`. `rest: true` = everything else */
+  rounds: z.array(z.strictObject({ at: A, options: z.array(z.strictObject({ token: Token, score: Score, at: A.optional(), rest: z.boolean().default(false) })).min(2).max(4), pick: Token.optional(), pick_at: A.optional() })
+    .refine((r) => (r.pick === undefined) === (r.pick_at === undefined), 'pick and pick_at go together')).max(4).default([]),
+  /** the model reads the text again: a light goes over the blocks */
+  reads: z.array(A).max(6).default([]),
+  /** tokens that join without bars */
+  add: z.array(z.strictObject({ token: Token, at: A })).max(4).default([]),
+  /** the same words, many times */
+  echo: z.strictObject({ text: z.string().min(1).max(18), at: A, count: z.number().int().min(4).max(8).default(8) }).optional(),
+  /** what a token is, before the text appears: empty places, then words and their parts */
+  pieces: z.strictObject({ blank: z.strictObject({ count: z.number().int().min(2).max(8), at: A, fill: z.string().min(1).max(5), fill_at: A }).optional(), items: z.array(z.strictObject({ word: Token, parts: z.array(Token).min(1).max(3), at: A }).refine((x) => x.parts.join('') === x.word, 'the parts must spell the word')).min(1).max(2), until: A }).optional(),
+  /** one start, two ways on; the tokens come from the options of the first round */
+  paths: z.strictObject({ fork_at: A, items: z.array(z.strictObject({ token: Token, at: A, then: z.array(Token).min(1).max(8), then_at: A })).length(2) }).optional(),
+  checks: z.array(z.strictObject({ text: z.string().min(1).max(40), mono: z.boolean().default(false), at: A, is: Mark, mark_at: A.optional() })).max(3).default([]),
+  /** what the model was given, from top to bottom; `empty` = a place that waits for a fact */
+  request: z.strictObject({ title: z.string().min(1).max(24).default('Request'), parts: z.array(z.strictObject({ who: z.string().min(1).max(36).optional(), lines: z.array(z.strictObject({ text: z.string().min(1).max(80), at: A })).max(4).default([]), empty: z.strictObject({ text: z.string().min(1).max(30), at: A }).optional() })).min(1).max(3), /** a light around a part (from 1): the model reads it */ pulses: z.array(z.strictObject({ part: z.number().int().min(1).max(3), at: A })).max(4).default([]) }).optional(),
+  /** the same options get these scores (sum 100) */
+  rescore: z.strictObject({ at: A, scores: z.array(Score) }).optional(),
+  answer: z.strictObject({ text: z.string().min(1).max(60), at: A, is: Mark, mark_at: A }).optional(),
+  ...courseBand,
+});
+/** what stands in the request at a word: the bakery's hours are missing first, and there later */
+export const NextTokenExpectSchema = z.strictObject({ request: z.array(z.strictObject({ text: z.string().min(1), at: A, is: z.boolean() })).optional() });
+export const LessonCardPropsSchema = z.strictObject({ title: z.string().min(1), module: z.strictObject({ no: z.number().int().min(0).max(99), name: z.string().min(1).max(40) }) });
 
 export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('StepList', StepListPropsSchema),
@@ -737,8 +833,14 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('ExamCard', ExamCardPropsSchema),
   custom('LessonCard', LessonCardPropsSchema),
   custom('ChatWindow', ChatWindowPropsSchema),
+  custom('CarStory', CarStoryPropsSchema),
+  custom('RoadMap', RoadMapPropsSchema),
+  custom('NextToken', NextTokenPropsSchema, { expect: NextTokenExpectSchema.optional() }),
+  custom('BarList', BarListPropsSchema, { expect: BarExpectSchema.optional() }),
+  custom('FactCard', FactCardPropsSchema),
+  custom('LibraryStory', LibraryStoryPropsSchema),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });

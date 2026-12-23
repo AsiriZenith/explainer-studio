@@ -1124,6 +1124,12 @@ def cmd_queue(a):
     sys.exit(queue_cmd.run(a.lessons, a.until, a.course, a.max_minutes))
 
 
+def cmd_clean_lesson(a):
+    """TASK-A04: list (or with --yes remove) what a finished lesson can make again (tools/lib/clean_cmd.py)"""
+    import clean_cmd
+    clean_cmd.run(a.lesson, a.yes)
+
+
 def cmd_course(a):
     """TASK-A01: join the finished lessons of a course (tools/lib/course_cmd.py)"""
     need_tool("ffmpeg"); need_tool("ffprobe")
@@ -1229,6 +1235,10 @@ def main():
     p.add_argument("--course", default="claude-developer", help="the log goes to queue-log.md in the folder of this course (claude-developer: ai/claude-course/_full-course/)")
     p.add_argument("--max-minutes", type=int, default=120, help="stop a lesson that takes longer than this and go on (default 120)")
     p.set_defaults(fn=cmd_queue)
+    p = sub.add_parser("clean-lesson", help="list what a finished lesson can make again: bundle, staged files, draft sound and videos, sound stems, stills (about 1 GB); --yes removes it (TASK-A04)")
+    p.add_argument("lesson", help="lesson id (claude-course-…); it must have a final")
+    p.add_argument("--yes", action="store_true", help="really remove (without it: only the list)")
+    p.set_defaults(fn=cmd_clean_lesson)
     a = ap.parse_args()
     if a.cmd == "voice":      # both `voice --audition <ep>` and `voice <ep> --audition`
         if isinstance(a.audition, str):

@@ -18,6 +18,12 @@ import { codeProblems, parseLines, type CodePanelProps } from '../custom/codeMod
 import { replyProblems, type ReplyCardsProps } from '../custom/replyModel';
 import { NO_FOLDER, buildFolder, folderProblems, type FolderStoryProps } from '../custom/folderModel';
 import { chatProblems, type ChatWindowProps } from '../custom/chatModel';
+import { carProblems, type CarStoryProps } from '../custom/carModel';
+import { roadProblems, type RoadMapProps } from '../custom/roadModel';
+import { barProblems, type BarListProps } from '../custom/barModel';
+import { factProblems, type FactCardProps } from '../custom/factModel';
+import { libraryProblems, type LibraryStoryProps } from '../custom/libraryModel';
+import { nextTokenProblems, type NextTokenProps } from '../custom/nextTokenModel';
 import { freeArea } from '../custom/whiteArea';
 import { examProblems, lessonProblems, type ExamCardProps } from '../custom/examModel';
 import { checkFolder, type FolderEvent } from '../folder';
@@ -89,10 +95,10 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
         if (flip <= focus) fail(`FlipCards card ${i + 1}: flips (f${flip}) before it is asked (f${focus})`);
         const lines = c.lines?.map((l, li) => ({ text: l.text, at: R(l.at, `FlipCards card ${i + 1} answer line ${li + 1}`) }));
         lines?.forEach((l, li) => { if (li && l.at <= lines[li - 1].at) fail(`FlipCards card ${i + 1}: answer line ${li + 1} (f${l.at}) is not after line ${li} (f${lines[li - 1].at})`); });
-        return { eyebrow: c.eyebrow, question: c.question, answer: c.answer, focus, flip, ...(lines ? { lines } : {}) };
+        return { eyebrow: c.eyebrow, ...(c.back ? { back: c.back } : {}), question: c.question, answer: c.answer, focus, flip, ...(lines ? { lines } : {}) };
       });
       cards.forEach((c, i) => { if (i && c.focus <= cards[i - 1].flip) fail(`FlipCards card ${i + 1} is asked (f${c.focus}) before card ${i} flips (f${cards[i - 1].flip})`); });
-      return { cards, cueText: p.cue_text };
+      return { cards, cueText: p.cue_text, ...(p.tags.length ? { tags: courseBand({ tags: p.tags, chips: [] }, R, fail, 'FlipCards').tags } : {}) };
     }
     case 'Outro': {
       const p = spec.props;
@@ -454,10 +460,75 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
     case 'ChatWindow': {
       const p = spec.props, r = (a: Anchor, l: string) => R(a, `ChatWindow ${l}`);
       const out: ChatWindowProps = {
-        title: p.title, ...courseBand(p, R, fail, 'ChatWindow'),
+        title: p.title ?? '', ...courseBand(p, R, fail, 'ChatWindow'), ...(p.bot === 'other' ? { bot: 'other' as const } : {}), ...(p.door ? { door: { at: r(p.door.at, 'door'), lines: p.door.lines } } : {}),
+        ...(p.pair ? { pair: p.pair.map((w) => ({ title: w.title, rows: w.rows.map((x) => ({ text: x.text, at: r(x.at, `"${x.text}"`), is: x.is, ...(x.past_at !== undefined ? { pastAt: r(x.past_at, `"${x.text}" past_at`) } : {}) })) })) } : {}),
         messages: p.messages.map((m, i) => ({ from: m.from, text: m.text, at: r(m.at, `message ${i + 1}`), ...(m.fail_at !== undefined ? { failAt: r(m.fail_at, `message ${i + 1} fail_at`) } : {}), pulses: m.pulses.map((a, j) => r(a, `message ${i + 1} pulse ${j + 1}`)) })),
       };
       for (const x of chatProblems(out)) fail(`ChatWindow: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'CarStory': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `CarStory ${l}`);
+      const out: CarStoryProps = {
+        engine: { label: p.engine.label, name: p.engine.name, at: r(p.engine.at, 'engine') }, bodyAt: r(p.body_at, 'body_at'), pulses: p.pulses.map((a, i) => r(a, `pulse ${i + 1}`)),
+        parts: p.parts.map((x) => { const at = r(x.at, x.part); return { part: x.part, label: x.label, name: x.name, at, nameAt: x.name_at !== undefined ? r(x.name_at, `${x.part} name_at`) : at }; }),
+        ...(p.missing ? { missing: { part: p.missing.part, text: p.missing.text, at: r(p.missing.at, 'missing') } } : {}), ...courseBand(p, R, fail, 'CarStory'),
+      };
+      for (const x of carProblems(out)) fail(`CarStory: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'RoadMap': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `RoadMap ${l}`);
+      const out: RoadMapProps = {
+        stops: p.stops, lit: p.lit.map((x) => ({ stop: x.stop, at: r(x.at, `stop ${x.stop}`) })), pulses: p.pulses.map((a, i) => r(a, `pulse ${i + 1}`)),
+        ...(p.current ? { current: { stop: p.current.stop, at: r(p.current.at, 'current'), text: p.current.text } } : {}), ...(p.skip ? { skip: { stop: p.skip.stop, at: r(p.skip.at, 'skip'), text: p.skip.text } } : {}), ...courseBand(p, R, fail, 'RoadMap'),
+      };
+      for (const x of roadProblems(out)) fail(`RoadMap: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'BarList': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `BarList ${l}`), keepAt = p.keep ? r(p.keep.at, 'keep') : 0;
+      const out: BarListProps = {
+        ...(p.title ? { title: p.title } : {}),
+        rows: p.rows.map((x) => ({ label: x.label, value: x.value, at: r(x.at, `"${x.label}"`) })), unit: p.unit,
+        ...(p.keep ? { keep: { rows: p.keep.rows, at: keepAt, text: p.keep.text, textAt: p.keep.text_at !== undefined ? r(p.keep.text_at, 'keep text_at') : keepAt } } : {}), ...courseBand(p, R, fail, 'BarList'),
+      };
+      for (const x of barProblems(out, spec.expect)) fail(`BarList: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'FactCard': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `FactCard ${l}`);
+      const out: FactCardProps = {
+        eyebrow: p.eyebrow, title: p.title, titleAt: p.title_at !== undefined ? r(p.title_at, 'title_at') : 6, date: { text: p.date.text, at: r(p.date.at, 'date') },
+        facts: p.facts.map((x) => ({ value: x.value, label: x.label, at: r(x.at, `"${x.value} ${x.label}"`) })), notes: p.notes.map((x) => ({ text: x.text, at: r(x.at, `"${x.text}"`), strong: x.strong })), pulses: p.pulses.map((x) => ({ note: x.note, at: r(x.at, `pulse ${x.note}`) })),
+      };
+      for (const x of factProblems(out)) fail(`FactCard: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'LibraryStory': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `LibraryStory ${l}`), then = (x?: { name: string; at: Anchor }) => (x ? { then: { name: x.name, at: r(x.at, `"${x.name}"`) } } : {});
+      const out: LibraryStoryProps = {
+        shelves: p.shelves.map((x) => ({ name: x.name, at: r(x.at, `shelf ${x.name}`) })), books: { name: p.books.name, ...then(p.books.then) }, reader: { name: p.reader.name, at: r(p.reader.at, 'reader'), ...then(p.reader.then) },
+        runs: p.runs.map((x) => ({ text: x.text, at: r(x.at, `"${x.text}"`), next: x.next, nextAt: r(x.next_at, `"${x.next}"`) })), ...courseBand(p, R, fail, 'LibraryStory'),
+      };
+      for (const x of libraryProblems(out)) fail(`LibraryStory: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'NextToken': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `NextToken ${l}`);
+      const out: NextTokenProps = {
+        text: p.text, textAt: p.text_at !== undefined ? r(p.text_at, 'text_at') : 0, question: p.question, ...(p.label ? { label: p.label } : {}),
+        rounds: p.rounds.map((x, i) => { const at = r(x.at, `round ${i + 1}`); return { at, options: x.options.map((o, j) => ({ token: o.token, score: o.score, rest: o.rest, at: o.at !== undefined ? r(o.at, `option "${o.token}"`) : at + 6 * j })), ...(x.pick !== undefined && x.pick_at !== undefined ? { pick: x.pick, pickAt: r(x.pick_at, `pick "${x.pick}"`) } : {}) }; }),
+        reads: p.reads.map((a, i) => r(a, `read ${i + 1}`)), add: p.add.map((x) => ({ token: x.token, at: r(x.at, `add "${x.token}"`) })), ...(p.echo ? { echo: { text: p.echo.text, at: r(p.echo.at, 'echo'), count: p.echo.count } } : {}),
+        ...(p.pieces ? { pieces: { ...(p.pieces.blank ? { blank: { count: p.pieces.blank.count, at: r(p.pieces.blank.at, 'blank'), fill: p.pieces.blank.fill, fillAt: r(p.pieces.blank.fill_at, 'blank fill_at') } } : {}), items: p.pieces.items.map((x) => ({ word: x.word, parts: x.parts, at: r(x.at, `piece "${x.word}"`) })), until: r(p.pieces.until, 'pieces until') } } : {}),
+        ...(p.paths ? { paths: { forkAt: r(p.paths.fork_at, 'fork_at'), items: p.paths.items.map((x) => ({ token: x.token, at: r(x.at, `path "${x.token}"`), then: x.then, thenAt: r(x.then_at, `path "${x.token}" then_at`) })) } } : {}),
+        checks: p.checks.map((x) => { const at = r(x.at, `check "${x.text}"`); return { text: x.text, mono: x.mono, at, is: x.is, markAt: x.mark_at !== undefined ? r(x.mark_at, `check "${x.text}" mark_at`) : at + 8 }; }),
+        ...(p.request ? { request: { title: p.request.title, pulses: p.request.pulses.map((x) => ({ part: x.part, at: r(x.at, `request pulse ${x.part}`) })), parts: p.request.parts.map((x, i) => ({ ...(x.who ? { who: x.who } : {}), lines: x.lines.map((l) => ({ text: l.text, at: r(l.at, `request "${l.text}"`) })), ...(x.empty ? { empty: { text: x.empty.text, at: r(x.empty.at, `request part ${i + 1} empty`) } } : {}) })) } } : {}),
+        ...(p.rescore ? { rescore: { at: r(p.rescore.at, 'rescore'), scores: p.rescore.scores } } : {}), ...(p.answer ? { answer: { text: p.answer.text, at: r(p.answer.at, 'answer'), is: p.answer.is, markAt: r(p.answer.mark_at, 'answer mark_at') } } : {}),
+        ...courseBand(p, R, fail, 'NextToken'),
+      };
+      const expect = spec.expect && { request: spec.expect.request?.map((x) => ({ ...x, at: r(x.at, `expect "${x.text}"`) })) };
+      for (const x of nextTokenProblems(out, expect)) fail(`NextToken: ${x}`);
       return out as unknown as Record<string, unknown>;
     }
     case 'LessonCard': {
