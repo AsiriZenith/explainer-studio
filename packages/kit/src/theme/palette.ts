@@ -34,6 +34,6 @@ export const paletteOf = (look: Look): Palette => (look === 'white' ? LIGHT : DA
 export const usePalette = (): Palette => paletteOf(useLook());
 
 /** custom components that have a white look. The build stops a `look: white` episode that uses anything else: it must never render teal on white. */
-export const WHITE_READY: ReadonlySet<string> = new Set(['StepList', 'FlipCards', 'CompareTable', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard']);
+export const WHITE_READY: ReadonlySet<string> = new Set(['StepList', 'FlipCards', 'CompareTable', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow']);
 /** made for the course and drawn for white only */
-export const WHITE_ONLY: ReadonlySet<string> = new Set(['CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard']);
+export const WHITE_ONLY: ReadonlySet<string> = new Set(['CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow']);

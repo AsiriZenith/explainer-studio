@@ -8,6 +8,7 @@ import { WHITE_CODE } from '../theme/tokens';
 import { CODE, codeWindows, fitCode, lineFocusAt, tokenizeLine, type CodePanelProps } from './codeModel';
 import { ReplyCardsView } from './ReplyCards';
 import { Abs, Band } from './whiteShared';
+import { freeArea } from './whiteArea';
 import type { CustomSceneProps } from './registry';
 import type { CustomTimeline } from './timeline';
 
@@ -44,7 +45,7 @@ export const CodePanel: React.FC<CustomSceneProps> = ({ props }) => {
           );
         })}
       </Abs>
-      {p.beside && <ReplyCardsView p={p.beside.props} side={p.side === 'left' ? 'right' : 'left'} />}
+      {p.beside && <ReplyCardsView p={p.beside.props} side={p.side === 'left' ? 'right' : 'left'} area={freeArea(p)} />}
       <Band tags={p.tags} chips={p.chips} f={f} />
     </>
   );

@@ -1,6 +1,7 @@
 // ReplyCards (TASK-A01): one reply of the Messages API as three cards: content blocks, stop reason, usage. No React.
 import { interWidth, monoWidth, wrapInter } from '../theme/textWidth';
 import { bandProblems, type MemoryTag, type NameChip } from './flowShared';
+import { freeArea } from './whiteArea';
 import type { ActivityWindow } from './timeline';
 
 export type StopReason = 'end_turn' | 'max_tokens';
@@ -13,20 +14,20 @@ export type ReplyCardsProps = {
   tags: MemoryTag[]; chips: NameChip[];
 };
 export type ReplySide = 'full' | 'left' | 'right';
-export const REPLY = { x: { full: 360, left: 96, right: 1146 }, w: { full: 1200, left: 678, right: 678 }, top: 150, bottom: 870, gap: 26, pad: 34, label: 34, text: 36, block: 34, value: 46 } as const;
+export const REPLY = { x: { full: 360, left: 96, right: 1146 }, w: { full: 1200, left: 678, right: 678 }, gap: 26, pad: 34, label: 34, text: 36, block: 34, value: 46 } as const;
 
 /** heights of the three cards; the group is centred between the header and the bottom band */
-export const replyLayout = (p: ReplyCardsProps, side: ReplySide) => {
+export const replyLayout = (p: ReplyCardsProps, side: ReplySide, area = freeArea(p)) => {
   const inner = REPLY.w[side] - 2 * REPLY.pad;
   const blocks = p.content.blocks.map((b) => { const chip = monoWidth(b.type, REPLY.block) + 36, lines = b.text ? wrapInter(b.text, REPLY.text, inner - chip - 24, 500) : []; return { chip, lines, h: Math.max(58, lines.length * 46) }; });
   const h = { content: REPLY.pad * 2 + 46 + blocks.reduce((n, b) => n + b.h + 16, 0), stop: 160, usage: 160 };
-  const total = h.content + h.stop + h.usage + 2 * REPLY.gap, y0 = (REPLY.top + REPLY.bottom - total) / 2;
+  const total = h.content + h.stop + h.usage + 2 * REPLY.gap, y0 = (area.top + area.bottom - total) / 2;
   return { inner, blocks, h, total, y: { content: y0, stop: y0 + h.content + REPLY.gap, usage: y0 + h.content + h.stop + 2 * REPLY.gap } };
 };
 export const reasonAt = (p: ReplyCardsProps, f: number): StopReason => (p.stop.flip && f >= p.stop.flip.at ? p.stop.flip.reason : p.stop.reason);
-export const replyProblems = (p: ReplyCardsProps, side: ReplySide): string[] => {
-  const out: string[] = [], l = replyLayout(p, side);
-  if (l.total > REPLY.bottom - REPLY.top) out.push('the three cards are too tall: shorten the text of the content blocks');
+export const replyProblems = (p: ReplyCardsProps, side: ReplySide, area = freeArea(p)): string[] => {
+  const out: string[] = [], l = replyLayout(p, side, area);
+  if (l.total > area.bottom - area.top) out.push('the three cards are too tall: shorten the text of the content blocks');
   p.content.blocks.forEach((b, i) => { if (l.blocks[i].lines.length > 3) out.push(`content block "${b.type}": the text needs ${l.blocks[i].lines.length} lines, 3 fit`); if (l.blocks[i].lines.some((x) => interWidth(x, REPLY.text, 500) > l.inner - l.blocks[i].chip - 24)) out.push(`content block "${b.type}": a word is too long`); });
   if (p.content.cutAt !== undefined && !p.content.blocks.some((b) => b.text)) out.push('cut_at needs a content block with text');
   if (p.stop.flip && p.stop.flip.at < p.stop.at + 20) out.push(`the stop reason flips (f${p.stop.flip.at}) before it can be read (f${p.stop.at})`);

@@ -17,6 +17,7 @@ import { Outro, timeline as outroTimeline } from './Outro';
 import { ReplicaFlow, timeline as replicaFlowTimeline } from './ReplicaFlow';
 import { ShardFlow, timeline as shardFlowTimeline } from './ShardFlow';
 import { StepList, timeline as stepListTimeline } from './StepList';
+import { ChatWindow, timeline as chatWindowTimeline } from './ChatWindow';
 import { CodePanel, timeline as codePanelTimeline } from './CodePanel';
 import { ExamCard, timeline as examCardTimeline } from './ExamCard';
 import { FolderStory, timeline as folderStoryTimeline } from './FolderStory';
@@ -26,7 +27,7 @@ import type { CustomTimeline } from './timeline';
 
 export type CustomHold = { at: number; frames: number; cue: 'pause' | 'none' };
 export type CustomSceneProps = { sceneFrames: number; props: Record<string, unknown>; holds?: CustomHold[] };
-export const CUSTOM_COMPONENTS: Record<string, React.ComponentType<CustomSceneProps>> = { StepList, CompareTable, FlipCards, Outro, HashRing, HashZones, CacheFlow, HashClock, CountOff, FridgeStory, NotebookStory, ReplicaFlow, DrawerStory, ShardFlow, CodePanel, FolderStory, ReplyCards, ExamCard, LessonCard };
+export const CUSTOM_COMPONENTS: Record<string, React.ComponentType<CustomSceneProps>> = { StepList, CompareTable, FlipCards, Outro, HashRing, HashZones, CacheFlow, HashClock, CountOff, FridgeStory, NotebookStory, ReplicaFlow, DrawerStory, ShardFlow, CodePanel, FolderStory, ReplyCards, ExamCard, LessonCard, ChatWindow };
 
 /** TASK-018: activity windows per custom component, read by the empty-stage lint (a new custom component adds its `timeline` here — docs/STORYBOARD-PLAYBOOK.md). */
-export const CUSTOM_TIMELINES: Record<string, CustomTimeline> = { StepList: stepListTimeline, CompareTable: compareTableTimeline, FlipCards: flipCardsTimeline, Outro: outroTimeline, HashRing: hashRingTimeline, HashZones: hashZonesTimeline, HashRoad: hashRoadTimeline, CacheFlow: cacheFlowTimeline, HashClock: hashClockTimeline, CountOff: countOffTimeline, FridgeStory: fridgeStoryTimeline, NotebookStory: notebookStoryTimeline, ReplicaFlow: replicaFlowTimeline, DrawerStory: drawerStoryTimeline, ShardFlow: shardFlowTimeline, CodePanel: codePanelTimeline, FolderStory: folderStoryTimeline, ReplyCards: replyCardsTimeline, ExamCard: examCardTimeline, LessonCard: lessonCardTimeline };
+export const CUSTOM_TIMELINES: Record<string, CustomTimeline> = { StepList: stepListTimeline, CompareTable: compareTableTimeline, FlipCards: flipCardsTimeline, Outro: outroTimeline, HashRing: hashRingTimeline, HashZones: hashZonesTimeline, HashRoad: hashRoadTimeline, CacheFlow: cacheFlowTimeline, HashClock: hashClockTimeline, CountOff: countOffTimeline, FridgeStory: fridgeStoryTimeline, NotebookStory: notebookStoryTimeline, ReplicaFlow: replicaFlowTimeline, DrawerStory: drawerStoryTimeline, ShardFlow: shardFlowTimeline, CodePanel: codePanelTimeline, FolderStory: folderStoryTimeline, ReplyCards: replyCardsTimeline, ExamCard: examCardTimeline, LessonCard: lessonCardTimeline, ChatWindow: chatWindowTimeline };

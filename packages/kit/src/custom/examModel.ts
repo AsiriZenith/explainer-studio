@@ -2,9 +2,9 @@
 import { wrapInter, interWidth } from '../theme/textWidth';
 import type { ActivityWindow } from './timeline';
 
-export type ExamOption = { key: string; text: string; at: number; /** why it is wrong (≤ 2 lines), on its own word */ reason?: { text: string; at: number } };
+export type ExamOption = { key: string; text: string; at: number; /** why it is wrong (≤ 2 lines), on its own word; on the right option (optional): why it is right */ reason?: { text: string; at: number } };
 export type ExamCardProps = { eyebrow: string; question: string; options: ExamOption[]; correct: string; answerAt: number; cueText: string };
-export const EXAM = { x: 96, w: 1728, top: 140, qSize: 46, qLine: 56, pad: 40, eyebrow: 52, optSize: 40, optLine: 46, reasonSize: 34, reasonLine: 44, reasonX: 1010, gaps: { 3: 20, 4: 14 }, bottom: 900, cueY: 922, minRow: 100, textX: 124 } as const;
+export const EXAM = { x: 96, w: 1728, top: 160, qSize: 46, qLine: 56, pad: 40, eyebrow: 52, optSize: 40, optLine: 46, reasonSize: 34, reasonLine: 44, reasonX: 1010, gaps: { 3: 20, 4: 14 }, bottom: 920, cueY: 940, minRow: 100, textX: 124 } as const;
 
 export const examLayout = (p: ExamCardProps) => {
   const q = wrapInter(p.question, EXAM.qSize, EXAM.w - 2 * EXAM.pad, 600);
@@ -18,7 +18,7 @@ export const examProblems = (p: ExamCardProps): string[] => {
   if (l.q.length > 3) out.push(`the question needs ${l.q.length} lines, 3 fit: shorten it`);
   if (!p.options.some((o) => o.key === p.correct)) out.push(`correct: there is no option ${p.correct}`);
   p.options.forEach((o, i) => {
-    if (o.key === p.correct ? !!o.reason : !o.reason) out.push(o.key === p.correct ? `option ${o.key} is the right one: the reasons belong to the wrong options` : `option ${o.key} is wrong: give it a short reason`);
+    if (o.key !== p.correct && !o.reason) out.push(`option ${o.key} is wrong: give it a short reason`);
     if (l.o[i].text.length > 2) out.push(`option ${o.key} needs ${l.o[i].text.length} lines, 2 fit: shorten it`);
     if (l.o[i].reason.length > 2) out.push(`the reason of option ${o.key} needs ${l.o[i].reason.length} lines, 2 fit: shorten it`);
     if (i && o.at <= p.options[i - 1].at) out.push(`option ${o.key} (f${o.at}) does not come after option ${p.options[i - 1].key} (f${p.options[i - 1].at})`);

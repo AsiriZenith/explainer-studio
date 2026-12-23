@@ -2,12 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import { CUSTOM_COMPONENTS, CUSTOM_TIMELINES } from '../src/custom/registry';
 import { codeProblems, fitCode, lineFocusAt, parseLines, tokenizeLine, type CodePanelProps } from '../src/custom/codeModel';
+import { CHAT, chatLayout, chatProblems, type ChatWindowProps } from '../src/custom/chatModel';
+import { freeArea } from '../src/custom/whiteArea';
 import { examLayout, examProblems, lessonProblems, lessonTitle, type ExamCardProps } from '../src/custom/examModel';
-import { buildFolder, folderProblems, type FolderStoryProps } from '../src/custom/folderModel';
-import { reasonAt, replyProblems, type ReplyCardsProps } from '../src/custom/replyModel';
+import { NO_FOLDER, buildFolder, folderProblems, type FolderStoryProps } from '../src/custom/folderModel';
+import { reasonAt, replyLayout, replyProblems, type ReplyCardsProps } from '../src/custom/replyModel';
 import { SEND_F, checkFolder, namesAt, rightAt, simulateFolder, type FolderEvent, type Letter } from '../src/folder';
 import { buildEpisode, type BuildInput } from '../src/spec/build';
-import { CUSTOM_NAMES } from '../src/spec/schema';
+import { CUSTOM_NAMES, ExamCardPropsSchema } from '../src/spec/schema';
 import { WHITE_ONLY, WHITE_READY, paletteOf } from '../src/theme/palette';
 import { COLORS, WHITE, WHITE_CODE, chapterHue } from '../src/theme/tokens';
 import { interWidth, wrapInter } from '../src/theme/textWidth';
@@ -105,7 +107,8 @@ describe('CodePanel', () => {
     expect(fitCode(code({ lines: ['x'.repeat(79)] })).fit!.size).toBe(34);
     expect(fitCode(code({ lines: ['ok', 'x'.repeat(81)] })).problems[0]).toMatch(/line 2 is 81 characters.*80 fit/);
     expect(fitCode(code({ lines: ['x'.repeat(45)], side: 'left' })).problems[0]).toMatch(/44 fit/);
-    expect(fitCode(code({ lines: Array(14).fill('x') })).fit!.size).toBe(34);
+    expect(fitCode(code({ lines: Array(14).fill('x') })).fit!.size).toBe(38);
+    expect(fitCode(code({ lines: Array(14).fill('x'), tags: [{ text: 't', at: 0 }] })).fit!.size).toBe(34); // a tag takes room
     expect(fitCode(code({ lines: Array(15).fill('x') })).problems[0]).toMatch(/at most 14/);
     expect(fitCode(code({ lines: ['x'.repeat(78)], note: [{ at: 0, line: 1, text: 'too much' }] })).problems[0]).toMatch(/note "too much" does not fit/);
   });
@@ -209,5 +212,60 @@ describe('ReplyCards, ExamCard, LessonCard', () => {
     expect(lessonTitle('The life of one request')!.lines).toHaveLength(1);
     expect(lessonTitle('How to choose between tools and structured outputs')!.lines).toHaveLength(2);
     expect(lessonProblems({ title: 'word '.repeat(30), module: { no: 1, name: 'x' } })[0]).toMatch(/shorten it/);
+  });
+});
+
+// ── TASK-A02 ──
+describe('TASK-A02: pilot fixes', () => {
+  const chat: ChatWindowProps = { title: 'Cooking app', tags: [], chips: [], messages: [
+    { from: 'user', text: "I'm allergic to nuts.", at: 10, pulses: [] }, { from: 'app', text: 'Got it. No nuts.', at: 40, pulses: [] },
+    { from: 'user', text: 'What should I bake tonight?', at: 70, pulses: [] }, { from: 'app', text: 'How about an almond cake?', at: 100, failAt: 120, pulses: [] }] };
+  it('ChatWindow: user right, app left, the window is centred; too much text or a wrong order is refused', () => {
+    const l = chatLayout(chat);
+    expect(chatProblems(chat)).toEqual([]);
+    expect(l.rows.map((r) => r.x === CHAT.pad)).toEqual([false, true, false, true]);
+    expect(l.rows[0].x + l.rows[0].w).toBe(CHAT.w - CHAT.pad);
+    expect(Math.abs(l.top + l.h / 2 - 560)).toBeLessThanOrEqual(1);
+    const msg = (x: object) => ({ ...chat, messages: [chat.messages[0], { ...chat.messages[1], ...x }] });
+    expect(chatProblems(msg({ text: 'many words '.repeat(12) }))[0]).toMatch(/2 fit/);
+    expect(chatProblems(msg({ at: 10 }))[0]).toMatch(/does not come after/);
+    expect(chatProblems(msg({ failAt: 20 }))[0]).toMatch(/before it is there/);
+    expect(chatProblems({ ...chat, messages: Array.from({ length: 5 }, (_, i) => ({ ...chat.messages[0], text: 'some more words '.repeat(4), at: i * 10 })) }).join()).toMatch(/fewer or shorter/);
+  });
+  it('ChatWindow builds from a spec', () => {
+    const spec = { id: 'S01', type: 'custom', custom: 'ChatWindow', captions: 'off', props: { title: 'Cooking app', messages: [{ from: 'user', text: 'Hi', at: 'she types' }, { from: 'app', text: 'No', at: 'it says', fail_at: 'no' }] } };
+    expect(scenesOf(input({ S01: spec }, { S01: 'here she types and it says a big no' })).scenes[0].custom!.props).toMatchObject({ messages: [{ from: 'user' }, { from: 'app', failAt: expect.any(Number) }] });
+  });
+  it('free area: a scene without a tag is centred lower', () => {
+    const tag = [{ text: 'x', at: 0 }], mid = (p: CodePanelProps) => { const f = fitCode(p).fit!; return f.y + f.h / 2; };
+    expect(Math.round(mid(code({})))).toBe(560);
+    expect(Math.round(mid(code({ tags: tag })))).toBe(510);
+    const y = (area?: { top: number; bottom: number }) => { const l = replyLayout(reply2, 'right', area); return Math.round(l.y.content + l.total / 2); };
+    expect([y(), y(freeArea({ tags: tag, chips: [] }))]).toEqual([560, 510]);
+  });
+  const reply2: ReplyCardsProps = { content: { at: 0, blocks: [{ type: 'text', text: 'Hi', at: 6 }] }, stop: { at: 10, reason: 'end_turn' }, usage: { at: 20, input: 20, output: 45 }, focus: [], tags: [], chips: [] };
+  it('exam: the right option may have a reason; default label', () => {
+    const o = (key: string, at: number, reason?: number) => ({ key, text: key, at, ...(reason ? { reason: { text: 'because', at: reason } } : {}) });
+    const p: ExamCardProps = { eyebrow: 'x', question: 'Why?', correct: 'C', answerAt: 100, cueText: 'Pause', options: [o('A', 10, 120), o('B', 20, 130), o('C', 30, 140)] };
+    expect(examProblems(p)).toEqual([]);
+    expect(examProblems({ ...p, options: [o('A', 10, 120), o('B', 20, 130), o('C', 30, 50)] })[0]).toMatch(/gives the answer away/);
+    expect(ExamCardPropsSchema.shape.eyebrow.parse(undefined)).toBe('Exam-style question');
+  });
+  it('folder: the home copy steps back while Claude reads the whole folder, not for a loose letter', () => {
+    expect(folder(talk).back[0]).toEqual({ from: 30 + SEND_F, to: 130 });
+    expect(folder([{ id: 'x', at: 0, kind: 'send', letters: ['u2'] }], ['u1', 'a1', 'u2']).back).toEqual([]);
+    expect(folder([{ id: 'r', at: 0, kind: 'send' }, { id: 'p', at: 60, kind: 'reply', letter: 'a1' }, { id: 'w', at: 100, kind: 'append', letters: ['a1'] }], ['u1']).back).toEqual([{ from: SEND_F, to: 100 }]);
+  });
+  it('folder: totals, blank after forget, a note must be readable before it is pinned', () => {
+    const s = folder(talk);
+    expect(checkFolder(s, { totals: { sent: 180, typed: 60 }, blank: [{ after: 'f1' }] })).toEqual([]);
+    expect(checkFolder(s, { totals: { sent: 180, typed: 61 } })[0]).toMatch(/180 tokens sent and 60 typed/);
+    expect(checkFolder(s, { blank: [{ after: 'nope' }] })[0]).toMatch(/no forget event/);
+    expect(folder([{ id: 'n', at: 50, kind: 'pin', text: 'rules', tokens: 5, draft: { at: 45, lines: ['rules'] } }], ['u1']).problems[0]).toMatch(/before it can be read/);
+  });
+  it('folder: none = there is nothing whole to send', () => {
+    const p = (events: FolderEvent[]): FolderStoryProps => ({ letters: LET, start: ['u1'], names, events, marks: [], tags: [], chips: [], folderAt: NO_FOLDER });
+    expect(folderProblems(buildFolder(p([{ id: 'r', at: 0, kind: 'send', letters: ['u1'] }])))).toEqual([]);
+    expect(folderProblems(buildFolder(p([{ id: 'r', at: 0, kind: 'send' }])))[0]).toMatch(/no folder to send/);
   });
 });

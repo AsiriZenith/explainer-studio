@@ -643,7 +643,7 @@ export const ShardFlowPropsSchema = z.strictObject({
 
 // ── the AI course (TASK-A01): white look only ─────────────────────────────────────────────────────────────
 /** memory tag of a course scene: `accent` = index of the word that gets the orange underline */
-const CourseTag = z.strictObject({ text: z.string().min(1).max(46), at: A, until: A.optional(), accent: z.number().int().min(0).optional() });
+const CourseTag = z.strictObject({ text: z.string().min(1).max(50), at: A, until: A.optional(), accent: z.number().int().min(0).optional() });
 const courseBand = { tags: z.array(CourseTag).max(3).default([]), chips: z.array(NameChipSpec).max(3).default([]) };
 /** line numbers of the code, from 1: 3 · "2-4" · "2-4,6" */
 const Lines = z.union([z.number().int().min(1), z.string().regex(/^\d+(-\d+)?(,\s*\d+(-\d+)?)*$/, 'lines like 3, "2-4" or "2-4,6"')]);
@@ -677,13 +677,16 @@ const FolderEventSchema = z.discriminatedUnion('kind', [
   repEvent('reply', { letter: RingId }),
   repEvent('forget', {}),
   repEvent('rename', { left: FolderNames.left.optional(), right: FolderNames.right.optional(), folder: FolderNames.folder.optional() }),
-  repEvent('pin', { text: z.string().min(1).max(40), tokens: z.number().int().min(1) }),
-  repEvent('weigh', { total_at: A.optional() }),
+  /** `draft`: the note first lies open under the folder, with its full text (one or two lines) */
+  repEvent('pin', { text: z.string().min(1).max(40), tokens: z.number().int().min(1), draft: z.strictObject({ at: A, lines: z.array(z.string().min(1)).min(1).max(2) }).optional() }),
+  repEvent('weigh', { typed_at: A.optional(), total_at: A.optional(), label: z.string().min(1).max(16).optional() }),
 ]);
 export const FolderExpectSchema = z.strictObject({
   sent: z.array(z.strictObject({ request: RingId, letters: z.array(RingId) })).optional(),
   tokens: z.array(z.strictObject({ request: RingId, sum: z.number().int().min(0) })).optional(),
   knows: z.array(z.strictObject({ request: RingId, text: z.string().min(1), is: z.boolean() })).optional(),
+  totals: z.strictObject({ sent: z.number().int(), typed: z.number().int() }).optional(),
+  blank: z.array(z.strictObject({ after: RingId })).optional(),
 });
 export const FolderStoryPropsSchema = z.strictObject({
   letters: z.array(z.strictObject({ id: RingId, role: z.enum(['user', 'assistant']), text: z.string().min(1).max(40), tokens: z.number().int().min(1).optional() })).min(1).max(8),
@@ -693,16 +696,23 @@ export const FolderStoryPropsSchema = z.strictObject({
   start: z.array(RingId).default([]),
   names: z.strictObject(FolderNames).default({ left: 'Your app', right: 'Claude', folder: 'Request' }),
   events: z.array(FolderEventSchema).min(1),
+  /** the folder appears around the letters on this word; `none` = loose letters, no folder; default: it is there from the start */
+  folder_at: A.optional(), folder: z.literal('none').optional(),
   marks: z.array(z.strictObject({ letter: RingId, at: A, is: z.enum(['ok', 'fail']) })).default([]),
   ...courseBand,
 });
 export const ExamCardPropsSchema = z.strictObject({
-  eyebrow: z.string().min(1).max(30).default('Exam question'),
+  eyebrow: z.string().min(1).max(30).default('Exam-style question'),
   question: z.string().min(1),
-  options: z.array(z.strictObject({ text: z.string().min(1), at: A, /** why it is wrong (at most two lines) */ reason: z.strictObject({ text: z.string().min(1), at: A }).optional() })).min(3).max(4),
+  options: z.array(z.strictObject({ text: z.string().min(1), at: A, /** why it is wrong, or right (at most two lines) */ reason: z.strictObject({ text: z.string().min(1), at: A }).optional() })).min(3).max(4),
   correct: z.enum(['A', 'B', 'C', 'D']),
   answer_at: A,
   cue_text: z.string().default('Pause & think'),
+});
+export const ChatWindowPropsSchema = z.strictObject({
+  title: z.string().min(1).max(30),
+  messages: z.array(z.strictObject({ from: z.enum(['user', 'app']), text: z.string().min(1), at: A, /** the word on which it turns out wrong */ fail_at: A.optional(), pulses: z.array(A).max(3).default([]) })).min(1).max(5),
+  ...courseBand,
 });
 export const LessonCardPropsSchema = z.strictObject({ title: z.string().min(1), module: z.strictObject({ no: z.number().int().min(1).max(99), name: z.string().min(1).max(40) }) });
 
@@ -726,8 +736,9 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('ReplyCards', ReplyCardsPropsSchema),
   custom('ExamCard', ExamCardPropsSchema),
   custom('LessonCard', LessonCardPropsSchema),
+  custom('ChatWindow', ChatWindowPropsSchema),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });

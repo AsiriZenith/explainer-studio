@@ -11,10 +11,10 @@ import type { CustomTimeline } from './timeline';
 
 export const timeline: CustomTimeline = (props) => replyWindows(props as unknown as ReplyCardsProps);
 
-export const ReplyCardsView: React.FC<{ p: ReplyCardsProps; side: ReplySide }> = ({ p, side }) => {
+export const ReplyCardsView: React.FC<{ p: ReplyCardsProps; side: ReplySide; /** beside something else: the area of that scene */ area?: { top: number; bottom: number } }> = ({ p, side, area }) => {
   const f = useCurrentFrame();
   const c = usePalette();
-  const l = replyLayout(p, side), x = REPLY.x[side], w = REPLY.w[side];
+  const l = replyLayout(p, side, area), x = REPLY.x[side], w = REPLY.w[side];
   const fi = p.focus.reduce((best, h, i) => (f >= h.at ? i : best), -1);
   const level = (part: ReplyPart, i: number) => (i < 0 || p.focus[i].part === 'all' ? 0 : p.focus[i].part === part ? 1 : -1);
   const focus = (part: ReplyPart) => { if (fi < 0) return 0; const k = ramp(f, p.focus[fi].at, 12, EASE.out), a = level(part, fi - 1), b = level(part, fi); return a + (b - a) * k; };

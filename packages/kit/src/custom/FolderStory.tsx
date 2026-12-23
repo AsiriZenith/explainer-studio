@@ -5,8 +5,9 @@ import React from 'react';
 import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, ramp } from '../fixtures/Polish';
 import { usePalette } from '../theme/palette';
+import { interWidth } from '../theme/textWidth';
 import { APPEND_F, FORGET_F, PIN_F, RENAME_F, REPLY_F, SEND_F, rightAt, type Names, type Request } from '../folder';
-import { BOX, FOLDER, LEDGER, LETTER, buildFolder, folderWindows, ledgerChipW, type FolderStoryProps } from './folderModel';
+import { BOX, FOLDER, LEDGER, LETTER, NOTE, NO_FOLDER, buildFolder, noteW, folderWindows, ledgerChipW, type FolderStoryProps } from './folderModel';
 import { lerp } from './flowShared';
 import { Abs, Band, Mark, Mono } from './whiteShared';
 import type { CustomSceneProps } from './registry';
@@ -67,10 +68,16 @@ export const FolderStory: React.FC<CustomSceneProps> = ({ props }) => {
       <React.Fragment key={r.id}>
         {r.whole && cover(x, true, out, `${r.id}-cover`)}
         {r.system && note(x, out, `${r.id}-note`)}
-        {r.letters.map((id, i) => letter(id, x + FOLDER.pad, rowY(i, !!r.system), out, `${r.id}-${id}`))}
+        {r.letters.map((id, i) => {
+          // a letter that travels without the folder starts from its own row
+          const row = sim.filed.findIndex((q) => q.letter === id), y = rowY(i, !!r.system), y0 = r.whole || row < 0 ? y : rowY(row, false);
+          return letter(id, x + FOLDER.pad, lerp(y0, y, ramp(f, r.at, SEND_F, EASE.swift)), out, `${r.id}-${id}`);
+        })}
       </React.Fragment>
     );
   };
+  // while the folder lies in front of Claude, the copy at home steps back: one folder to look at (TASK-A02)
+  const back = Math.max(0, ...sim.back.map((b) => ramp(f, b.from, 14, EASE.out) * (1 - ramp(f, b.to, 12, EASE.out)))), homeK = 1 - 0.55 * back;
   const looseX = FOLDER.home + FOLDER.pad;
   const replies = sim.replies.map((r) => {
     if (f < r.at || f >= r.gone + 12) return null;
@@ -86,7 +93,7 @@ export const FolderStory: React.FC<CustomSceneProps> = ({ props }) => {
     return letter(x.letter, lerp(loose ? looseX : BOX.left + 40, looseX, k), lerp(loose ? L.tray : y, y, k), loose ? 1 : k);
   });
 
-  const right = rightAt(sim, f), blankAt = Math.max(-Infinity, ...sim.forgets.filter((x) => x <= f)), blank = right.state === 'blank' ? ramp(f, blankAt, FORGET_F, EASE.out) : 0;
+  const right = rightAt(sim, f), blankAt = Math.max(-Infinity, ...sim.forgets.map((x) => x.at).filter((x) => x <= f)), blank = right.state === 'blank' ? ramp(f, blankAt, FORGET_F, EASE.out) : 0;
   const n = right.request?.letters.length ?? 0;
   const says = right.state === 'reading' ? `reads ${n}\u00a0letter${n === 1 ? '' : 's'}` : right.state === 'blank' ? 'remembers nothing' : '';
   const saysK = right.state === 'reading' ? ramp(f, right.request!.land, 12, EASE.out) : blank;
@@ -101,9 +108,10 @@ export const FolderStory: React.FC<CustomSceneProps> = ({ props }) => {
   };
 
   // the token row: one block per request, as many bars as things in it, and at the end the sum
-  let lx = 0;
+  let lx = sim.weigh?.label ? interWidth(sim.weigh.label, 34, 500) + 40 : 0;
   const parts = sim.requests.map((r) => { const bars = r.letters.length + (r.system ? 1 : 0), w = ledgerChipW(bars, r.tokens), x = lx; lx += w + LEDGER.gap + 34; return { r, bars, w, x }; });
-  const sumText = `= ${sim.sent} tokens sent`, sumW = sim.weigh?.totalAt !== undefined ? 34 + 460 : 0, x0 = (1920 - (lx - 34 + sumW)) / 2;
+  const sums = sim.weigh ? [{ at: sim.weigh.typedAt ?? sim.weigh.totalAt, word: 'typed', n: sim.typed, strong: false }, { at: sim.weigh.totalAt, word: 'sent', n: sim.sent, strong: true }] : [];
+  const sumW = sim.weigh?.totalAt !== undefined ? 40 + 200 : 0, x0 = (1920 - (lx - 34 + sumW)) / 2;
   const ledger = sim.weigh && parts.map(({ r, bars, w, x }, i) => {
     const k = ramp(f, Math.max(sim.weigh!.at + i * 8, r.land), 14, EASE.out);
     return (
@@ -116,19 +124,34 @@ export const FolderStory: React.FC<CustomSceneProps> = ({ props }) => {
       </React.Fragment>
     );
   });
-  const sumK = sim.weigh?.totalAt !== undefined ? ramp(f, sim.weigh.totalAt, 16, EASE.out) : 0;
+  // the note before it is pinned: open under the box and the folder, then it goes up to the cover
+  const d = sim.pin?.draft, up = d ? ramp(f, sim.pin!.at, PIN_F, EASE.swift) : 0;
+  const draft = d && f >= d.at && up < 0.99 && (
+    <Abs x={lerp(BOX.left, FOLDER.home + FOLDER.pad, up)} y={lerp(L.tray, L.top + FOLDER.tab + FOLDER.pad, up)} w={lerp(noteW, letterW, up)} h={lerp(d.lines.length * NOTE.line + 2 * NOTE.pad, FOLDER.pin, up)} opacity={ramp(f, d.at, 14, EASE.out) * (1 - ramp(f, sim.pin!.at + 12, 10, EASE.out))} style={{ borderRadius: 16, overflow: 'hidden', background: c.surface, border: `4px solid ${c.active}` }}>
+      <div style={{ position: 'absolute', left: 26, top: NOTE.pad + 10, width: 20, height: 20, borderRadius: 10, background: c.active }} />
+      <div style={{ ...text, position: 'absolute', left: 70, top: NOTE.pad - 4, fontSize: NOTE.size, lineHeight: `${NOTE.line}px`, fontWeight: 600, opacity: 1 - up }}>{d.lines.map((t, i) => <div key={i}>{t}</div>)}</div>
+    </Abs>
+  );
 
   return (
     <>
-      {cover(FOLDER.home, false, ramp(f, 0, 14, EASE.out), 'home')}
-      {note(FOLDER.home, pinned, 'pin')}
-      {home}
+      <div style={{ position: 'absolute', inset: 0, opacity: homeK }}>
+        {p.folderAt !== NO_FOLDER && cover(FOLDER.home, false, ramp(f, p.folderAt ?? 0, 16, EASE.out), 'home')}
+        {note(FOLDER.home, sim.pin?.draft ? ramp(f, sim.pin.at + 12, 10, EASE.out) : pinned, 'pin')}
+        {home}
+      </div>
+      {draft}
       {sim.requests.map(request)}
       {replies}
       {side(BOX.left, name((q) => q.left), false)}
       {side(BOX.right, name((q) => q.right), true)}
       {ledger}
-      {sumK > 0 && <Abs x={x0 + lx - 14} y={L.ledger + 4} opacity={sumK}><div style={{ ...text, fontSize: 40, fontWeight: 700, lineHeight: 1.1 }}>{sumText}<div style={{ fontSize: 32, fontWeight: 500, color: c.ink2 }}>you typed only {sim.typed}</div></div></Abs>}
+      {sim.weigh?.label && <Abs x={x0} y={L.ledger + 14} opacity={ramp(f, sim.weigh.at, 14, EASE.out)}><div style={{ ...text, fontSize: 34, lineHeight: '48px', fontWeight: 500, color: c.ink2 }}>{sim.weigh.label}</div></Abs>}
+      {sums.map((s, i) => s.at !== undefined && f >= s.at && (
+        <Abs key={s.word} x={x0 + lx - 34 + 40} y={L.ledger - 12 + i * 52} opacity={ramp(f, s.at, 14, EASE.out)} style={{ display: 'flex', alignItems: 'baseline', gap: 16 }}>
+          <div style={{ ...text, width: 100, fontSize: 36, lineHeight: '50px', fontWeight: s.strong ? 700 : 500, color: s.strong ? c.activeText : c.ink2 }}>{s.word}</div><Mono size={42} weight={700} color={s.strong ? c.activeText : c.ink2}>{s.n}</Mono>
+        </Abs>
+      ))}
       <Band tags={p.tags} chips={p.chips} f={f} />
     </>
   );

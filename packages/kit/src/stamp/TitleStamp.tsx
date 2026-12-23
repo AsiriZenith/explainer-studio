@@ -75,7 +75,7 @@ export const TitleStamp: React.FC<TitleStampProps> = ({ text, at, accentWord, to
           })}
         </div>
         <div style={{
-          visibility: underlineAt === 'accent' && accentWord !== undefined ? 'hidden' : undefined, // keeps the line where it was
+          visibility: underlineAt === 'accent' && (accentWord !== undefined || (c.white && small)) ? 'hidden' : undefined, // keeps the line where it was; white (TASK-A02): no accent word = no underline
           height: center && !small ? 7 : 5, width: small ? 150 : center ? 240 : 150, borderRadius: 4, background: toneCol, marginTop: small ? 12 : center ? 30 : 14, marginLeft: center ? 'auto' : 'auto', marginRight: center ? 'auto' : 0,
           transform: `scaleX(${underline.toFixed(4)})`, transformOrigin: center ? '50% 50%' : '100% 50%', boxShadow: c.white ? undefined : `0 0 18px ${alpha(toneCol, 0.5)}`,
         }} />

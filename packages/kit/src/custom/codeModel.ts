@@ -1,6 +1,7 @@
 // CodePanel (TASK-A01): tokenizer, line ranges, fit, activity windows. No React, no highlighter package.
 import { interWidth, monoWidth } from '../theme/textWidth';
 import { bandProblems, type MemoryTag, type NameChip } from './flowShared';
+import { freeArea } from './whiteArea';
 import { replyWindows, type ReplyCardsProps } from './replyModel';
 import type { ActivityWindow } from './timeline';
 
@@ -50,15 +51,15 @@ export const parseLines = (raw: string | number, count: number): number[] => {
   return out;
 };
 
-export const CODE = { minSize: 34, sizes: [44, 42, 40, 38, 36, 34], lineH: 1.4, padX: 48, padY: 26, maxLines: 14, area: { top: 150, bottom: 870 }, noteSize: 32, noteGap: 34, dim: 0.55 } as const;
+export const CODE = { minSize: 34, sizes: [44, 42, 40, 38, 36, 34], lineH: 1.4, padX: 48, padY: 26, maxLines: 14, noteSize: 32, noteGap: 34, dim: 0.55 } as const;
 export const SIDE: Record<CodeSide, { x: number; w: number }> = { full: { x: 96, w: 1728 }, left: { x: 96, w: 1010 }, right: { x: 814, w: 1010 } };
 const noteW = (text: string) => interWidth(`← ${text}`, CODE.noteSize, 600);
 export type CodeFit = { size: number; lineH: number; x: number; y: number; w: number; h: number };
 /** the largest size (44 … 34 px) at which every line and note fits. It never goes below 34 px and never wraps: then it is a problem the build reports. */
-export const fitCode = (p: Pick<CodePanelProps, 'lines' | 'side' | 'note'>): { fit?: CodeFit; problems: string[] } => {
-  const side = SIDE[p.side], inner = side.w - 2 * CODE.padX;
+export const fitCode = (p: Pick<CodePanelProps, 'lines' | 'side' | 'note' | 'tags' | 'chips'>): { fit?: CodeFit; problems: string[] } => {
+  const area = freeArea(p), side = SIDE[p.side], inner = side.w - 2 * CODE.padX;
   const need = (size: number) => Math.max(...p.lines.map((l, i) => monoWidth(l, size) + Math.max(0, ...p.note.filter((n) => n.line === i + 1).map((n) => CODE.noteGap + noteW(n.text)))));
-  const height = (size: number) => Math.round(p.lines.length * size * CODE.lineH + 2 * CODE.padY), room = CODE.area.bottom - CODE.area.top;
+  const height = (size: number) => Math.round(p.lines.length * size * CODE.lineH + 2 * CODE.padY), room = area.bottom - area.top;
   if (p.lines.length > CODE.maxLines) return { problems: [`${p.lines.length} lines of code, at most ${CODE.maxLines} fit: split the example`] };
   const size = CODE.sizes.find((s) => need(s) <= inner && height(s) <= room);
   if (size === undefined) {
@@ -69,7 +70,7 @@ export const fitCode = (p: Pick<CodePanelProps, 'lines' | 'side' | 'note'>): { f
     return { problems };
   }
   const h = height(size), w = p.side === 'full' ? Math.min(side.w, Math.max(1200, Math.ceil(need(size) + 2 * CODE.padX))) : side.w;
-  return { fit: { size, lineH: size * CODE.lineH, x: p.side === 'full' ? (1920 - w) / 2 : side.x, y: Math.round((CODE.area.top + CODE.area.bottom - h) / 2), w, h }, problems: [] };
+  return { fit: { size, lineH: size * CODE.lineH, x: p.side === 'full' ? (1920 - w) / 2 : side.x, y: Math.round((area.top + area.bottom - h) / 2), w, h }, problems: [] };
 };
 export const codeProblems = (p: CodePanelProps): string[] => {
   const out = [...fitCode(p).problems];

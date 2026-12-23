@@ -26,13 +26,14 @@ export const ExamCard: React.FC<CustomSceneProps> = ({ props, holds }) => {
         <div style={{ ...text, position: 'absolute', left: EXAM.pad, top: EXAM.pad * 0.75 + EXAM.eyebrow, fontSize: EXAM.qSize, fontWeight: 600, lineHeight: `${EXAM.qLine}px` }}>{l.q.map((t, i) => <div key={i}>{t}</div>)}</div>
       </Abs>
       {p.options.map((o, i) => {
-        const right = o.key === p.correct, k = ramp(f, o.at, 14, EASE.out), win = right ? ramp(f, p.answerAt, 16, EASE.out) : 0, out = o.reason ? ramp(f, o.reason.at, 14, EASE.out) : 0, mid = l.rowH / 2;
+        const right = o.key === p.correct, k = ramp(f, o.at, 14, EASE.out), win = right ? ramp(f, p.answerAt, 16, EASE.out) : 0, said = o.reason ? ramp(f, o.reason.at, 14, EASE.out) : 0, out = right ? 0 : said, mid = l.rowH / 2;
         return (
-          <Abs key={o.key} x={EXAM.x} y={l.y0 + i * (l.rowH + l.gap) + (1 - k) * 16} w={EXAM.w} h={l.rowH} opacity={k} style={{ borderRadius: 22, background: c.surface, border: `4px solid ${mixHex(c.structure, c.ok, win)}`, boxShadow: win > 0 ? `inset 0 0 0 ${(3 * win).toFixed(2)}px ${c.ok}` : undefined /* a thicker edge that does not move the content */ }}>
+          <Abs key={o.key} x={EXAM.x} y={l.y0 + i * (l.rowH + l.gap) + (1 - k) * 16} w={EXAM.w} h={l.rowH} opacity={k} style={{ borderRadius: 22, background: c.surface, border: '4px solid transparent' }}>
+            <div style={{ position: 'absolute', inset: -4, boxSizing: 'border-box', borderRadius: 22, border: `${(4 + 2 * win).toFixed(2)}px solid ${mixHex(c.structure, c.ok, win)}` /* one edge, 4 → 6 px, that does not move the content */ }} />
             <div style={{ position: 'absolute', left: 26, top: mid - 36, width: 64, height: 64, borderRadius: 32, background: mixHex(c.soft, c.ok, win), display: 'flex', alignItems: 'center', justifyContent: 'center', ...text, fontSize: 40, fontWeight: 700, color: mixHex(out > 0.5 ? c.ink2 : c.ink, c.bg[0], win) }}>{win > 0.5 || out > 0.5 ? '' : o.key}</div>
             {right ? <Mark is="ok" x={58} y={mid - 4} s={0.9} k={win > 0.5 ? win : 0} color={c.bg[0]} /> : <Mark is="fail" x={58} y={mid - 4} s={0.85} k={out > 0.5 ? out : 0} color={c.ink2} />}
             <div style={{ ...text, position: 'absolute', left: EXAM.textX, top: 0, height: l.rowH - 8, display: 'flex', flexDirection: 'column', justifyContent: 'center', fontSize: EXAM.optSize, lineHeight: `${EXAM.optLine}px`, fontWeight: 600, color: mixHex(c.ink, c.ink2, out) }}>{l.o[i].text.map((t, li) => <div key={li}>{t}</div>)}</div>
-            {o.reason && out > 0.01 && <div style={{ ...text, position: 'absolute', left: EXAM.reasonX, top: 0, height: l.rowH - 8, display: 'flex', flexDirection: 'column', justifyContent: 'center', fontSize: EXAM.reasonSize, lineHeight: `${EXAM.reasonLine}px`, fontWeight: 500, opacity: out }}>{l.o[i].reason.map((t, li) => <div key={li}>{t}</div>)}</div>}
+            {o.reason && said > 0.01 && <div style={{ ...text, position: 'absolute', left: EXAM.reasonX, top: 0, height: l.rowH - 8, display: 'flex', flexDirection: 'column', justifyContent: 'center', fontSize: EXAM.reasonSize, lineHeight: `${EXAM.reasonLine}px`, fontWeight: 500, opacity: said }}>{l.o[i].reason.map((t, li) => <div key={li}>{t}</div>)}</div>}
           </Abs>
         );
       })}

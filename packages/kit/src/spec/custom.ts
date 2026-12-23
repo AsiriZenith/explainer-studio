@@ -16,7 +16,9 @@ import { checkShards, type ShardEvent, type ShardExpect } from '../sharding';
 import { checkReplication, type NodeId, type RepEvent, type RepExpect } from '../replication';
 import { codeProblems, parseLines, type CodePanelProps } from '../custom/codeModel';
 import { replyProblems, type ReplyCardsProps } from '../custom/replyModel';
-import { buildFolder, folderProblems, type FolderStoryProps } from '../custom/folderModel';
+import { NO_FOLDER, buildFolder, folderProblems, type FolderStoryProps } from '../custom/folderModel';
+import { chatProblems, type ChatWindowProps } from '../custom/chatModel';
+import { freeArea } from '../custom/whiteArea';
 import { examProblems, lessonProblems, type ExamCardProps } from '../custom/examModel';
 import { checkFolder, type FolderEvent } from '../folder';
 import type { Anchor, CustomSpec } from './schema';
@@ -413,7 +415,7 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
         ...courseBand(p, R, fail, 'CodePanel'),
       };
       for (const x of codeProblems(out)) fail(`CodePanel: ${x}`);
-      if (out.beside && out.side !== 'full') for (const x of replyProblems(out.beside.props, out.side === 'left' ? 'right' : 'left')) fail(`ReplyCards: ${x}`);
+      if (out.beside && out.side !== 'full') for (const x of replyProblems(out.beside.props, out.side === 'left' ? 'right' : 'left', freeArea(out))) fail(`ReplyCards: ${x}`);
       return out as unknown as Record<string, unknown>;
     }
     case 'ReplyCards': {
@@ -426,12 +428,13 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
       const p = spec.props, r = (a: Anchor, l: string) => R(a, `FolderStory ${l}`);
       const events = p.events.map((e) => {
         const { at: a, ...rest } = e, at = r(a, `event ${e.id}`);
-        if (e.kind === 'weigh') return { id: e.id, kind: e.kind, at, ...(e.total_at !== undefined ? { totalAt: r(e.total_at, `event ${e.id} total_at`) } : {}) };
+        if (e.kind === 'weigh') return { id: e.id, kind: e.kind, at, ...(e.typed_at !== undefined ? { typedAt: r(e.typed_at, `event ${e.id} typed_at`) } : {}), ...(e.total_at !== undefined ? { totalAt: r(e.total_at, `event ${e.id} total_at`) } : {}), ...(e.label ? { label: e.label } : {}) };
+        if (e.kind === 'pin' && e.draft) return { ...rest, at, draft: { at: r(e.draft.at, `event ${e.id} draft`), lines: e.draft.lines } };
         return { ...rest, at };
       }) as FolderEvent[];
       events.forEach((e, i) => { if (i && e.at < events[i - 1].at) fail(`FolderStory: event ${e.id} (f${e.at}) comes before ${events[i - 1].id} (f${events[i - 1].at})`); });
       const out: FolderStoryProps = {
-        letters: p.letters.map((l) => ({ id: l.id, role: l.role, text: l.text, tokens: l.tokens ?? p.tokens_each })), start: p.start, names: p.names, events,
+        letters: p.letters.map((l) => ({ id: l.id, role: l.role, text: l.text, tokens: l.tokens ?? p.tokens_each })), start: p.start, names: p.names, events, ...(p.folder === 'none' ? { folderAt: NO_FOLDER } : p.folder_at !== undefined ? { folderAt: r(p.folder_at, 'folder_at') } : {}),
         marks: p.marks.map((m) => ({ letter: m.letter, at: r(m.at, `mark ${m.letter}`), is: m.is })), ...courseBand(p, R, fail, 'FolderStory'),
       };
       const m = buildFolder(out);
@@ -446,6 +449,15 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
         options: p.options.map((o, i) => ({ key: 'ABCD'[i], text: o.text, at: r(o.at, `option ${'ABCD'[i]}`), ...(o.reason ? { reason: { text: o.reason.text, at: r(o.reason.at, `reason ${'ABCD'[i]}`) } } : {}) })),
       };
       for (const x of examProblems(out)) fail(`ExamCard: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ChatWindow': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `ChatWindow ${l}`);
+      const out: ChatWindowProps = {
+        title: p.title, ...courseBand(p, R, fail, 'ChatWindow'),
+        messages: p.messages.map((m, i) => ({ from: m.from, text: m.text, at: r(m.at, `message ${i + 1}`), ...(m.fail_at !== undefined ? { failAt: r(m.fail_at, `message ${i + 1} fail_at`) } : {}), pulses: m.pulses.map((a, j) => r(a, `message ${i + 1} pulse ${j + 1}`)) })),
+      };
+      for (const x of chatProblems(out)) fail(`ChatWindow: ${x}`);
       return out as unknown as Record<string, unknown>;
     }
     case 'LessonCard': {
