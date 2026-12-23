@@ -59,7 +59,13 @@ explainer-episodes\
 | `publish-guide` for EP05 on temporary copies | works, identical to the real site |
 | Search for the old names | only history, the old/new table, and tests that refuse the old id |
 
-## For you to choose: what could go next (nothing of this was deleted)
+## Second cleanup, chosen by Asiri from the tables below (2026-12-23)
+- **Freed: 8.26 GB.** Free space on `D:` went from 80.5 GB to 88.7 GB.
+- **Deleted:** every row marked "yes" in both tables, the EP02 finals v1 to v3 (the three mp4 files), and the single pictures, logs and small scripts in `.cache\`.
+- **Kept:** every `master.wav`, `whisper`, `kokoro`, `bgm`, EP02 v4, EP03 v1 and v2, EP04 v1 and v2, EP05 v1, the lesson v1. All 14 kept videos and masters have the same MD5 as before.
+- **Also kept, because they are data and not pictures, logs or scripts:** `.cache\crisp.json`, `v1-scenes.json`, `v1-sums.txt` and `psnr\` (together about 0.2 MB). The manifests and thumbnails of EP02 v1 to v3 are still there too.
+
+## The list Asiri chose from (sizes before the second cleanup)
 **Episodes and lesson, in MB**
 
 | | EP02 | EP03 | EP04 | EP05 | Lesson | Can it be made again? |
@@ -93,7 +99,7 @@ EP01 is already clean (242 MB in total).
 - `uncodedev-guides` has changes that are not committed: the guides of EP04 and EP05. They were there before this task. Both videos link to these pages.
 
 ## Questions
-1. Which rows of the two tables may I delete? My proposal: everything marked "yes", and keep the old finals until the new versions are public.
+None open. The cleanup question is answered (see "Second cleanup").
 
 ## For you to verify
 1. `D:\my-works\video-lab\explainer-episodes`. Good: only `_channel`, `ai` and `system-design`.
