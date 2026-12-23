@@ -23,6 +23,9 @@ import { roadProblems, type RoadMapProps } from '../custom/roadModel';
 import { barProblems, type BarListProps } from '../custom/barModel';
 import { factProblems, type FactCardProps } from '../custom/factModel';
 import { libraryProblems, type LibraryStoryProps } from '../custom/libraryModel';
+import { officeProblems, type TelegraphOfficeProps } from '../custom/officeModel';
+import { splitProblems, type TokenSplitProps } from '../custom/splitModel';
+import { billProblems, type BillStoryProps } from '../custom/billModel';
 import { nextTokenProblems, type NextTokenProps } from '../custom/nextTokenModel';
 import { freeArea } from '../custom/whiteArea';
 import { examProblems, lessonProblems, type ExamCardProps } from '../custom/examModel';
@@ -512,6 +515,44 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
         runs: p.runs.map((x) => ({ text: x.text, at: r(x.at, `"${x.text}"`), next: x.next, nextAt: r(x.next_at, `"${x.next}"`) })), ...courseBand(p, R, fail, 'LibraryStory'),
       };
       for (const x of libraryProblems(out)) fail(`LibraryStory: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'TelegraphOffice': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `TelegraphOffice ${l}`), then = (x: { name: string; at: Anchor } | undefined, l: string) => (x ? { then: { name: x.name, at: r(x.at, l) } } : {}), opt = (a: Anchor | undefined, l: string) => (a !== undefined ? r(a, l) : undefined);
+      const meter = (m: NonNullable<typeof p.meters.in>, l: string) => ({ name: m.name, sub: m.sub, at: r(m.at, l), ...(m.coins ? { coins: { count: m.coins.count, at: r(m.coins.at, `${l} coins`) } } : {}) });
+      const out: TelegraphOfficeProps = {
+        office: { sign: p.office.sign, claude: p.office.claude, ...then(p.office.then, 'office then') }, wire: p.wire, sends: p.sends.map((a, i) => r(a, `send ${i + 1}`)),
+        ...(p.form ? { form: { title: p.form.title, words: p.form.words, at: r(p.form.at, 'form'), each: p.form.each, payAt: r(p.form.pay_at, 'form pay_at'), payEvery: p.form.pay_every, ...(p.form.strike ? { strike: { words: p.form.strike.words, at: r(p.form.strike.at, 'form strike') } } : {}) } } : {}),
+        ...(p.display ? { display: { label: p.display.label, at: r(p.display.at, 'display'), ...then(p.display.then, 'display then') } } : {}),
+        meters: { ...(p.meters.in ? { in: meter(p.meters.in, 'meter in') } : {}), ...(p.meters.out ? { out: meter(p.meters.out, 'meter out') } : {}) }, prices: p.prices, sheet: p.sheet,
+        parts: p.parts.map((x) => ({ ...x, at: r(x.at, `part ${x.id}`) })), feeds: p.feeds.map((x, i) => ({ lane: x.lane, at: r(x.at, `feed ${i + 1}`) })),
+        sums: { ...(p.sums.in !== undefined ? { in: r(p.sums.in, 'sum in') } : {}), ...(p.sums.out !== undefined ? { out: r(p.sums.out, 'sum out') } : {}) },
+        ...(p.total ? { total: { at: r(p.total.at, 'total'), label: p.total.label } } : {}), ...(p.day ? { day: { requests: p.day.requests, at: r(p.day.at, 'day'), totalAt: r(p.day.total_at, 'day total_at') } } : {}),
+        cuts: p.cuts.map((x) => ({ part: x.part, keep: x.keep, at: r(x.at, `cut ${x.part}`), until: opt(x.until, `cut ${x.part} until`), ...(x.label ? { label: x.label } : {}), centsAt: opt(x.cents_at, `cut ${x.part} cents_at`), dayAt: opt(x.day_at, `cut ${x.part} day_at`) })),
+        focus: p.focus.map((x) => ({ part: x.part, at: r(x.at, `focus ${x.part}`), until: opt(x.until, `focus ${x.part} until`) })), ...(p.good ? { good: { part: p.good.part, at: r(p.good.at, 'good') } } : {}), ...(p.label ? { label: p.label } : {}), ...courseBand(p, R, fail, 'TelegraphOffice'),
+      };
+      for (const x of officeProblems(out, spec.expect)) fail(`TelegraphOffice: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'TokenSplit': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `TokenSplit ${l}`);
+      const out: TokenSplitProps = {
+        pieces: p.pieces.map((x) => ({ word: x.word, parts: x.parts ?? [x.word], glue: x.glue, at: r(x.at, `"${x.word}"`) })), textAt: p.text_at !== undefined ? r(p.text_at, 'text_at') : 0, ...(p.label ? { label: p.label } : {}), ...(p.count_at !== undefined ? { countAt: r(p.count_at, 'count_at') } : {}),
+        extras: p.extras.map((x) => ({ text: x.text, name: x.name, at: r(x.at, `extra "${x.name}"`) })),
+        ...(p.ratio ? { ratio: { at: r(p.ratio.at, 'ratio'), words: p.ratio.words, tokens: p.ratio.tokens, tokensAt: r(p.ratio.tokens_at, 'ratio tokens_at'), ...(p.ratio.more ? { more: { text: p.ratio.more.text, at: r(p.ratio.more.at, 'ratio more') } } : {}) } } : {}), ...courseBand(p, R, fail, 'TokenSplit'),
+      };
+      for (const x of splitProblems(out, spec.expect)) fail(`TokenSplit: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'BillStory': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `BillStory ${l}`);
+      const out: BillStoryProps = {
+        shop: p.shop, ...(p.label ? { label: p.label } : {}), chats: p.chats.map((x, i) => ({ at: r(x.at, `chat ${i + 1}`), lines: x.lines })), likes: p.likes.map((a, i) => r(a, `like ${i + 1}`)),
+        ...(p.note ? { note: { text: p.note.text, at: r(p.note.at, 'note') } } : {}), ...(p.shrink ? { shrink: { at: r(p.shrink.at, 'shrink'), keep: p.shrink.keep, text: p.shrink.text, textAt: r(p.shrink.text_at ?? p.shrink.at, 'shrink text_at') } } : {}),
+        bills: p.bills.map((b, i) => { const at = r(b.at, `bill ${i + 1}`); return { title: b.title, dollars: b.dollars, at, amountAt: b.amount_at !== undefined ? r(b.amount_at, `bill ${i + 1} amount_at`) : at + 20 }; }),
+        ...(p.diff ? { diff: { at: r(p.diff.at, 'diff') } } : {}), pulses: p.pulses.map((a, i) => r(a, `pulse ${i + 1}`)), ...courseBand(p, R, fail, 'BillStory'),
+      };
+      for (const x of billProblems(out, spec.expect)) fail(`BillStory: ${x}`);
       return out as unknown as Record<string, unknown>;
     }
     case 'NextToken': {

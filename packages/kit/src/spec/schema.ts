@@ -780,6 +780,60 @@ export const LibraryStoryPropsSchema = z.strictObject({
   runs: z.array(z.strictObject({ text: z.string().min(1).max(40), at: A, next: z.string().min(1).max(20), next_at: A })).min(1).max(3),
   ...courseBand,
 });
+const PartId = z.string().regex(/^[a-z][a-z0-9_]*$/, 'part id');
+const MeterSpec = z.strictObject({ name: z.string().min(1).max(20), sub: z.string().min(1).max(30), at: A, coins: z.strictObject({ count: z.number().int().min(1).max(6), at: A }).optional() });
+export const TelegraphOfficePropsSchema = z.strictObject({
+  /** `claude: true` = the office is Claude (orange) */
+  office: z.strictObject({ sign: z.string().min(1).max(24), claude: z.boolean().default(false), then: z.strictObject({ name: z.string().min(1).max(24), at: A }).optional() }),
+  /** the form with the words: each is paid from `pay_at`, one every `pay_every` frames; `strike` = words (from 1) that are struck out again */
+  form: z.strictObject({ title: z.string().min(1).max(20).default('TELEGRAM'), words: z.array(z.string().min(1).max(10)).min(2).max(6), at: A, each: z.number().positive().default(10), pay_at: A, pay_every: z.number().int().min(4).max(30).default(8), strike: z.strictObject({ words: z.array(z.number().int().min(1)).min(1).max(3), at: A }).optional() }).optional(),
+  /** the display on the roof shows the price of the form */
+  display: z.strictObject({ label: z.string().min(1).max(24), at: A, then: z.strictObject({ name: z.string().min(1).max(24), at: A }).optional() }).optional(),
+  /** poles and a wire to the right; on `sends` a telegram leaves */
+  wire: z.boolean().default(false), sends: z.array(A).max(4).default([]),
+  meters: z.strictObject({ in: MeterSpec.optional(), out: MeterSpec.optional() }).default({}),
+  /** cents per 1,000 tokens */
+  prices: z.strictObject({ in: z.number().positive(), out: z.number().positive() }).default({ in: 1, out: 5 }),
+  /** tokens per sheet of paper */
+  sheet: z.number().int().positive().default(100),
+  parts: z.array(z.strictObject({ id: PartId, name: z.string().min(1).max(16), tokens: z.number().int().positive(), lane: z.enum(['in', 'out']).default('in'), at: A, label: z.boolean().default(true) })).max(6).default([]),
+  /** sheets travel into the office, or out of it */
+  feeds: z.array(z.strictObject({ lane: z.enum(['in', 'out']), at: A })).max(6).default([]),
+  /** "3,000 tokens = 3¢" under a pile, counted */
+  sums: z.strictObject({ in: A.optional(), out: A.optional() }).default({}),
+  total: z.strictObject({ at: A, label: z.string().min(1).max(24).default('one request') }).optional(),
+  day: z.strictObject({ requests: z.number().int().positive(), at: A, total_at: A }).optional(),
+  /** the part on top of a pile becomes smaller; the meter above it shows what that saves */
+  cuts: z.array(z.strictObject({ part: PartId, keep: z.number().min(0).max(1), at: A, until: A.optional(), /** without a label the meter stays as it is */ label: z.string().min(1).max(30).optional(), cents_at: A.optional(), day_at: A.optional() })).max(2).default([]),
+  focus: z.array(z.strictObject({ part: PartId, at: A, until: A.optional() })).max(4).default([]),
+  good: z.strictObject({ part: PartId, at: A }).optional(),
+  label: z.string().min(1).max(44).optional(),
+  ...courseBand,
+});
+export const TelegraphExpectSchema = z.strictObject({ in_cents: z.number().optional(), out_cents: z.number().optional(), total_cents: z.number().optional(), per_day: z.number().optional(), saved_per_day: z.record(z.string(), z.number()).optional() });
+export const TokenSplitPropsSchema = z.strictObject({
+  /** the sentence: each piece is a word (or `glue: true` = a sign without a space before it) that falls into its `parts` on `at` */
+  pieces: z.array(z.strictObject({ word: z.string().min(1).max(20), parts: z.array(z.string().min(1)).min(1).max(5).optional(), glue: z.boolean().default(false), at: A })).min(1).max(10),
+  text_at: A.optional(), label: z.string().min(1).max(24).optional(), count_at: A.optional(),
+  /** single blocks for what counts too; a space is drawn as its sign */
+  extras: z.array(z.strictObject({ text: z.string().min(1).max(3), name: z.string().min(1).max(16), at: A })).max(4).default([]),
+  /** one square per word, one per token */
+  ratio: z.strictObject({ at: A, words: z.number().int().min(1).max(144), tokens: z.number().int().min(1).max(216), tokens_at: A, more: z.strictObject({ text: z.string().min(1).max(40), at: A }).optional() }).optional(),
+  ...courseBand,
+});
+export const SplitExpectSchema = z.strictObject({ words: z.number().int().optional(), tokens: z.number().int().optional() });
+export const BillStoryPropsSchema = z.strictObject({
+  shop: z.string().min(1).max(24), label: z.string().min(1).max(24).optional(),
+  chats: z.array(z.strictObject({ at: A, lines: z.number().int().min(1).max(4).default(4) })).min(1).max(2),
+  likes: z.array(A).max(4).default([]),
+  note: z.strictObject({ text: z.string().min(1).max(24), at: A }).optional(),
+  shrink: z.strictObject({ at: A, keep: z.number().min(0.1).max(1).default(0.5), text: z.string().min(1).max(20), text_at: A.optional() }).optional(),
+  bills: z.array(z.strictObject({ title: z.string().min(1).max(14), dollars: z.number().int().min(0), at: A, amount_at: A.optional() })).min(1).max(2),
+  /** the difference of the two bills, counted */
+  diff: z.strictObject({ at: A }).optional(), pulses: z.array(A).max(4).default([]),
+  ...courseBand,
+});
+export const BillExpectSchema = z.strictObject({ diff: z.number().optional() });
 const Token = z.string().min(1).max(30);
 const Score = z.number().int().min(0).max(100);
 export const NextTokenPropsSchema = z.strictObject({
@@ -839,8 +893,11 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('BarList', BarListPropsSchema, { expect: BarExpectSchema.optional() }),
   custom('FactCard', FactCardPropsSchema),
   custom('LibraryStory', LibraryStoryPropsSchema),
+  custom('TelegraphOffice', TelegraphOfficePropsSchema, { expect: TelegraphExpectSchema.optional() }),
+  custom('TokenSplit', TokenSplitPropsSchema, { expect: SplitExpectSchema.optional() }),
+  custom('BillStory', BillStoryPropsSchema, { expect: BillExpectSchema.optional() }),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });

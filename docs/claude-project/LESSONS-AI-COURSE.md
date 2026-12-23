@@ -37,8 +37,10 @@ The rules for every lesson. They come from the pilot `claude-course-02-01-life-o
 - "Maya" before a vowel sounded like "Mayer": the template's `lexicon.yaml` fixes it. Add each new fix there, for the next lesson too.
 - Right without help: API, "messages dot create", max tokens, stateless, sorbet, Lisbon.
 - The speech checker sometimes mishears good audio. Listen first; if it is right, write `asr:` in the scene.
+- In `asr:` write numbers as the checker prints them ("2 ,500", "$400"), or it still reports a difference.
 
 ## Way of working
+0. Run the tools with `.venv\Scripts\python`; the system Python has no Kokoro voice.
 1. `studio new` → script → voice → storyboard.
 2. **`studio stills` before the first render.** Look at every scene at full size and at the phone sheets.
 3. **Fresh-eyes check on those stills**, by someone who has not seen the script. Fix one round. In the pilot this check came after the render and cost a second round of 11 minutes.
