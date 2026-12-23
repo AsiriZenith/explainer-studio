@@ -6,6 +6,7 @@ import { EASE, FONT, ramp } from '../fixtures/Polish';
 import { usePalette } from '../theme/palette';
 import { REPLY, reasonAt, stopMarkAt, replyLayout, replyWindows, type ReplyCardsProps, type ReplyPart, type ReplySide } from './replyModel';
 import { Abs, Band, Mark, Mono } from './whiteShared';
+import { monoWidth } from '../theme/textWidth';
 import type { CustomSceneProps } from './registry';
 import type { CustomTimeline } from './timeline';
 
@@ -53,7 +54,7 @@ export const ReplyCardsView: React.FC<{ p: ReplyCardsProps; side: ReplySide; /**
         <>
           <div style={{ position: 'absolute', left: REPLY.pad - 4, top: 74 }}><Mono size={REPLY.value} weight={700} color={failed ? c.fail : mark ? c.ink : c.ink2}>{`"${reason}"`}</Mono></div>
           {mark ? <Mark is={mark} x={w - 74} y={78} s={1.5} w={9} k={ramp(f, p.stop.at + 6, 12, EASE.out)} />
-            : <div style={{ position: 'absolute', right: REPLY.pad - 4, top: 76, fontFamily: FONT.sans, fontSize: REPLY.text, fontWeight: 500, lineHeight: '58px', color: c.ink2, whiteSpace: 'nowrap' }}>{flip!.before}</div>}
+            : <div style={{ position: 'absolute', left: REPLY.pad - 4 + monoWidth(`"${reason}"`, REPLY.value) + 28, top: 78, height: 54, padding: '0 20px', borderRadius: 14, background: c.soft, fontFamily: FONT.sans, fontSize: REPLY.text, fontWeight: 600, lineHeight: '54px', color: c.ink2, whiteSpace: 'nowrap' }}>{flip!.before}</div>}
         </>
       ), turn)}
       {card('usage', p.usage.at, 'usage', false, (

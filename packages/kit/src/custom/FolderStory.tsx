@@ -102,7 +102,7 @@ export const FolderStory: React.FC<CustomSceneProps> = ({ props }) => {
     return (
       <Abs x={x} y={L.boxTop} w={BOX.w} h={L.boxH} style={{ borderRadius: 30, background: off ? c.surface : c.claudeFill, border: claude ? (off ? `5px dashed ${c.structure}` : `4px solid ${c.claude}`) : `4px solid ${c.structure}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
         <div style={{ ...text, fontSize: BOX.name, fontWeight: 700, color: off ? c.ink : c.onClaude, opacity: who.k, transform: claude ? `translateY(${(51 * (1 - spoke)).toFixed(2)}px)` : undefined }}>{who.value}</div>
-        {claude && <div style={{ ...text, whiteSpace: 'normal', width: BOX.w - 24, marginTop: 14, minHeight: 88, fontSize: 36, lineHeight: '44px', fontWeight: 600, color: off ? c.ink2 : c.onClaude, opacity: saysK }}>{says}</div>}
+        {claude && <div style={{ ...text, whiteSpace: 'normal', width: BOX.w - 24, marginTop: 14, minHeight: 88, fontSize: 34, lineHeight: '44px', fontWeight: 600, color: off ? c.ink2 : c.onClaude, opacity: saysK }}>{says}</div>}
       </Abs>
     );
   };

@@ -30,7 +30,7 @@ The rules for every lesson. They come from the pilot `ai-m02-l01-one-request`. C
 - Never show an old good result next to a new bad one. The old one turns grey with "last time" and loses its ✓.
 - Numbers need a unit ("60 tokens") and "toy numbers" when they are invented.
 - A tag has at most one accent word, and only that word is underlined. A tag without an accent word has no line.
-- Code: at most 14 lines; a short note beside the line that the voice explains.
+- Code: at most 14 lines; a short note beside the line that the voice explains. The note names the thing it means ("messages = the list from request 1"), because it stands at the end of the line.
 
 ## Voice
 - EP05's voice and settings. Every sentence that ends inside quotation marks needs `drop_closing_quotes: true` (in the template), or the voice runs into the next sentence.
