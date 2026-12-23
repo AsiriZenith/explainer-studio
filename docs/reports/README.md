@@ -27,7 +27,7 @@ Rough time per step + what was reusable vs one-off (we track repeatability).
 
 ## For you to verify
 Numbered list. Each item = what to check + the **absolute Windows path** of the file/folder
-(e.g. `D:\my-works\video-lab\explainer-episodes\ep01-load-balancer\renders\final\ep01-load-balancer-v1.mp4`)
+(e.g. `D:\my-works\video-lab\explainer-episodes\system-design\ep01-load-balancer\renders\final\ep01-load-balancer-v1.mp4`)
 + what "good" looks/sounds like. Empty only if there is truly nothing to check.
 
 ## Cleanup

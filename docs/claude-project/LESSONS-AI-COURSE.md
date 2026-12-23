@@ -1,6 +1,6 @@
 # LESSONS — AI course "Build with Claude" (TASK-A01 to A03)
 
-The rules for every lesson. They come from the pilot `ai-m02-l01-one-request`. Component fields are in `ENGINE-CAPABILITIES.md`, "The AI course".
+The rules for every lesson. They come from the pilot `claude-course-02-01-life-of-one-request` (called `ai-m02-l01-one-request` in tasks A02 and A03). Component fields are in `ENGINE-CAPABILITIES.md`, "The AI course".
 
 ## Look: `look: night`
 | Colour | Means | Always with |
@@ -43,5 +43,5 @@ The rules for every lesson. They come from the pilot `ai-m02-l01-one-request`. C
 2. **`studio stills` before the first render.** Look at every scene at full size and at the phone sheets.
 3. **Fresh-eyes check on those stills**, by someone who has not seen the script. Fix one round. In the pilot this check came after the render and cost a second round of 11 minutes.
 4. `make --until draft`, Asiri watches, `storyboard\APPROVED`, `make --until final`. The final renders every scene again.
-5. Several lessons: `studio queue … --until draft` overnight; read the table in `_courses\claude-developer\queue-log.md` in the morning.
-6. Only one render at a time on this PC, also when the other folder is rendering.
+5. Several lessons: `studio queue … --until draft` overnight; read the table in `ai\claude-course\_full-course\queue-log.md` in the morning.
+6. Only one render at a time on this PC. The same for `studio stills` and `look-regression`: two at once disturb each other (TASK-037).

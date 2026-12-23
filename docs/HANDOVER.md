@@ -1,7 +1,8 @@
 # HANDOVER — how you hand an episode to the studio
 
 Short version: **you write the script; the studio generates the voice and does everything else** (your own audio still works, see `docs/VOICE.md`).
-Everything lives in the episodes folder (outside git): `D:\my-works\video-lab\explainer-episodes\` (override: env `EXPLAINER_EPISODES_DIR`).
+Everything lives in the episodes folder (outside git): `D:\my-works\video-lab\explainer-episodes\` (override: env `EXPLAINER_EPISODES_DIR`):
+episodes in `system-design\epNN-slug\`, AI course lessons in `ai\claude-course\claude-course-MM-LL-slug\`. Commands take only the id.
 
 ## 1. Folder
 

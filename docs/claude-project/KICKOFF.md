@@ -12,7 +12,7 @@ Before answering, read from disk (do not rely on memory):
 1. docs/README.md — the status table (what is done, the next task number).
 2. docs/reports/**/REPORT-*-feedback.md — newest wins.
 3. The Project knowledge: PROJECT-CONTEXT.md, ENGINE-CAPABILITIES.md, LESSONS-EP01.md, docs/CHANNEL.md.
-4. Any episode files that already exist: <episodes dir>\ep<NN>-<slug>\BRIEF.md, episode.yaml, script/.
+4. Any episode files that already exist: <episodes dir>\system-design\ep<NN>-<slug>\BRIEF.md, episode.yaml, script/.
 
 First deliverable (nothing else yet):
 1. A topic outline: learning goals, 5–8 chapters, the one idea per chapter, the interview questions for the corner.

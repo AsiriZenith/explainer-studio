@@ -25,11 +25,13 @@ explainer-studio/                       (git: engine only)
 ├── packages/
 │   ├── kit/                            # shared components: theme, fonts, timing, NetworkGraph …; tests + test/fixtures
 │   └── studio/                         # ONE Remotion project; EPISODE=<id>; SceneRenderer reads build/scenes.json
-├── tools/                              # studio.py (new / voice / intake / align / build / render / export / make / review / guide) · templates/ · lib/ (episodes-dir resolver) · studio/ (stage, run, build, render, audio-mix, qa, review, export)
+├── tools/                              # studio.py (new / voice / intake / align / build / render / export / make / review / guide) · templates/ · lib/ (episode folder rule) · studio/ (stage, run, build, render, audio-mix, qa, review, export)
 └── trials/                             # one-off experiments (e.g. glow-orb-ambient)
 
 D:\my-works\video-lab\explainer-episodes\   (NOT git; env EXPLAINER_EPISODES_DIR; default ../explainer-episodes)
-└── ep01-load-balancer/
+├── _channel/                           # banner, profile picture, watermark
+├── ai/claude-course/                   # claude-course-MM-LL-slug/ (lessons, same inside as an episode) + _full-course/ (course.yaml, final/, queue-log.md)
+└── system-design/ep01-load-balancer/   # … to ep05-database-sharding/
     ├── episode.yaml                    # id, title, series, chapters, voice note, fps, size
     ├── BRIEF.md                        # human-written: topic, audience, goals, outline
     ├── script/                         # per-scene script files (TASK-007)
@@ -62,16 +64,30 @@ python tools/studio.py review ep03-slug                        # just rebuild th
 ## AI course (Claude Developer, unofficial)
 
 A second product on the same engine: short dark lessons (`look: night`) about building with Claude, later joined into one long video.
-Tasks `docs/tasks/ai-course/TASK-A01.md` … (own numbers, A01 on), reports `docs/reports/ai-course/`. Lessons: `<episodes>\ai-mNN-lNN-slug\`, course manifest: `<episodes>\_courses\claude-developer\course.yaml`.
+Tasks `docs/tasks/ai-course/TASK-A01.md` … (own numbers, A01 on), reports `docs/reports/ai-course/`. Lessons: `<episodes>\ai\claude-course\claude-course-MM-LL-slug\` (module, lesson, topic), course manifest: `<episodes>\ai\claude-course\_full-course\course.yaml`.
 Rules for every lesson: `claude-project/LESSONS-AI-COURSE.md`.
-Until the pilot is approved the work lives in the second folder `D:\my-works\video-lab\explainer-studio-ai` (git worktree, branch `ai-course`); Asiri merges.
+The work happens in `explainer-studio` on `master`, like everything else (one engine folder since TASK-037).
 
 ```text
-python tools/studio.py new ai-m02-l01-one-request      # lesson folder: look night, hook then title card, no intro, no outro
-python tools/studio.py stills ai-m02-l01-one-request   # every scene as stills + contact sheets, no render: look here first
-python tools/studio.py queue ai-m02-l02-a ai-m02-l03-b --until draft   # one lesson after the other, also overnight; log in _courses\claude-developer\queue-log.md
+python tools/studio.py new claude-course-02-01-life-of-one-request      # lesson folder: look night, hook then title card, no intro, no outro
+python tools/studio.py stills claude-course-02-01-life-of-one-request   # every scene as stills + contact sheets, no render: look here first
+python tools/studio.py queue claude-course-02-02-a claude-course-02-03-b --until draft   # one lesson after the other, also overnight; log in ai\claude-course\_full-course\queue-log.md
 python tools/studio.py course claude-developer --module 2   # join the finished lessons of one module (without --module: all)
 ```
+
+## Old and new places (TASK-037, 2026-12-23)
+
+Tasks and reports from before this date use the old places.
+
+| Old | New |
+|---|---|
+| `explainer-studio-ai\` (branch `ai-course`) | `explainer-studio\` (`master`) |
+| `explainer-episodes\epNN-slug\` | `explainer-episodes\system-design\epNN-slug\` |
+| `explainer-episodes\ai-m02-l01-one-request\` | `explainer-episodes\ai\claude-course\claude-course-02-01-life-of-one-request\` |
+| `explainer-episodes\_courses\claude-developer\` | `explainer-episodes\ai\claude-course\_full-course\` |
+| lesson id `ai-mNN-lNN-slug` | `claude-course-MM-LL-slug` (the old pattern is refused) |
+
+`_channel\` and `uncodedev-guides\` stay where they were. Commands take the id only, as before.
 
 ## How to run a task in Claude Code
 
@@ -134,6 +150,7 @@ next task. One task per session is fine — everything needed is in the files, n
 | TASK-A01 | AI course engine setup: second folder + branch, `look: white` with a build guard, `CodePanel`, `FolderStory`, `ReplyCards`, `ExamCard`, `LessonCard`, lesson ids + template, `studio course` | REPORT-A01 (`docs/reports/ai-course/`) | You approve the 8 stills | **done** (approved) |
 | TASK-A02 | Pilot lesson `ai-m02-l01-one-request` (6:40): white look fixes, `ChatWindow`, voice, 15 scenes, draft | REPORT-A02 (`docs/reports/ai-course/`) | You approve the draft | **done** (approved; look changed to dark in TASK-A03) |
 | TASK-A03 | Dark course look `look: night`, 36 px letters, `studio stills`, `studio queue`, lesson template, pilot final v1 in the dark look, LESSONS-AI-COURSE | REPORT-A03 (`docs/reports/ai-course/`) | You watch the final | **final ready** (awaiting your review) |
+| TASK-037 | One engine folder again (`ai-course` merged into `master`), category folders in `explainer-episodes`, lesson names `claude-course-MM-LL-slug`, cleanup | REPORT-037 (`docs/reports/pipeline/`) | You read the report, push `master`, choose from the cleanup list | **done** (awaiting your review) |
 | EP05 | Database Sharding (`ep05-database-sharding`), "Your Database Is Full. Now What?". Tasks/reports in `docs/tasks/episode-5/` and `docs/reports/episode-5/`. Status: **v1 exported (9:46), ready to upload Tue Dec 29, 8:30 PM SL** once the guides repo is pushed and the thumbnails are made | — | — | final |
 | EP04 | Database Replication (`ep04-database-replication`, 9:30), "What Happens When Your Database Dies?". Tasks/reports in `docs/tasks/episode-4/` and `docs/reports/episode-4/`. Status: **v2 exported (9:30, S03 without the PDF line and episode references), ready to upload Sun Dec 27, 8:30 PM SL** once the guides repo is pushed and the thumbnails are made | — | — | ready to upload (v2) |
 | EP03 | Caching Strategies (`ep03-caching`, ≈ 8 min). Tasks/reports in `docs/tasks/episode-3/` and `docs/reports/episode-3/`. TASK-030 = Gate A (scripts + CacheFlow preview); next TASK-031 = Gate B (full voice, storyboard, draft), TASK-032 = Gate C (final). TASK-034 = v2 remake (one fridge story; `FridgeStory`). Status: **v2 exported (9:15), ready to upload Fri Dec 25, 8:30 PM SL** as a new video | — | — | ready to upload (v2) |
@@ -156,5 +173,5 @@ Decisions that override older docs: `reports/episode-1/REPORT-001-feedback.md`, 
 - A task and its report go in the `episode-N/` folder of the episode that was in production when the task ran
   (engine-only tasks too). A report sits in the same `episode-N/` folder as its task.
 - Feedback files (`REPORT-XXX-feedback.md`) are found with the recursive glob `docs/reports/**/REPORT-*-feedback.md`; newest wins.
-- Episodes: `epNN-slug/`. Scenes: `storyboard/S01-slug.md`, `S02-slug.md` …
-- Episodes: `<episodes dir>/epNN-slug/`. There is one Remotion project, `packages/studio/`; no per-episode projects.
+- Episodes: `epNN-slug`. AI course lessons: `claude-course-MM-LL-slug`. Scenes: `storyboard/S01-slug.md`, `S02-slug.md` …
+- Folders: `<episodes dir>/system-design/epNN-slug/`, `<episodes dir>/ai/claude-course/claude-course-MM-LL-slug/`. There is one Remotion project, `packages/studio/`; no per-episode projects.

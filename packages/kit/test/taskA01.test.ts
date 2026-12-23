@@ -32,7 +32,7 @@ describe('white look: colours', () => {
 // ── builds ──
 const say = (text: string) => { const ws = text.split(/\s+/); return { duration: ws.length / 2, words: ws.map((w, i) => ({ w, start: i / 2, end: i / 2 + 0.4 })) }; };
 const input = (specs: Record<string, any>, text: Record<string, string> = {}, ep: Partial<BuildInput['episode']> = {}): BuildInput => ({
-  episode: { id: 'ai-m02-l01-x', title: 'X', look: 'white', chapters: [{ no: '02', title: 'Messages API' }], ...ep },
+  episode: { id: 'claude-course-02-01-x', title: 'X', look: 'white', chapters: [{ no: '02', title: 'Messages API' }], ...ep },
   script: Object.keys(specs).map((id) => ({ id, title: id, chapter: specs[id].chapter ?? null, audioNone: !text[id], words: 5 })),
   specs, alignment: { scenes: Object.entries(text).map(([id, t]) => ({ id, ...say(t) })) }, options: { draft: true },
 });

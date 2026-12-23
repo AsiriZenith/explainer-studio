@@ -105,7 +105,7 @@ def read_course(course, module=None):
             if lid in seen:
                 out.append(f"lesson {lid} is listed twice")
             seen.add(lid)
-            hit = re.match(r"^ai-m(\d\d)-", str(lid))
+            hit = re.match(r"^claude-course-(\d\d)-", str(lid))
             if hit and int(hit.group(1)) != m["number"]:
                 out.append(f"lesson {lid} is listed in module {m['number']}")
             if module is None or m["number"] == module:

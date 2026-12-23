@@ -1,9 +1,10 @@
 // Episodes-dir resolver for Node (TASK-006). Mirror of tools/lib/episodes_dir.py - keep the two in step.
 //   episodes root : env EXPLAINER_EPISODES_DIR, else <repo>/../explainer-episodes
-//   one episode   : <root>/<episode id>
+//   one episode   : found by its id, tools/lib/episode-place.mjs (system-design/epNN-…, ai/claude-course/claude-course-MM-LL-…)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findEpisode } from './episode-place.mjs';
 
 export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -17,7 +18,5 @@ export function episodesRoot() {
 
 export function episodeDir(id) {
   if (!id) throw new Error('No episode given: set env EPISODE=<id> (e.g. ep01-load-balancer) or pass it as the first argument.');
-  const d = path.join(episodesRoot(), id);
-  if (!fs.existsSync(d)) throw new Error(`Episode folder not found: ${d}`);
-  return d;
+  return findEpisode(episodesRoot(), id);
 }

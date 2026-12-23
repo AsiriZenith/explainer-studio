@@ -50,7 +50,7 @@ describe('night: colours', () => {
 });
 
 const input = (specs: Record<string, any>, look: string): BuildInput => ({
-  episode: { id: 'ai-m02-l01-x', title: 'X', look: look as never, chapters: [{ no: '02', title: 'Messages API' }] },
+  episode: { id: 'claude-course-02-01-x', title: 'X', look: look as never, chapters: [{ no: '02', title: 'Messages API' }] },
   script: Object.keys(specs).map((id) => ({ id, title: id, chapter: specs[id].chapter ?? null, audioNone: true, words: 0 })), specs, alignment: null as never, options: { draft: true },
 });
 const errorsOf = (s: Record<string, any>, look = 'night') => { const r = buildEpisode(input(s, look)); return r.ok ? '' : r.errors.join('\n'); };

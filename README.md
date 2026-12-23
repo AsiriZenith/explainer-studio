@@ -12,11 +12,11 @@ CLAUDE.md             rules for Claude Code (read first)
 docs/                 README (process + task table), WORKFLOW, tasks/, reports/   (HANDOVER.md comes with TASK-007)
 packages/kit/         shared Remotion kit (theme, fonts, timing, NetworkGraph, …) + tests (self-contained fixtures)
 packages/studio/      the ONE Remotion project that renders any episode (EPISODE=<id>)
-tools/                episode-agnostic pipeline code: lib/ (episodes-dir resolver), studio/ (stage + render), legacy-ep01/
+tools/                episode-agnostic pipeline code: lib/ (episode folder rule), studio/ (stage + render), legacy-ep01/
 trials/               experiments
 vendor/video-shotcraft/   upstream submodule — read-only, bump only via a task
 
-../explainer-episodes/<ep>/   (NOT in git) episode.yaml, BRIEF.md, script/, audio/, storyboard/, legacy/, build/, renders/
+../explainer-episodes/system-design/<ep>/ and ai/claude-course/<lesson>/   (NOT in git) episode.yaml, BRIEF.md, script/, audio/, storyboard/, legacy/, build/, renders/
 ```
 
 ## Clone

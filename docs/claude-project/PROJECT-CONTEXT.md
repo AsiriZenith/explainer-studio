@@ -35,7 +35,7 @@ EP01 v12: Sun 20 Dec 2026 · EP02 v4: Tue 22 Dec · EP03 v1: Fri 25 Dec · then 
 
 ## Folders
 - **Engine (git)** `D:\my-works\video-lab\explainer-studio`: `packages/kit` (all visuals, audio, spec schema, tests) · `packages/studio` (the one Remotion project; `EPISODE=<id>`) · `tools/` (`studio.py` CLI, `studio/*.mjs`) · `docs/` (process, `tasks/episode-N/`, `reports/episode-N/`, this pack) · `vendor/video-shotcraft` (read-only submodule: shot recipes) · `trials/`.
-- **Episodes (NOT git)** `D:\my-works\video-lab\explainer-episodes\epNN-slug\`: `episode.yaml`, `BRIEF.md`, `script/`, `audio/`, `lexicon.yaml`, `storyboard/` (+ `APPROVED`, `decisions.md`), `build/` (generated), `renders/` (generated: `scenes/` cache, `final/`, `qa/`). `_channel/` holds profile/banner/watermark art.
+- **Episodes (NOT git)** `D:\my-works\video-lab\explainer-episodes\system-design\epNN-slug\` (AI course lessons: `ai\claude-course\claude-course-MM-LL-slug\`, joined video in `ai\claude-course\_full-course\`): `episode.yaml`, `BRIEF.md`, `script/`, `audio/`, `lexicon.yaml`, `storyboard/` (+ `APPROVED`, `decisions.md`), `build/` (generated), `renders/` (generated: `scenes/` cache, `final/`, `qa/`). `_channel/` holds profile/banner/watermark art.
 - Any visual an episode needs becomes a **kit component** (props-driven, tested) — never code in an episode folder.
 
 ## CLI (repo root; this machine: `.venv\Scripts\python tools/studio.py …`)

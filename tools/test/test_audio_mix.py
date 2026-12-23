@@ -20,7 +20,7 @@ class MixerTimeline(unittest.TestCase):
         os.makedirs(TMP, exist_ok=True)
         root = tempfile.mkdtemp(dir=TMP)
         try:
-            ep = os.path.join(root, "ep99-test")
+            ep = os.path.join(root, "system-design", "ep99-test")
             os.makedirs(os.path.join(ep, "build", "audio"))
             sine_wav(os.path.join(ep, "build", "audio", "S01.wav"), 2.0)
             total = 150   # 5 s @ 30 fps

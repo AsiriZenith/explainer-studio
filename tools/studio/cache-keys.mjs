@@ -206,10 +206,12 @@ const assetParts = (files) => {
 };
 
 // ---------------------------------------------------------------- glue
+/** files whose text changed without any effect on a picture: new hash → the hash that finished chunks were made with. Any later edit gets its own hash again. */
+const SAME_PICTURE = { '33ba3f457157': '98f1359d83d5' }; // TASK-037: remotion.config.ts only finds the episode folder in another way
 const glueParts = () => {
   const g = {};
   for (const f of [path.join(STUDIO, 'src', 'SceneRenderer.tsx'), path.join(STUDIO, 'src', 'Root.tsx'), path.join(STUDIO, 'src', 'kit.ts'), path.join(STUDIO, 'src', 'index.ts'),
-    path.join(STUDIO, 'remotion.config.ts'), path.join(STUDIO, 'package.json'), path.join(STUDIO, 'package-lock.json')]) g[rel(f)] = short(readNorm(f));
+    path.join(STUDIO, 'remotion.config.ts'), path.join(STUDIO, 'package.json'), path.join(STUDIO, 'package-lock.json')]) { const h = short(readNorm(f)); g[rel(f)] = SAME_PICTURE[h] ?? h; }
   g['ENGINE_CACHE_VERSION'] = String(ENGINE_CACHE_VERSION);
   return g;
 };

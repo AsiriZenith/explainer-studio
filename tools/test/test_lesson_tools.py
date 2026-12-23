@@ -10,7 +10,9 @@ import queue_cmd as Q  # noqa: E402
 import stills_cmd as S  # noqa: E402
 import voice as V  # noqa: E402
 
-A, B, C = "ai-m01-l01-a", "ai-m01-l02-b", "ai-m01-l03-c"
+A, B, C = "claude-course-01-01-a", "claude-course-01-02-b", "claude-course-01-03-c"
+HOME = os.path.join("ai", "claude-course")
+LOG = os.path.join(HOME, "_full-course", "queue-log.md")
 
 
 class Base(unittest.TestCase):
@@ -27,14 +29,14 @@ class Base(unittest.TestCase):
 
 class Queue(Base):
     def lesson(self, lid):
-        os.makedirs(os.path.join(self.root, lid, "renders"))
-        open(os.path.join(self.root, lid, "episode.yaml"), "w").close()
+        os.makedirs(os.path.join(self.root, HOME, lid, "renders"))
+        open(os.path.join(self.root, HOME, lid, "episode.yaml"), "w").close()
 
     def go(self, ids, runner, **kw):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            code = Q.run(ids, "draft", "demo", 1, runner=runner)
-        return code, out.getvalue(), open(os.path.join(self.root, "_courses", "demo", "queue-log.md"), encoding="utf-8").read()
+            code = Q.run(ids, "draft", "claude-developer", 1, runner=runner)
+        return code, out.getvalue(), open(os.path.join(self.root, LOG), encoding="utf-8").read()
 
     def test_a_failure_is_written_down_and_the_next_lesson_starts(self):
         for x in (A, C):
@@ -45,12 +47,12 @@ class Queue(Base):
             ran.append(lid)
             if lid == A:
                 return 1, "== build\n\nSTOPPED at build (scene S03): S03: letter | too long\nFix that, then run the same command again"
-            json.dump({"frames": 12019, "video": f"{lid}-draft.mp4"}, open(os.path.join(self.root, lid, "renders", "last-render-draft.json"), "w"))
+            json.dump({"frames": 12019, "video": f"{lid}-draft.mp4"}, open(os.path.join(self.root, HOME, lid, "renders", "last-render-draft.json"), "w"))
             return 0, ""
         code, out, log = self.go([A, B, C], runner)
         self.assertEqual((code, ran), (1, [A, C]))
         self.assertIn(f"| {A} | FAILED | – | 0:00 | STOPPED at build (scene S03): S03: letter / too long |", log)
-        self.assertIn(f"| {B} | FAILED | – | 0:00 | there is no such lesson folder |", log)
+        self.assertIn(f"| {B} | FAILED | – | 0:00 | Episode folder not found: ", log)
         self.assertIn(f"| {C} | ok | 6:41 | 0:00 | {C}-draft.mp4 |", log)
         self.assertIn("1 of 3 ok", log)
         self.assertIn(f"| {C} | ok |", out)
@@ -58,7 +60,7 @@ class Queue(Base):
     def test_the_log_is_there_after_every_lesson_and_keeps_older_runs(self):
         for x in (A, B):
             self.lesson(x)
-        path = os.path.join(self.root, "_courses", "demo", "queue-log.md")
+        path = os.path.join(self.root, LOG)
         os.makedirs(os.path.dirname(path))
         open(path, "w", encoding="utf-8").write("# Queue log (newest first)\n\n## 2020-01-01 00:00:00 — until draft — 1 of 1 ok\n\nold table\n")
         seen = []
@@ -92,7 +94,7 @@ class Queue(Base):
         self.assertRaisesRegex(SystemExit, "another queue is running", Q.single)
         f.close()
         Q.single().close()
-        self.assertRaisesRegex(SystemExit, "listed twice", Q.run, [A, A], "draft", "demo", 1)
+        self.assertRaisesRegex(SystemExit, "listed twice", Q.run, [A, A], "draft", "claude-developer", 1)
 
     def test_what_make_said(self):
         self.assertEqual(Q.reason("x\n\x1b[31mBad thing\x1b[0m\nRendered 5/100\n\n"), "Bad thing")
@@ -142,10 +144,10 @@ class Template(Base):
     def new(self, lid):
         r = subprocess.run([sys.executable, "-X", "utf8", os.path.join(REPO, "tools", "studio.py"), "new", lid], capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PYTHONUTF8": "1"})
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        return os.path.join(self.root, lid)
+        return os.path.join(self.root, HOME, lid)
 
     def test_a_new_lesson_is_dark_and_starts_with_the_hook(self):
-        d = self.new("ai-m03-l02-tool-use")
+        d = self.new("claude-course-03-02-tool-use")
         ep = yaml.safe_load(open(os.path.join(d, "episode.yaml"), encoding="utf-8"))
         self.assertEqual((ep["look"], ep["series"]), ("night", "Build with Claude: Full Developer Course (Unofficial)"))
         self.assertEqual(sorted(os.listdir(os.path.join(d, "script"))), ["S01-hook.md", "S02-title.md"])

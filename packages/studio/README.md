@@ -4,7 +4,7 @@
 project `productions/ep01-load-balancer`). Shared code is `../kit/src` (imported through `src/kit.ts`).
 
 ## How an episode gets in
-- Episode content lives outside git: `<episodes dir>/<id>/` (`EXPLAINER_EPISODES_DIR`, default `../explainer-episodes`).
+- Episode content lives outside git: `<episodes dir>/system-design/<id>/` or `ai/claude-course/<id>/`, found by the id (`EXPLAINER_EPISODES_DIR`, default `../explainer-episodes`).
 - `node ../../tools/studio/stage.mjs <id>` rebuilds `<episode>/build/`: `public/` (kit fonts + sfx/bgm + the episode's VO as
   `vo/<id>.wav` from `build/audio`). Remotion serves only its public dir, so renders pass
   `--public-dir=<episode>/build/public`; `remotion.config.ts` aliases `@episode` → `<episode>/build`.

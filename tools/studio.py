@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """studio.py - episode scaffold, intake and forced alignment (TASK-007). Python 3.12.
 
-  python tools/studio.py new <epNN-slug | ai-mNN-lNN-slug>                                   (ai-... = a lesson of the AI course, TASK-A01)
+  python tools/studio.py new <epNN-slug | claude-course-MM-LL-slug>                          (claude-course-... = a lesson of the AI course: module, lesson, topic)
   python tools/studio.py course <course id> [--module 2]                                     (TASK-A01: finished lessons -> one video, .srt, chapters)
   python tools/studio.py voice  <episode> [--scenes S04,S08] [--force] [--preview | --audition]   (TASK-013: Kokoro narration + speech check)
   python tools/studio.py intake <episode> [--allow-missing-audio]
@@ -11,13 +11,13 @@
   python tools/studio.py export <episode>                                                    (TASK-009: renders/final/ YouTube deliverables)
   python tools/studio.py make   <episode> [--until voice|align|build|draft|final] [--scenes S03,S07] [--skip voice,align] [--no-review]   (TASK-029: the whole chain, cached)
   python tools/studio.py stills <episode> [--scenes S03,S09:120] [--no-build]                (TASK-A03: stills of every beat + contact sheets, no render)
-  python tools/studio.py queue  <lesson> <lesson> ... [--until draft|final]                  (TASK-A03: make, one lesson after the other, log in _courses/)
+  python tools/studio.py queue  <lesson> <lesson> ... [--until draft|final]                  (TASK-A03: make, one lesson after the other, log in ai/claude-course/_full-course/)
   python tools/studio.py review <episode> [--gate preview|draft|final]                       (TASK-029: renders/review/index.html)
   python tools/studio.py guide <episode>                                                     (TASK-025: companion/*-guide.md -> <slug>-guide.pdf + .html)
   python tools/studio.py publish-guide <episode> [--keep-pdf]                                             (TASK-025: copy the guide into the guides site folder, regenerate index)
 
-<episode> is an episode id inside the episodes folder (env EXPLAINER_EPISODES_DIR, default ../explainer-episodes)
-or a path to an episode folder. Contract: docs/HANDOVER.md. Deterministic and re-runnable; the only network use is the
+<episode> is an episode id; its folder is found by the id (tools/lib/episodes_dir.py): epNN-... in system-design/, claude-course-MM-LL-... in
+ai/claude-course/ of the episodes folder (env EXPLAINER_EPISODES_DIR, default ../explainer-episodes). A path to an episode folder works too. Contract: docs/HANDOVER.md. Deterministic and re-runnable; the only network use is the
 one-time Whisper model download (align, voice).
 """
 import argparse, atexit, difflib, hashlib, json, os, re, shutil, subprocess, sys, tempfile, wave
@@ -42,7 +42,7 @@ def _clean_tmp():
 
 atexit.register(_clean_tmp)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
-from episodes_dir import episode_dir, episodes_root  # noqa: E402
+from episodes_dir import EPISODE_ID, ID_HELP, LESSON_ID, episode_copies, episode_dir, episode_home  # noqa: E402
 from textnorm import norm_tokens  # noqa: E402
 
 import yaml  # noqa: E402
@@ -85,17 +85,14 @@ def need_tool(name):
 
 
 # ---------------------------------------------------------------- new
-EPISODE_ID = re.compile(r"^ep\d{2,}-([a-z0-9]+(?:-[a-z0-9]+)*)$")
-LESSON_ID = re.compile(r"^ai-m(\d{2})-l(\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)$")   # TASK-A01: AI course, module NN, lesson NN
-
-
 def cmd_new(a):
     ep, lesson = EPISODE_ID.match(a.episode), LESSON_ID.match(a.episode)
     if not ep and not lesson:
-        raise SystemExit("Id must look like ep02-caching (episode: epNN-slug) or ai-m02-l01-one-request (course lesson: ai-mNN-lNN-slug), lowercase, hyphens.")
-    d = os.path.join(episodes_root(), a.episode)
-    if os.path.exists(d):
-        raise SystemExit(f"Already exists: {d}")
+        raise SystemExit(f"Bad id {a.episode}: {ID_HELP}")
+    d = episode_home(a.episode)
+    there = [d] if os.path.exists(d) else episode_copies(a.episode)
+    if there:
+        raise SystemExit(f"Already exists: {there[0]}")
     slug = (ep or lesson).groups()[-1]
     # episodes: "Database Sharding" (as before); lessons: "One request"
     fill = {"id": a.episode, "title": slug.replace("-", " ").title() if ep else slug.replace("-", " ").capitalize()}
@@ -1217,8 +1214,8 @@ def main():
     p.add_argument("episode")
     p.add_argument("--keep-pdf", action="store_true", help="do not rebuild the PDF: copy the existing <episode>/<slug>.pdf to the site as is (fails if missing)")
     p.set_defaults(fn=cmd_publish_guide)
-    p = sub.add_parser("course", help="join the finished lessons of _courses/<id>/course.yaml: one mp4 (picture copied, sound encoded once), .srt, chapters")
-    p.add_argument("course", help="course id, or a path to a course.yaml (output goes to final/ beside it)")
+    p = sub.add_parser("course", help="join the finished lessons of a course (claude-developer: ai/claude-course/_full-course/course.yaml): one mp4 (picture copied, sound encoded once), .srt, chapters")
+    p.add_argument("course", help="course id (claude-developer), or a path to a course.yaml (output goes to final/ beside it)")
     p.add_argument("--module", type=int, help="only the lessons of this module")
     p.set_defaults(fn=cmd_course)
     p = sub.add_parser("stills", help="full-size stills of every scene at its beats + contact sheets in renders/review/; no render needed (TASK-A03)")
@@ -1229,7 +1226,7 @@ def main():
     p = sub.add_parser("queue", help="run `make` for several lessons, strictly one after the other; a failed lesson is written down and the next one starts (TASK-A03)")
     p.add_argument("lessons", nargs="+", help="lesson ids, in this order")
     p.add_argument("--until", choices=["draft", "final"], default="draft")
-    p.add_argument("--course", default="claude-developer", help="the log goes to _courses/<course>/queue-log.md")
+    p.add_argument("--course", default="claude-developer", help="the log goes to queue-log.md in the folder of this course (claude-developer: ai/claude-course/_full-course/)")
     p.add_argument("--max-minutes", type=int, default=120, help="stop a lesson that takes longer than this and go on (default 120)")
     p.set_defaults(fn=cmd_queue)
     a = ap.parse_args()

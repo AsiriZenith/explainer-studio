@@ -5,11 +5,10 @@ EVERY lesson, so a power cut loses nothing; the PC does not go to sleep while it
 cheap: finished steps are cached. The full output of each lesson is in .cache/queue/<lesson>.log."""
 import json, os, re, shutil, subprocess, sys, time
 
-from episodes_dir import episodes_root
+from episodes_dir import course_dir, episodes_root, find_episode
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 WORK = os.path.join(REPO, ".cache", "queue")
-LESSON = re.compile(r"^(ai-m\d{2}-l\d{2}|ep\d{2,})-[a-z0-9-]+$")
 MIN_FREE_GB = 5
 
 
@@ -106,19 +105,20 @@ def single():
 def run(lessons, until, course, max_minutes, runner=make_one):
     if len(set(lessons)) != len(lessons):
         raise SystemExit("a lesson is listed twice")
+    path = os.path.join(course_dir(course), "queue-log.md")
     lock = single()
-    path = os.path.join(episodes_root(), "_courses", course, "queue-log.md")
     start, rows, done = time.strftime("%Y-%m-%d %H:%M:%S"), [], False
     keep_awake(True)
     try:
         for i, lid in enumerate(lessons):
-            ed, t0 = os.path.join(episodes_root(), lid), time.time()
+            t0 = time.time()
             print(f"[{i + 1}/{len(lessons)}] {time.strftime('%H:%M')} {lid} …", flush=True)
             row = {"id": lid, "result": "FAILED", "length": "–", "note": ""}
             free = shutil.disk_usage(episodes_root()).free / 1e9
             try:
-                if not LESSON.match(lid) or not os.path.isfile(os.path.join(ed, "episode.yaml")):
-                    row["note"] = "there is no such lesson folder"
+                ed = find_episode(lid)
+                if not os.path.isfile(os.path.join(ed, "episode.yaml")):
+                    row["note"] = f"no episode.yaml in {ed}"
                 elif free < MIN_FREE_GB:
                     row["note"] = f"only {free:.1f} GB free on the disk, a lesson needs up to {MIN_FREE_GB}"
                 else:
@@ -128,6 +128,8 @@ def run(lessons, until, course, max_minutes, runner=make_one):
                         row.update(result="ok", length=fmt(sec) if sec else "–", note=video)
                     else:
                         row["note"] = f"stopped after {max_minutes} minutes: {reason(out)}" if code is None else reason(out)
+            except SystemExit as e:     # no such lesson, or its folder is in the wrong place
+                row["note"] = str(e)[:220].replace("|", "/").replace("\n", " ")
             except Exception as e:      # noqa: BLE001  one lesson may never end the night
                 row["note"] = f"{type(e).__name__}: {e}"[:220].replace("|", "/").replace("\n", " ")
             row["took"] = fmt(time.time() - t0)

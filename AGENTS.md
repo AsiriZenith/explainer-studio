@@ -5,7 +5,8 @@ not product promos. Upstream shot recipes live in the git submodule `vendor/vide
 
 **Code in git, content outside git.** This repo is the engine. Episode content (briefs, scripts, audio, storyboards,
 generated data, renders) lives in the episodes folder `D:\my-works\video-lab\explainer-episodes\` (default `../explainer-episodes`,
-override with env `EXPLAINER_EPISODES_DIR`; resolver: `tools/lib/episodes_dir.py` / `tools/lib/episodes-dir.mjs`). Never commit
+override with env `EXPLAINER_EPISODES_DIR`), one folder per category: `system-design\epNN-slug\` and `ai\claude-course\claude-course-MM-LL-slug\`.
+Commands take only the id; the folder rule is in `tools/lib/episodes_dir.py` / `tools/lib/episode-place.mjs`. Never commit
 episode content, audio or video (only `packages/kit/public/audio/` assets are tracked).
 
 Layout: `packages/kit/` (shared components, tests) · `packages/studio/` (the ONE Remotion project; renders any episode via

@@ -8,7 +8,7 @@ import datetime, hashlib, json, os, re, subprocess, wave
 import yaml
 
 from course import SR, chapter_lines, chapter_problems, frame_to_sample, join_srt, read_course, starts, yt_time
-from episodes_dir import episodes_root
+from episodes_dir import course_dir, find_episode
 
 BYTES = 4   # s16le stereo
 
@@ -34,11 +34,14 @@ def probe_video(path):
     return {k: str(p.get(k)) for k in keys}, int(p["nb_frames"])
 
 
-def load_lesson(root, lid):
+def load_lesson(lid):
     """-> (lesson dict, problem or None)"""
-    ed = os.path.join(root, lid)
+    try:
+        ed = find_episode(lid)
+    except SystemExit as e:
+        return None, f"{lid}: {e}"
     if not os.path.isfile(os.path.join(ed, "episode.yaml")):
-        return None, f"{lid}: there is no such lesson folder in {root}"
+        return None, f"{lid}: no episode.yaml in {ed}"
     mf = os.path.join(ed, "renders", "final", "manifest.json")
     if not os.path.isfile(mf):
         return None, f"{lid}: not finished, it has no final export (run: python tools/studio.py export {lid})"
@@ -98,7 +101,7 @@ def loudness(path):
 
 def course(ref, module, tmp):
     direct = os.path.isfile(ref)
-    path = os.path.abspath(ref) if direct else os.path.join(episodes_root(), "_courses", ref, "course.yaml")
+    path = os.path.abspath(ref) if direct else os.path.join(course_dir(ref), "course.yaml")
     if not os.path.isfile(path):
         raise SystemExit(f"No course manifest: {path}")
     data = yaml.safe_load(open(path, encoding="utf-8")) or {}
@@ -106,7 +109,7 @@ def course(ref, module, tmp):
     lessons = []
     if not problems:
         for lid in ids:
-            l, bad = load_lesson(episodes_root(), lid)
+            l, bad = load_lesson(lid)
             problems.append(bad) if bad else lessons.append(l)
     if not problems:
         ref_l = lessons[0]

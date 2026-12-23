@@ -20,7 +20,7 @@ aesthetic rules, sound design, independent final review) and replace its **proce
 
 ## Vocabulary
 
-- **Episode** — one 5–8 min video (`<episodes dir>/epNN-slug/`, outside git; see CLAUDE.md).
+- **Episode** — one 5–8 min video (`<episodes dir>/system-design/epNN-slug/`, outside git; see CLAUDE.md).
 - **Scene** — one idea / one narration paragraph (20–60s). One storyboard file each.
 - **Beat** — one motion event inside a scene (a node appears, a line flies, a label lands).
   Beats come from shot recipes (cards) and are synced to narration words.
@@ -133,7 +133,7 @@ The phases table above is the long form; the gates are how it is run now.
 ## Engineering rules
 
 - One Remotion project for all episodes: `packages/studio/` (`EPISODE=<id>`, staged by `tools/studio/stage.mjs`), 1920×1080 @ 30fps.
-  Code in git, content outside git: episode files live in `<episodes dir>/epNN-slug/`. A visual an episode needs becomes a
+  Code in git, content outside git: episode files live in `<episodes dir>/system-design/epNN-slug/` (lessons: `ai/claude-course/`). A visual an episode needs becomes a
   kit component — never code inside an episode folder.
 - Shared, props-driven components live in `packages/kit/` (theme, fonts, fixtures copy,
   NetworkGraph, caption layer, adapted kit items). The studio imports from it.

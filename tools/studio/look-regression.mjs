@@ -7,6 +7,7 @@
 // against one run cannot prove anything about those stills. Render them again (--only, new tags) with both engines and give all tags to compare: a still counts
 // as equal only when a picture of the new engine is EXACTLY (every pixel) a picture the old engine also made. No tolerance is applied.
 // Big chapter titles in motion (frame 30) may never match exactly: the old engine drew 3 to 5 different pictures of them in five tries (REPORT-A01).
+// Both engine folders must know the category folders (TASK-037 or later).
 // Reads the episode folders, never writes there: the built data is copied to .cache/look-regression/episodes/ and everything else goes to .cache/look-regression/.
 // Frames: every scene at 60 % of its length, plus frame 30 of a chapter's first scene (the big chapter title), so each component used so far is covered.
 import { spawn, spawnSync } from 'node:child_process';
@@ -14,7 +15,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { episodesRoot, REPO } from '../lib/episodes-dir.mjs';
+import { episodeHome } from '../lib/episode-place.mjs';
+import { episodeDir, REPO } from '../lib/episodes-dir.mjs';
 
 const ROOT = path.join(REPO, '.cache', 'look-regression');
 const EPS = path.join(ROOT, 'episodes');
@@ -35,9 +37,9 @@ const sh = (cmd, args, o) => new Promise((ok, no) => {
 });
 
 async function renderEpisode(engine, tag, ep, renderer) {
-  const build = path.join(EPS, ep, 'build'), work = path.join(ROOT, tag, ep), pub = path.join(work, 'public'), bundle = path.join(work, 'bundle'), out = path.join(ROOT, tag, 'stills');
+  const build = path.join(episodeHome(EPS, ep), 'build'), work = path.join(ROOT, tag, ep), pub = path.join(work, 'public'), bundle = path.join(work, 'bundle'), out = path.join(ROOT, tag, 'stills');
   fs.mkdirSync(build, { recursive: true }); fs.mkdirSync(out, { recursive: true });
-  const src = path.join(episodesRoot(), ep, 'build', 'scenes.json'), copy = path.join(build, 'scenes.json');
+  const src = path.join(episodeDir(ep), 'build', 'scenes.json'), copy = path.join(build, 'scenes.json');
   if (!fs.existsSync(copy)) fs.copyFileSync(src, copy);                   // the first run keeps the data: both engines get the same file
   const kitPublic = path.join(engine, 'packages', 'kit', 'public');
   fs.rmSync(pub, { recursive: true, force: true });

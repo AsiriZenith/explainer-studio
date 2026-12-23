@@ -27,7 +27,7 @@ audience. Full brief: `docs/CHANNEL.md` in project knowledge.
 ## Repos and folders (Windows, connected through the Claude desktop app)
 - Engine (git, private GitHub): `D:\my-works\video-lab\explainer-studio`.
   Remotion 4 + TypeScript, `packages/kit` and `packages/studio`, CLI `python tools/studio.py` (`.venv\Scripts\python`; the docs call it `studio`).
-- Episodes (content, NOT git): `D:\my-works\video-lab\explainer-episodes\epNN-slug\`.
+- Episodes (content, NOT git): `D:\my-works\video-lab\explainer-episodes\system-design\epNN-slug\`; AI course lessons in `…\ai\claude-course\claude-course-MM-LL-slug\`.
 - Read-only references: `D:\video-shotcraft` (also `vendor/video-shotcraft` submodule),
   `D:\my-works\video-lab\technical-story-engine` (named in CLAUDE.md but **not on disk at 2026-12-15**), `D:\my-works\lemo-opuscar`.
   - lemo-opuscar `.md` files must never be copied (CC BY-NC).
