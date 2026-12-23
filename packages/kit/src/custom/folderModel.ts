@@ -12,6 +12,8 @@ export const BOX = { w: 236, left: 96, right: 1588, name: 44 } as const;
 export const FOLDER = { w: 602, home: 348, dest: 970, tab: 58, pad: 14, row: 66, gap: 10, pin: 70 } as const;
 /** `mark` = the width of a ✓ / ✗, `markGap` = the free space before it, `end` = the free space after it (or after the text) */
 export const LETTER = { size: 36, bar: 10, padL: 26, padR: 14, mark: 36, markGap: 10, end: 18 } as const;
+/** the line under Claude's name: this narrow, so that "reads / 1 letter" always takes two lines and "remembers" keeps clear of the edge */
+export const SAYS = { size: 34, w: BOX.w - 40 } as const;
 export const letterW = FOLDER.w - 2 * FOLDER.pad;
 /** where text and mark of a letter lie, from its left edge. The user's bar is on the left, Claude's on the right. */
 export const letterPlace = (role: Letter['role'], marked: boolean) => {

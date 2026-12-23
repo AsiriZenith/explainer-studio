@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FOLDER, BOX, LETTER, buildFolder, folderProblems, letterPlace, letterW, type FolderStoryProps } from '../src/custom/folderModel';
+import { FOLDER, BOX, LETTER, SAYS, buildFolder, folderProblems, letterPlace, letterW, type FolderStoryProps } from '../src/custom/folderModel';
 import { CUSTOM_NAMES } from '../src/spec/schema';
 import { buildEpisode, type BuildInput } from '../src/spec/build';
 import { CORAL_FAILURE, COURSE_ONLY, paletteOf } from '../src/theme/palette';
@@ -105,6 +105,11 @@ describe('FolderStory: 36 px letters with room for the mark', () => {
     const t = 'How about an almond cakes?';
     expect(folderProblems(buildFolder(p(t, 'assistant', false)))).toEqual([]);
     expect(folderProblems(buildFolder(p(t, 'assistant', true)))[0]).toMatch(/beside its mark: shorten it/);
+  });
+  it('the line in the box of Claude: "remembers" fits, "reads 1 letter" always breaks after "reads"', () => {
+    const w = (t: string) => interWidth(t, SAYS.size, 600);
+    expect(w('remembers')).toBeLessThanOrEqual(SAYS.w);
+    for (const n of ['1 letter', '2 letters', '5 letters']) { expect(w(n)).toBeLessThanOrEqual(SAYS.w); expect(w(`reads ${n}`)).toBeGreaterThan(SAYS.w); }
   });
   it('boxes and folders are symmetric and do not overlap', () => {
     expect(BOX.right + BOX.w).toBe(1920 - BOX.left);
