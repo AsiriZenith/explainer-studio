@@ -48,7 +48,7 @@ async function renderEpisode(engine, tag, ep, renderer) {
   const browser = await renderer.openBrowser('chrome', { chromiumOptions: { gl: GL } });
   try {
     const comps = await renderer.getCompositions(bundle, { puppeteerInstance: browser, inputProps: {} });
-    for (const s of data.scenes) for (const s of data.scenes) for (const frame of framesOf(s)) {
+    for (const s of data.scenes) for (const frame of framesOf(s)) {
       if (ONLY && !ONLY.includes(`${ep.slice(0, 4)}-${s.id}-f${frame}`)) continue;
       const composition = comps.find((c) => c.id === `Scene-${s.id}`);
       await renderer.renderStill({ composition, serveUrl: bundle, frame, output: path.join(out, `${ep.slice(0, 4)}-${s.id}-f${frame}-${s.custom?.component ?? s.type}.png`), imageFormat: 'png', puppeteerInstance: browser, chromiumOptions: { gl: GL }, timeoutInMilliseconds: 90000, inputProps: {} });
