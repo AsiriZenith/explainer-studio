@@ -66,7 +66,7 @@ Nothing deleted. Proposed, only when you say so:
 
 | Path | Size |
 |---|---|
-| `D:\my-works\video-lab\explainer-studio-ai\.cache\` (test pictures and bundles of A01 and A02) | about 1.8 GB |
+| `D:\my-works\video-lab\explainer-studio-ai\.cache\` (test pictures and bundles of A01 and A02) | 3.3 GB |
 | `D:\my-works\video-lab\explainer-episodes\ai-m02-l01-one-request\renders\ai-m02-l01-one-request-S03+S04+S06+S07+S08+S09+S10+S12+S13-draft.mp4` (short test video) | 10 MB |
 
 The lesson folder is 792 MB, mostly sound files. The `anthropic` test package (59 MB) is in a temporary folder outside the repo.
