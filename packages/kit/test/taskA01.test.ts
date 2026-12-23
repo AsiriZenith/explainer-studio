@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { CUSTOM_COMPONENTS, CUSTOM_TIMELINES } from '../src/custom/registry';
 import { codeProblems, fitCode, lineFocusAt, parseLines, tokenizeLine, type CodePanelProps } from '../src/custom/codeModel';
-import { examProblems, lessonProblems, lessonTitle, type ExamCardProps } from '../src/custom/examModel';
+import { examLayout, examProblems, lessonProblems, lessonTitle, type ExamCardProps } from '../src/custom/examModel';
 import { buildFolder, folderProblems, type FolderStoryProps } from '../src/custom/folderModel';
 import { reasonAt, replyProblems, type ReplyCardsProps } from '../src/custom/replyModel';
 import { SEND_F, checkFolder, namesAt, rightAt, simulateFolder, type FolderEvent, type Letter } from '../src/folder';
@@ -197,6 +197,9 @@ describe('ReplyCards, ExamCard, LessonCard', () => {
   const exam: ExamCardProps = { eyebrow: 'Exam', question: 'What fixes it?', correct: 'C', answerAt: 100, cueText: 'Pause', options: [{ key: 'A', text: 'one', at: 10, reason: { text: 'no', at: 120 } }, { key: 'B', text: 'two', at: 20, reason: { text: 'no', at: 130 } }, { key: 'C', text: 'three', at: 30 }] };
   it('exam rules', () => {
     expect(examProblems(exam)).toEqual([]);
+    const four = { ...exam, question: 'word '.repeat(34), options: [...exam.options, { key: 'D', text: 'four', at: 40, reason: { text: 'no', at: 140 } }] };
+    expect(examLayout(four).q).toHaveLength(3);
+    expect(examProblems(four)).toEqual([]);                     // the fullest card: three lines, four options
     expect(examProblems({ ...exam, correct: 'D' }).join()).toMatch(/there is no option D/);
     expect(examProblems({ ...exam, answerAt: 125 })[0]).toMatch(/gives the answer away/);
     expect(examProblems({ ...exam, options: exam.options.map((o) => (o.key === 'A' ? { ...o, reason: { text: 'long words '.repeat(12), at: 120 } } : o)) })[0]).toMatch(/2 fit/);

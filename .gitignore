@@ -20,3 +20,6 @@ episodes/
 # Local tooling (TASK-007): python venv + model/pip caches
 .venv/
 .cache/
+
+# Stills for review (content of a lesson, not code)
+docs/reports/ai-course/stills-*/
