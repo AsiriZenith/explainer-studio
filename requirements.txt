@@ -12,3 +12,5 @@ espeakng-loader==0.2.4
 phonemizer==3.6.0
 soundfile==0.14.0
 soxr==1.2.0
+# review page, contact sheets, channel art (tools/studio/{review,qa,channel_art}.py)
+pillow==13.0.0
