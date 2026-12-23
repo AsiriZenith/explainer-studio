@@ -92,3 +92,12 @@ Per-episode switches live in `episode.yaml` → `channel.branding` (all optional
 
 Channel art (profile, banner, watermark): `python tools/studio/channel_art.py <episode>` → `<episodes dir>/_channel/`. Thumbnails carry the
 mark top-left (`brand: false` in `thumbnails.json` to omit). Raster limits: the mark is ≈ 825 px; use ≤ 1.25× upscale. Anything bigger needs a vector (SVG) logo.
+
+## 12. AI playlist: Claude Developer course (TASK-A01)
+
+A separate playlist on the same channel. It must not look like the system design series, and it must not look official.
+
+- **White look** (`look: white`): white stage, one orange accent. The dark look stays with system design.
+- **Unofficial.** Say so in the description of every upload and of the playlist ("unofficial course, not affiliated with Anthropic"). Exam-style questions are our own, never copied from an exam.
+- **No Claude logo and no Anthropic logo**, anywhere: not in the video, the thumbnail or the playlist picture. The word "Claude" as plain text is fine. The orange box is only a box.
+- Lessons have no channel intro and no outro: a silent title card, then the lesson. They are joined into one long video later.
