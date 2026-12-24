@@ -37,7 +37,7 @@ And what if you really do run out of space? Two things can happen. If your reque
 > screen: two lanes: "too long before it starts" → error 400 "prompt is too long" · "full while writing" → a reply stops mid-sentence, stop_reason card `"model_context_window_exceeded"` ✗
 
 ## S07 · Three ways to keep it clean
-So how do you keep the desk clean? There are three good habits. First: choose. Send the two pages that matter, not the whole folder. For Sam, that means this year's ticket rules, and nothing else. Second: summarize. When a conversation gets very long, replace the old part with a short summary, and keep the newest messages as they are. The API can even do this for you. That's called compaction. Third: clear. Old results from tools are often useless later, so take them off the desk. You'll see all three again later in this course.
+So how do you keep the desk clean? There are three good habits. First: choose. Send the two pages that matter, not the whole folder. For Sam, that means this year's ticket rules, and nothing else. Second: summarize. When a conversation gets very long, replace the old part with a short summary. The API can even do this for you. That's called compaction. Third: clear. Old results from tools are often useless later, so take them off the desk. You'll see all three again later in this course.
 
 > screen: three moves on the desk: "choose" (two pages stay), "summarize" (a pile becomes one note), "clear" (old tool results leave) · name chip "compaction" on its sentence
 
@@ -58,5 +58,6 @@ Three things to remember. One: the context window is the model's desk. Everythin
 - Everything here: https://platform.claude.com/docs/en/build-with-claude/context-windows : "working memory", what counts, context rot, 400 "prompt is too long", `model_context_window_exceeded` (Claude 4.5 models and newer), compaction (beta).
 - 1M tokens ≈ 555k words: https://platform.claude.com/docs/en/models/overview
 - Do not say that caching makes the window larger: cached tokens still count.
+- Correction 2026-12-24 (S07): "keep the newest messages as they are" was removed. On newer models, kept messages with thinking blocks fail after the part before them was replaced: https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks
 - Years on the papers: 2026 and 2025 on screen only, the voice says "this year" and "last year".
 - **Pronoun:** Sam is "he" in S01. Change it there if you want another one.

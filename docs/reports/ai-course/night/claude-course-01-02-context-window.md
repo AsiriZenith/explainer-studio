@@ -1,7 +1,9 @@
 # Night report: claude-course-01-02-context-window (2026-12-24)
 
-**Draft ready, 5:01** (9,033 frames, −14.1 LUFS). No `APPROVED`, no final, no push.
+**Draft ready, 4:58** (8,951 frames, −14.1 LUFS). No `APPROVED`, no final, no push.
 `explainer-episodes\ai\claude-course\claude-course-01-02-context-window\renders\claude-course-01-02-context-window-draft.mp4`
+
+**Correction (2026-12-24, TASK-NIGHT-FIX-SUMMARY):** S07 no longer says that the newest messages stay "as they are" (on newer models that can be an error 400). New voice for S07; all eight old messages become one summary, and the slip beside it is the "next question". The lesson is 3 s shorter; the times below are the new ones.
 
 **New components** (tested; no existing component changed): `DeskStory` (the desk = the context window), `PileChat` (pile of documents, assistant, chat), `WindowBar` (what takes up space, then the real size), `WindowLanes` (two ways to run out of space).
 
@@ -14,10 +16,10 @@
 - New voice rule in `LESSONS-AI-COURSE.md`: "There's no error." was heard as "era". Lesson 1.5 has the same sentence.
 
 **Not sure**
-- I cannot listen. 0:21: two sentences are joined, so the pause is shorter. The speech checker heard "cloud" for "Claude" in S04 and an extra "here" at 3:36 (the level shows silence there). I wrote `asr:` lines for both scenes.
+- I cannot listen. 0:21: two sentences are joined, so the pause is shorter. The speech checker heard "cloud" for "Claude" in S04; there is an `asr:` line for it. The extra "here" in S07 is gone with the new voice.
 - 1:40: the voice says "550 thousand", the screen 555,000. Both are from the script; I did not check them again.
 - "Changes are free" and "$50" are my invented story details. The bar "most apps: far from full" is a drawing, not a measurement.
-- 4:04: options A and B break into two lines; the reasons are small on a phone (`ExamCard` is approved).
+- 4:01: options A and B break into two lines; the reasons are small on a phone (`ExamCard` is approved).
 - Outside the two folders: my first speech test started a model download into `~\.cache\huggingface\hub\models--Systran--faster-whisper-small.en`. I stopped using it; an incomplete download (about 2.5 MB) is left there. You can delete it.
 
 **Watch these five** (full list: `renders\review\watch.md`)

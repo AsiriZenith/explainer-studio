@@ -45,7 +45,7 @@ Now back to Lena. The first version of this app had no conversation ID. It had o
 > screen: the desk again: one folder, notes of Omar (teal) and Lena (violet) land mixed in it, ✗ · then the folder splits into two, each note flies into its own ✓ · a small check "belongs to Lena?" ✓ before the folder opens
 
 ## S06 · The folder gets thicker
-There's one more thing about folders. They grow. Let's use toy numbers: every message is one hundred tokens. The first request sends one hundred. The second sends the first question, the first answer, and the new question: three hundred. The third one, five hundred. After ten questions, the guest has typed just one thousand tokens. But Claude has read ten thousand. That's normal, because the whole folder travels every time. Prompt caching makes it much cheaper. And when a folder gets really thick, summarize the old part, and keep the newest messages as they are.
+There's one more thing about folders. They grow. Let's use toy numbers: every message is one hundred tokens. The first request sends one hundred. The second sends the first question, the first answer, and the new question: three hundred. The third one, five hundred. After ten questions, the guest has typed just one thousand tokens. But Claude has read ten thousand. That's normal, because the whole folder travels every time. Prompt caching makes it much cheaper. And when a folder gets really thick, replace the old pages with a summary. The API can even write it for you.
 
 > screen: BarList grows: 100, 300, 500 … 1,900 · two counters: "typed 1,000", "read 10,000" · label "toy numbers" · then the oldest bars fold into one small note "summary"
 
@@ -70,6 +70,7 @@ Three things to remember. One: Claude doesn't keep the conversation. Your app lo
 ## Checks and sources (2026-12-24)
 - Stateless by default, send the full history, add the response `content` unchanged as `assistant`: https://platform.claude.com/docs/en/build-with-claude/working-with-messages
 - Append-only history, thinking blocks tied to the conversation (can be a 400 on newer models): https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks and https://platform.claude.com/docs/en/api/errors
+- Correction 2026-12-24 (S06): "keep the newest messages as they are" was removed. Kept messages with thinking blocks fail after the part before them was replaced (same page as above); let the API write the summary, or remove the thinking from the kept messages.
 - Rule change in the middle: a `system` message inside `messages` works on many newer models. Not in the voice, small optional note.
 - Toy math: request n sends 2n − 1 messages. 10 requests: 100 × (1 + 3 + … + 19) = 100 × 100 = 10,000. Typed: 10 × 100 = 1,000. The tenth request sends 1,900.
 - `store` is our own small helper (load, save), not part of the SDK. When it saves JSON, blocks must be turned into plain dictionaries first (`block.to_dict()`). Check that in the fake run.

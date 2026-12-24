@@ -96,6 +96,11 @@ describe('PageStacks', () => {
     for (let n = 4; n < 10; n++) expect(sheetAt(p, n + 1, 0)).toBeGreaterThan(sheetAt(p, n, 0));
   });
   it('stops wrong sums and orders', () => { expect(errorsOf(stacks({}, { read: 9000 }))).toContain('expect read: 9000, it is 10000'); expect(errorsOf(stacks({ read: { text: 'Claude read', at: at(190) } }))).toContain('requests 1, 2, 3'); expect(errorsOf(stacks({ fold: { at: at(400), keep: 10, old_at: at(450), news: 'x', news_at: at(420) } }))).toContain('then cache and summary'); });
+  it('keep 0: every page goes into the note, nothing is said to stay', () => {
+    const fold = { at: at(400), keep: 0, part: 'old pages', old_at: at(450), by: { text: 'the API can write it', at: at(500) } }, p = propsOf<PageStacksProps>(stacks({ fold }));
+    expect(p.fold).toMatchObject({ keep: 0, part: 'old pages', oldAt: 450, by: { at: 500 } }); expect(p.fold).not.toHaveProperty('news'); expect(propsOf<PageStacksProps>(stacks()).fold).toMatchObject({ keep: 5, part: 'old part', news: 'stay as they are' });
+    expect(errorsOf(stacks({ fold: { ...fold, news: 'x', news_at: at(520) } }))).toContain('with keep 0 no page stays'); expect(errorsOf(stacks({ fold: { at: at(400), keep: 5, old_at: at(450) } }))).toContain('need `news`');
+  });
 });
 
 const train = make('PageTrain', { pages: 6, first: 'the rules', add_at: at(30), keep_at: at(50), edit: { page: 2, at: at(80) }, erase: { page: 4, at: at(110) }, cache: { at: at(150), break_at: at(170) }, think: { page: 5, at: at(220), link_at: at(240), fail: 'the request can fail', fail_at: at(280) }, rewind_at: at(330), no_edit: { at: at(360) }, news: { text: 'new rules', at: at(400) }, cut: { at: at(460), text_at: at(500) } });

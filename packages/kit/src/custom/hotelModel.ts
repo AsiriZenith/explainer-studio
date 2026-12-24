@@ -139,9 +139,9 @@ export const sharedWindows = (p: SharedFolderProps): ActivityWindow[] => [w(0), 
 // ── PageStacks ───────────────────────────────────────────────────────────────────────────────────────────
 export type PageStacksProps = Band & {
   count: number; each: number; at: number; /** before the stacks: a folder that gets thicker, then what one page means */ intro?: { growAt: number; unit: string; unitAt: number }; firstAt: number; second: { q: number; a: number; next: number; sumAt: number }; third: { at: number; sumAt: number }; restAt: number; over: number;
-  typed: TextAtF; read: TextAtF; label: string; travel?: number; cache?: TextAtF; fold?: { at: number; keep: number; old: string; oldAt: number; news: string; newsAt: number };
+  typed: TextAtF; read: TextAtF; label: string; travel?: number; cache?: TextAtF; fold?: { at: number; /** 0 = every page goes into the note */ keep: number; part: string; old: string; oldAt: number; news?: string; newsAt?: number; by?: TextAtF };
 };
-export const STACK = { x: 96, step: 133, w: 108, h: 22, pitch: 28, base: 846, /** the first three requests are drawn this much larger */ zoom: 3, side: { x: 1470, w: 354 }, big: { x: 660, w: 600, h: 24, pitch: 31, note: 150 }, go: 34 } as const;
+export const STACK = { x: 96, step: 133, w: 108, h: 22, pitch: 28, base: 846, /** the first three requests are drawn this much larger */ zoom: 3, side: { x: 1470, w: 354 }, big: { x: 660, w: 600, h: 24, pitch: 31, note: 150 }, /** the one large note when no page stays */ all: { x: 560, y: 390, w: 800, h: 320 }, go: 34 } as const;
 /** request n sends the whole folder: n questions and n − 1 answers */
 export const sheetsOf = (n: number) => 2 * n - 1;
 export const stackTotals = (p: { count: number; each: number }) => ({ typed: p.count * p.each, read: Array.from({ length: p.count }, (_, i) => sheetsOf(i + 1) * p.each).reduce((a, b) => a + b, 0), last: sheetsOf(p.count) * p.each });
@@ -154,12 +154,15 @@ export const stacksProblems = (p: PageStacksProps, expect?: { typed?: number; re
   const out: string[] = [], t = stackTotals(p);
   if (STACK.base - sheetsOf(p.count) * STACK.pitch < 210) out.push('the last stack is too high'); if (STACK.x + (p.count - 1) * STACK.step + STACK.w > STACK.side.x - 20) out.push('too many stacks for one row');
   for (const x of [p.typed, p.read]) fits(out, x.text, 44, STACK.side.w, 'beside the stacks'); if (p.intro) fits(out, p.intro.unit, 64, 940, 'on the page');
-  if (!ordered([p.at, p.intro?.growAt, p.intro?.unitAt, p.firstAt, p.second.q, p.second.a, p.second.next, p.second.sumAt, p.third.at, p.third.sumAt, p.restAt, p.restAt + p.over, p.typed.at, p.read.at, p.travel, p.cache?.at, p.fold?.at, p.fold?.oldAt, p.fold?.newsAt])) out.push('requests 1, 2, 3, the rest, typed, read, then cache and summary');
-  if (p.fold && (p.fold.keep < 1 || p.fold.keep >= sheetsOf(p.count) - 1)) out.push('fold: keep some of the newest pages, not all');
+  if (!ordered([p.at, p.intro?.growAt, p.intro?.unitAt, p.firstAt, p.second.q, p.second.a, p.second.next, p.second.sumAt, p.third.at, p.third.sumAt, p.restAt, p.restAt + p.over, p.typed.at, p.read.at, p.travel, p.cache?.at, p.fold?.at, p.fold?.oldAt, p.fold?.newsAt, p.fold?.by?.at])) out.push('requests 1, 2, 3, the rest, typed, read, then cache and summary');
+  if (p.fold && p.fold.keep >= sheetsOf(p.count) - 1) out.push('fold: keep some of the newest pages, not all');
+  if (p.fold && p.fold.keep > 0 && (p.fold.news === undefined || p.fold.newsAt === undefined)) out.push('fold: the pages that stay need `news` and `news_at`');
+  if (p.fold && p.fold.keep === 0 && (p.fold.news !== undefined || p.fold.newsAt !== undefined)) out.push('fold: with keep 0 no page stays, so leave out `news`');
+  if (p.fold && p.fold.keep > 0 && p.fold.by) out.push('fold: `by` stands under the one large note, it needs keep 0');
   for (const k of ['typed', 'read', 'last'] as const) if (expect?.[k] !== undefined && expect[k] !== t[k]) out.push(`expect ${k}: ${expect[k]}, it is ${t[k]}`);
   return [...out, ...bandProblems('PageStacks', p.tags, p.chips)];
 };
-export const stacksWindows = (p: PageStacksProps): ActivityWindow[] => [w(p.at), ...(p.intro ? [w(p.intro.growAt, 44), w(p.intro.unitAt, 24)] : []), w(p.firstAt), w(p.second.q), w(p.second.a), w(p.second.next), w(p.second.sumAt), w(p.third.at, 40), w(p.third.sumAt), w(p.restAt, p.over + 30), w(p.typed.at, 36), w(p.read.at, 46), ...(p.travel !== undefined ? [w(p.travel, 60)] : []), ...opt(p.cache?.at), ...(p.fold ? [w(p.fold.at, STACK.go), w(p.fold.oldAt, 40), w(p.fold.newsAt)] : []), ...band(p)];
+export const stacksWindows = (p: PageStacksProps): ActivityWindow[] => [w(p.at), ...(p.intro ? [w(p.intro.growAt, 44), w(p.intro.unitAt, 24)] : []), w(p.firstAt), w(p.second.q), w(p.second.a), w(p.second.next), w(p.second.sumAt), w(p.third.at, 40), w(p.third.sumAt), w(p.restAt, p.over + 30), w(p.typed.at, 36), w(p.read.at, 46), ...(p.travel !== undefined ? [w(p.travel, 60)] : []), ...opt(p.cache?.at), ...(p.fold ? [w(p.fold.at, STACK.go), w(p.fold.oldAt, 40), ...opt(p.fold.newsAt), ...opt(p.fold.by?.at)] : []), ...band(p)];
 
 // ── PageTrain ────────────────────────────────────────────────────────────────────────────────────────────
 export type PageTrainProps = Band & {

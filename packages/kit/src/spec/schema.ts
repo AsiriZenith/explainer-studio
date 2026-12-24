@@ -1036,7 +1036,7 @@ export const SharedFolderPropsSchema = z.strictObject({
 });
 export const PageStacksPropsSchema = z.strictObject({
   count: z.number().int().min(4).max(10), each: z.number().int().positive(), at: A, intro: z.strictObject({ grow_at: A, unit: Text(30), unit_at: A }).optional(), first_at: A, second: z.strictObject({ q: A, a: A, next: A, sum_at: A }), third: z.strictObject({ at: A, sum_at: A }), rest_at: A, over: z.number().int().min(20).max(150), typed: TextAt(18), read: TextAt(18), label: Text(24).default('toy numbers'), travel: A.optional(), cache: TextAt(26).optional(),
-  /** the last stack: the old part becomes one summary, `keep` pages stay */ fold: z.strictObject({ at: A, keep: z.number().int().min(1).max(10), old: Text(12).default('summary'), old_at: A, news: Text(18), news_at: A }).optional(), ...courseBand,
+  /** the last stack: the old part becomes one summary, `keep` pages stay (they need `news`); keep 0 = every page folds into one large note, `by` stands under it */ fold: z.strictObject({ at: A, keep: z.number().int().min(0).max(10), part: Text(12).default('old part'), old: Text(12).default('summary'), old_at: A, news: Text(18).optional(), news_at: A.optional(), by: TextAt(26).optional() }).optional(), ...courseBand,
 });
 export const PageTrainPropsSchema = z.strictObject({
   pages: z.number().int().min(4).max(6), first: Text(20), add_at: A, add: Text(16).default('new page'), keep_at: A, edit: z.strictObject({ page: z.number().int(), at: A }), erase: z.strictObject({ page: z.number().int(), at: A }), cache: z.strictObject({ text: Text(20).default('cached'), at: A, break_at: A }),
