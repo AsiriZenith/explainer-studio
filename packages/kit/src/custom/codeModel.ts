@@ -3,6 +3,7 @@ import { interWidth, monoWidth } from '../theme/textWidth';
 import { bandProblems, type MemoryTag, type NameChip } from './flowShared';
 import { freeArea } from './whiteArea';
 import { replyWindows, type ReplyCardsProps } from './replyModel';
+import type { Place } from './taxiModel';
 import type { ActivityWindow } from './timeline';
 
 export type CodeLang = 'python' | 'json';
@@ -17,10 +18,14 @@ export type CodePanelProps = {
   highlight: Array<{ at: number; lines: number[] }>;
   note: Array<{ at: number; line: number; text: string; until?: number }>;
   beside?: { custom: 'ReplyCards'; props: ReplyCardsProps };
+  /** a picture right of the code, one at a time; the panel makes room for it */
+  pics?: Array<{ at: number; place: Exclude<Place, 'sign'>; text?: string }>;
   tags: MemoryTag[]; chips: NameChip[];
 };
 
 const PY = new Set('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(' '));
+/** `match` and `case` are keywords only when they open a block: match x: · case "y": */
+const SOFT = /^\s*(match|case)\s.*:\s*(#.*)?$/;
 const push = (out: CodeToken[], t: string, k: TokenKind) => { const l = out[out.length - 1]; if (!t) return; if (l && l.k === k) l.t += t; else out.push({ t, k }); };
 /** four kinds only. JSON: a key counts as `keyword`, true / false / null too. */
 export const tokenizeLine = (line: string, lang: CodeLang): CodeToken[] => {
@@ -37,7 +42,7 @@ export const tokenizeLine = (line: string, lang: CodeLang): CodeToken[] => {
       i += s.length; continue;
     }
     const word = /^[A-Za-z_][A-Za-z0-9_]*/.exec(line.slice(i))?.[0];
-    if (word) { push(out, word, (lang === 'python' ? PY.has(word) : /^(true|false|null)$/.test(word)) ? 'keyword' : 'rest'); i += word.length; continue; }
+    if (word) { push(out, word, (lang === 'python' ? PY.has(word) || (SOFT.test(line) && line.trimStart().startsWith(word) && !line.slice(0, i).trim()) : /^(true|false|null)$/.test(word)) ? 'keyword' : 'rest'); i += word.length; continue; }
     push(out, ch, 'rest'); i++;
   }
   return out;
@@ -54,10 +59,12 @@ export const parseLines = (raw: string | number, count: number): number[] => {
 export const CODE = { minSize: 34, sizes: [44, 42, 40, 38, 36, 34], lineH: 1.4, padX: 48, padY: 26, maxLines: 14, noteSize: 36, noteGap: 34, dim: 0.55 } as const;
 export const SIDE: Record<CodeSide, { x: number; w: number }> = { full: { x: 96, w: 1728 }, left: { x: 96, w: 1010 }, right: { x: 814, w: 1010 } };
 const noteW = (text: string) => interWidth(`← ${text}`, CODE.noteSize, 600);
+/** with pictures the code gets the left 1330 px, the picture the rest */
+export const PICS = { code: { x: 96, w: 1330 }, x: 1452, w: 372, h: 520, size: 40 } as const;
 export type CodeFit = { size: number; lineH: number; x: number; y: number; w: number; h: number };
 /** the largest size (44 … 34 px) at which every line and note fits. It never goes below 34 px and never wraps: then it is a problem the build reports. */
-export const fitCode = (p: Pick<CodePanelProps, 'lines' | 'side' | 'note' | 'tags' | 'chips'>): { fit?: CodeFit; problems: string[] } => {
-  const area = freeArea(p), side = SIDE[p.side], inner = side.w - 2 * CODE.padX;
+export const fitCode = (p: Pick<CodePanelProps, 'lines' | 'side' | 'note' | 'tags' | 'chips' | 'pics'>): { fit?: CodeFit; problems: string[] } => {
+  const area = freeArea(p), side = p.pics ? PICS.code : SIDE[p.side], inner = side.w - 2 * CODE.padX;
   const need = (size: number) => Math.max(...p.lines.map((l, i) => monoWidth(l, size) + Math.max(0, ...p.note.filter((n) => n.line === i + 1).map((n) => CODE.noteGap + noteW(n.text)))));
   const height = (size: number) => Math.round(p.lines.length * size * CODE.lineH + 2 * CODE.padY), room = area.bottom - area.top;
   if (p.lines.length > CODE.maxLines) return { problems: [`${p.lines.length} lines of code, at most ${CODE.maxLines} fit: split the example`] };
@@ -69,8 +76,8 @@ export const fitCode = (p: Pick<CodePanelProps, 'lines' | 'side' | 'note' | 'tag
     });
     return { problems };
   }
-  const h = height(size), w = p.side === 'full' ? Math.min(side.w, Math.max(1200, Math.ceil(need(size) + 2 * CODE.padX))) : side.w;
-  return { fit: { size, lineH: size * CODE.lineH, x: p.side === 'full' ? (1920 - w) / 2 : side.x, y: Math.round((area.top + area.bottom - h) / 2), w, h }, problems: [] };
+  const h = height(size), w = p.side === 'full' && !p.pics ? Math.min(side.w, Math.max(1200, Math.ceil(need(size) + 2 * CODE.padX))) : side.w;
+  return { fit: { size, lineH: size * CODE.lineH, x: p.side === 'full' && !p.pics ? (1920 - w) / 2 : side.x, y: Math.round((area.top + area.bottom - h) / 2), w, h }, problems: [] };
 };
 export const codeProblems = (p: CodePanelProps): string[] => {
   const out = [...fitCode(p).problems];
@@ -78,6 +85,8 @@ export const codeProblems = (p: CodePanelProps): string[] => {
   p.highlight.forEach((h, i) => { if (i && h.at <= p.highlight[i - 1].at) out.push(`highlight ${i + 1} (f${h.at}) is not after highlight ${i} (f${p.highlight[i - 1].at})`); });
   for (const n of p.note) if (n.line > p.lines.length) out.push(`note "${n.text}": there is no line ${n.line}`);
   if (p.beside && p.side === 'full') out.push('something beside the code needs side: left or side: right');
+  if (p.pics && p.side !== 'full') out.push('pictures beside the code need side: full');
+  p.pics?.forEach((x, i) => { if (i && x.at <= p.pics![i - 1].at) out.push(`picture ${i + 1} (${x.place}) is not after picture ${i}`); if (x.text && interWidth(x.text, PICS.size, 700) > PICS.w - 40) out.push(`"${x.text}" does not fit under its picture`); });
   return [...out, ...bandProblems('CodePanel', p.tags, p.chips)];
 };
 /** 0..1: is line `no` highlighted · 0..1: is it stepping back because other lines are */
@@ -90,5 +99,5 @@ export const lineFocusAt = (p: Pick<CodePanelProps, 'highlight'>, no: number, f:
 };
 export const codeWindows = (p: CodePanelProps): ActivityWindow[] => [
   { from: 0, to: 16 }, ...p.show.map((s) => ({ from: s.at, to: s.at + 14 + 3 * (s.lines.length - 1) })), ...p.highlight.map((h) => ({ from: h.at, to: h.at + 12 })),
-  ...p.note.map((n) => ({ from: n.at, to: n.at + 14 })), ...p.tags.map((t) => ({ from: t.at, to: t.at + 34 })), ...p.chips.map((c) => ({ from: c.at, to: c.at + 14 })), ...(p.beside ? replyWindows(p.beside.props) : []),
+  ...p.note.map((n) => ({ from: n.at, to: n.at + 14 })), ...p.tags.map((t) => ({ from: t.at, to: t.at + 34 })), ...p.chips.map((c) => ({ from: c.at, to: c.at + 14 })), ...(p.beside ? replyWindows(p.beside.props) : []), ...(p.pics ?? []).map((x) => ({ from: x.at, to: x.at + 16 })),
 ];

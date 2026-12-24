@@ -36,6 +36,7 @@ import { cornersProblems, fleetProblems, gateProblems, priceProblems, startsProb
 import { batchMatchProblems, billProblems as promptBillProblems, clockProblems as cacheClockProblems, coinsProblems, gradeProblems, matchProblems, trayProblems, usageProblems, type BatchMatchProps, type ClockProps, type CoinsProps, type GradeDeskProps, type MatchProps, type PromptBillProps, type TrayProps, type UsageProps } from '../custom/cachingModel';
 import { frontDeskProblems, hotelProblems, loopProblems, sharedProblems, stacksProblems, trainProblems, wholeProblems, type FrontDeskProps, type HotelChatProps, type PageStacksProps, type PageTrainProps, type SharedFolderProps, type TurnLoopProps, type WholeReplyProps } from '../custom/hotelModel';
 import { eventProblems, matchRadioProblems, screensProblems, streamChatProblems, type EventLineProps, type MatchRadioProps, type StreamChatProps, type TwoScreensProps } from '../custom/radioModel';
+import { contractProblems, limitsProblems, taxiProblems, type ContractStoryProps, type RideStop, type TaxiRideProps, type TwoLimitsProps } from '../custom/taxiModel';
 import { nextTokenProblems, type NextTokenProps } from '../custom/nextTokenModel';
 import { freeArea } from '../custom/whiteArea';
 import { examProblems, lessonProblems, type ExamCardProps } from '../custom/examModel';
@@ -431,7 +432,7 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
         lines, lang: p.lang, side: p.side, show: at(p.show, 'show'), highlight: at(p.highlight, 'highlight'),
         note: p.note.map((n) => ({ at: r(n.at, `note "${n.text}"`), line: n.line, text: n.text, ...(n.until ? { until: r(n.until, `note "${n.text}" until`) } : {}) })),
         ...(p.beside ? { beside: { custom: 'ReplyCards' as const, props: { ...resolveReply(p.beside.props as ReplySpec, (a, l) => R(a, `ReplyCards ${l}`)), tags: [], chips: [] } } } : {}),
-        ...courseBand(p, R, fail, 'CodePanel'),
+        ...(p.pics.length ? { pics: p.pics.map((x) => ({ at: r(x.at, `pic ${x.place}`), place: x.place, ...(x.text ? { text: x.text } : {}) })) } : {}), ...courseBand(p, R, fail, 'CodePanel'),
       };
       for (const x of codeProblems(out)) fail(`CodePanel: ${x}`);
       if (out.beside && out.side !== 'full') for (const x of replyProblems(out.beside.props, out.side === 'left' ? 'right' : 'left', freeArea(out))) fail(`ReplyCards: ${x}`);
@@ -866,6 +867,37 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
       const p = spec.props, r = (a: Anchor, l: string) => R(a, `TwoScreens ${l}`), scr = (x: typeof p.left, l: string) => ({ name: x.name, run: { at: r(x.at, l), first: x.first, firstAt: r(x.first_at, `${l} first_at`), last: x.last, lastAt: r(x.last_at, `${l} last_at`) } }), k = p.think;
       const out: TwoScreensProps = { label: p.label, labelAt: r(p.label_at, 'label_at'), screens: [scr(p.left, 'left'), scr(p.right, 'right')], rows: p.rows, price: { at: r(p.price.at, 'price'), text: p.price.text, inAt: r(p.price.in_at, 'price in_at'), outAt: r(p.price.out_at, 'price out_at') }, same: p.same.map((a, i) => r(a, `same ${i + 1}`)), hot: p.hot.map((a, i) => r(a, `hot ${i + 1}`)), ...(p.feel_at !== undefined ? { feelAt: r(p.feel_at, 'feel_at') } : {}), ...(k ? { think: { at: r(k.at, 'think'), first: k.first, firstAt: r(k.first_at, 'think first_at'), lastAt: r(k.last_at, 'think last_at'), text: k.text, showAt: r(k.show_at, 'think show_at'), wordsAt: r(k.words_at, 'think words_at') } } : {}), ...courseBand(p, R, fail, 'TwoScreens') };
       for (const x of screensProblems(out, spec.expect)) fail(`TwoScreens: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'TaxiRide': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `TaxiRide ${l}`), o = (k: string, v: Anchor | undefined, l = k) => (v === undefined ? {} : { [k]: r(v, l) }), t = (x: { text: string; at: Anchor }, l: string) => ({ text: x.text, at: r(x.at, l) }), M = p.meter, P = p.panel, Q = p.paper;
+      const out: TaxiRideProps = {
+        roof: { name: p.roof.name, ...(p.roof.then ? { then: { name: p.roof.then.name, at: r(p.roof.then.at, 'roof then') } } : {}) }, ...o('claudeAt', p.claude_at), rider: p.rider, start: p.start,
+        stops: p.stops.map((s, i): RideStop => { const l = `stop ${i + 1}`; return { place: s.place, at: r(s.at, l), ...(s.text ? { text: s.text } : {}), ...(s.sub ? { sub: s.sub } : {}), ...o('litAt', s.lit_at, `${l} lit_at`), ...(s.name ? { name: { ...t(s.name, `${l} name`), mono: s.name.mono, ...o('coveredAt', s.name.covered_at, `${l} covered_at`) } } : {}), ...(s.then ? { then: { ...t(s.then, `${l} then`), mono: s.then.mono } } : {}), ...(s.gist ? { gist: t(s.gist, `${l} gist`) } : {}), ...(s.gist_then ? { gistThen: t(s.gist_then, `${l} gist_then`) } : {}), ...(s.plate_at !== undefined ? { plateSlot: s.plate_at } : {}), ...(s.is ? { is: { is: s.is.is, at: r(s.is.at, `${l} is`) } } : {}), ...o('openAt', s.open_at, `${l} open_at`), ...o('okAt', s.ok_at, `${l} ok_at`), ...o('plateUntil', s.plate_until, `${l} plate_until`), pulses: s.pulses.map((a, j) => r(a, `${l} pulse ${j + 1}`)) }; }),
+        moves: p.moves.map((m, i) => ({ at: r(m.at, `move ${i + 1}`), until: r(m.until, `move ${i + 1} until`), to: m.to, ...(m.from !== undefined ? { from: m.from } : {}), spend: m.spend })), looks: p.looks.map((x, i) => ({ at: r(x.at, `look ${i + 1}`), until: r(x.until, `look ${i + 1} until`), ask: x.ask })), camera: p.camera.map((k, i) => ({ at: r(k.at, `camera ${i + 1}`), on: k.on, zoom: k.on === 'all' ? 1 : k.zoom })),
+        ...(M ? { meter: { label: M.label, ...(M.note ? { note: M.note } : {}), limit: M.limit, at: r(M.at, 'meter'), ...(M.raise ? { raise: { to: M.raise.to, at: r(M.raise.at, 'meter raise') } } : {}), pulses: M.pulses.map((a, i) => r(a, `meter pulse ${i + 1}`)) } } : {}),
+        says: p.says.map((s) => ({ by: s.by, text: s.text, at: r(s.at, `"${s.text}"`), until: r(s.until, `"${s.text}" until`), ...(s.rounds ? { rounds: s.rounds } : {}) })), hands: p.hands.map((h) => ({ text: h.text, at: r(h.at, `card "${h.text}"`), land: r(h.land, `card "${h.text}" land`), from: h.from, to: h.to })),
+        ...(P ? { panel: { title: P.title, at: r(P.at, 'panel'), rows: P.rows.map((x) => ({ key: x.key, value: x.value, at: r(x.at, `row "${x.key}"`), is: x.is })), ...(P.screen ? { screen: { title: P.screen.title, at: r(P.screen.at, 'screen'), states: P.screen.states.map((x, i) => ({ ...(x.title ? { title: x.title } : {}), text: x.text, at: r(x.at, `screen state ${i + 1}`), is: x.is })) } } : {}) } } : {}),
+        ...(Q ? { paper: { code: Q.code, at: r(Q.at, 'paper'), ...o('until', Q.until, 'paper until'), text: Q.text, writeAt: r(Q.write_at, 'paper write_at'), mark: Q.mark, hitAt: r(Q.hit_at, 'paper hit_at') } } : {}), ...courseBand(p, R, fail, 'TaxiRide'),
+      };
+      if (out.panel && out.stops.length !== 1) fail('TaxiRide: the panel needs the right half, so there is only one stop');
+      for (const x of taxiProblems(out, spec.expect)) fail(`TaxiRide: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ContractStory': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `ContractStory ${l}`), o = (k: string, v: Anchor | undefined, l = k) => (v === undefined ? {} : { [k]: r(v, l) }), t = (x: { text: string; at: Anchor }, l: string) => ({ text: x.text, at: r(x.at, l) }), K = p.contract;
+      const out: ContractStoryProps = {
+        person: { name: p.person.name, hair: p.person.hair, tone: p.person.tone, moods: p.person.moods.map((m, i) => ({ at: r(m.at, `mood ${i + 1}`), happy: m.happy })) }, contract: { title: K.title, at: r(K.at, 'contract'), ...o('growAt', K.grow_at), ...o('signAt', K.sign_at), ...o('unsignAt', K.unsign_at), fee: { text: K.fee.text, value: K.fee.value, at: r(K.fee.at, 'fee') }, ...o('readAt', K.read_at) }, app: { title: p.app.title, claude: p.app.claude, at: r(p.app.at, 'app'), ...o('askAt', p.app.ask_at) },
+        rows: p.rows.map((x) => t(x, `row "${x.text}"`)), ...(p.empty ? { empty: { ...t(p.empty, 'empty'), ...o('until', p.empty.until, 'empty until') } } : {}), ...(p.status ? { status: t(p.status, 'status') } : {}), ...(p.secret ? { secret: { at: r(p.secret.at, 'secret'), pulses: p.secret.pulses.map((a, i) => r(a, `secret pulse ${i + 1}`)), ...(p.secret.open ? { open: t(p.secret.open, 'secret open') } : {}) } } : {}),
+        ...(p.warn ? { warn: { text: p.warn.text, at: r(p.warn.at, 'warn'), pulses: p.warn.pulses.map((a, i) => r(a, `warn pulse ${i + 1}`)) } } : {}), ...(p.bill ? { bill: { title: p.bill.title, at: r(p.bill.at, 'bill'), titleAt: r(p.bill.title_at, 'bill title_at'), ...o('zeroAt', p.bill.zero_at) } } : {}), ...courseBand(p, R, fail, 'ContractStory'),
+      };
+      for (const x of contractProblems(out)) fail(`ContractStory: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'TwoLimits': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `TwoLimits ${l}`), side = (x: typeof p.left | typeof p.right, l: string) => ({ name: x.name, nameAt: r(x.name_at, `${l} name_at`), whose: x.whose, whoseAt: r(x.whose_at, `${l} whose_at`), at: r(x.at, l) });
+      const out: TwoLimitsProps = { left: { ...side(p.left, 'left'), left: p.left.left, unit: p.left.unit }, right: { ...side(p.right, 'right'), papers: p.right.papers.map((x) => ({ text: x.text, at: r(x.at, `paper "${x.text}"`) })), fullAt: r(p.right.full_at, 'full_at') }, reply: p.reply, both: r(p.both, 'both'), cut: { text: p.cut.text, at: r(p.cut.at, 'cut') }, ...courseBand(p, R, fail, 'TwoLimits') };
+      for (const x of limitsProblems(out)) fail(`TwoLimits: ${x}`);
       return out as unknown as Record<string, unknown>;
     }
     case 'EventLine': {

@@ -669,6 +669,8 @@ export const CodePanelPropsSchema = z.strictObject({
   side: z.enum(['full', 'left', 'right']).default('full'),
   /** the reply cards on the other side of the code */
   beside: z.strictObject({ custom: z.literal('ReplyCards'), props: ReplyCardsPropsSchema.omit({ tags: true, chips: true }) }).optional(),
+  /** a small picture right of the code, one at a time (side: full): what stands at the stop of a taxi (TaxiRide) */
+  pics: z.array(z.strictObject({ at: A, place: z.enum(['house', 'bridge', 'meter', 'gate', 'coffee', 'noway', 'fork']), text: z.string().min(1).max(16).optional() })).max(8).default([]),
   ...courseBand,
 }).refine((p) => (p.lines === undefined) !== (p.code === undefined), 'give the code as `lines` or as `code`, not both');
 
@@ -1063,6 +1065,31 @@ export const EventLinePropsSchema = z.strictObject({
   claude: Text(12).default('Claude'), app: Text(16).default('your app'), slots: z.array(z.strictObject({ name: Text(24), gist: Text(28), at: A, gist_at: A.optional(), mono: z.boolean().default(true), is: z.enum(['plain', 'ok', 'fail']).default('plain'), is_at: A.optional(), travel: z.boolean().default(true), many: z.strictObject({ parts: z.array(Text(10)).min(2).max(8), every: z.number().int().min(6).max(40) }).optional(), pulses: z.array(A).max(3).default([]) })).min(2).max(6),
   again: z.strictObject({ at: A, slots: z.array(z.number().int().min(1).max(6)).min(1).max(4), text: Text(12).default('again') }).optional(), silent_at: A.optional(), tour_at: A.optional(), missing: z.strictObject({ slot: z.number().int().min(1).max(6), at: A, text: Text(24), /** the boxes from this one on go away again */ from: z.number().int().min(1).max(6).optional() }).optional(), ...courseBand,
 });
+// night lesson 2.4: every way a reply can stop (a taxi ride, a contract and its summary, two limits)
+const PlateName = { text: Text(34), at: A, mono: z.boolean().default(true) };
+const RideStopS = z.strictObject({
+  place: z.enum(['house', 'bridge', 'meter', 'gate', 'coffee', 'noway', 'fork', 'sign']), at: A.default('scene_start'), /** the words on a road sign */ text: Text(24).optional(), sub: Text(20).optional(), lit_at: A.optional(),
+  /** the plate under the road; covered_at = it hangs there earlier, with a question mark */ name: z.strictObject({ ...PlateName, covered_at: A.optional() }).optional(), then: z.strictObject(PlateName).optional(), gist: TextAt(34).optional(), gist_then: TextAt(34).optional(), /** the plate hangs under this place of the road */ plate_at: z.number().min(0).max(5).optional(), plate_until: A.optional(), /** a missed road sign is reached after all */ ok_at: A.optional(),
+  is: z.strictObject({ is: z.enum(['ok', 'fail', 'go']), at: A }).optional(), open_at: A.optional(), pulses: z.array(A).max(5).default([]),
+});
+export const TaxiRidePropsSchema = z.strictObject({
+  roof: z.strictObject({ name: Text(6).default('TAXI'), then: z.strictObject({ name: Text(6), at: A }).optional() }).prefault({}), claude_at: A.optional(), rider: z.strictObject({ hair: HairS.default('long'), tone: ToneS.default('b') }).prefault({}), start: z.number().min(0).max(5).default(0), stops: z.array(RideStopS).min(1).max(4),
+  moves: z.array(z.strictObject({ at: A, until: A, /** 0 = left of the picture, 1 to n = this stop, n + 1 = gone */ to: z.number().min(0).max(5), from: z.number().min(0).max(5).optional(), spend: z.number().int().min(0).default(0) })).max(8).default([]), looks: z.array(z.strictObject({ at: A, until: A, /** a question mark over the car */ ask: z.boolean().default(true) })).max(6).default([]),
+  camera: z.array(z.strictObject({ at: A, on: z.enum(['all', 'car']), zoom: z.number().min(1).max(2.4).default(1) })).max(5).default([]),
+  meter: z.strictObject({ label: Text(20), note: Text(20).optional(), limit: z.number().int().positive(), at: A, raise: z.strictObject({ to: z.number().int().positive(), at: A }).optional(), pulses: z.array(A).max(4).default([]) }).optional(),
+  says: z.array(z.strictObject({ by: z.enum(['rider', 'driver']), text: Text(48), at: A, until: A, rounds: z.strictObject({ count: z.number().int().min(2).max(20), every: z.number().int().min(6).max(60) }).optional() })).max(6).default([]),
+  hands: z.array(z.strictObject({ text: Text(24), at: A, land: A, from: z.enum(['rider', 'driver']), to: z.enum(['rider', 'driver', 'thing']) })).max(4).default([]),
+  /** right of the road (one stop only): what the app sees and what the user sees */ panel: z.strictObject({ title: Text(28), at: A, rows: z.array(z.strictObject({ key: Text(20), value: Text(20), at: A, is: z.enum(['plain', 'ok']).default('plain') })).max(3).default([]), screen: z.strictObject({ title: Text(28), at: A, states: z.array(z.strictObject({ title: Text(34).optional(), text: z.string().max(90), at: A, is: z.enum(['plain', 'fail', 'ok']).default('plain') })).min(1).max(4) }).optional() }).optional(),
+  /** a text that stops just before a mark you chose */ paper: z.strictObject({ code: Text(34), at: A, until: A.optional(), text: Text(50), write_at: A, mark: Text(10), hit_at: A }).optional(), ...courseBand,
+});
+export const ContractStoryPropsSchema = z.strictObject({
+  person: z.strictObject({ name: Text(10), hair: HairS, tone: ToneS, moods: z.array(z.strictObject({ at: A, happy: z.number().min(0).max(1) })).max(6).default([]) }),
+  contract: z.strictObject({ title: Text(16).default('Contract'), at: A, grow_at: A.optional(), sign_at: A.optional(), unsign_at: A.optional(), fee: z.strictObject({ text: Text(20), value: z.number().positive(), at: A }), read_at: A.optional() }), app: z.strictObject({ title: Text(20), claude: Text(16).default('with Claude'), at: A, ask_at: A.optional() }),
+  rows: z.array(TextAt(20)).min(1).max(4), empty: z.strictObject({ text: Text(26), at: A, until: A.optional() }).optional(), status: TextAt(18).optional(), secret: z.strictObject({ at: A, pulses: z.array(A).max(4).default([]), open: TextAt(16).optional() }).optional(), warn: z.strictObject({ text: Text(34), at: A, pulses: z.array(A).max(4).default([]) }).optional(),
+  bill: z.strictObject({ title: Text(18), at: A, title_at: A, zero_at: A.optional() }).optional(), ...courseBand,
+});
+const LimitS = { name: Text(34), name_at: A, whose: Text(40), whose_at: A, at: A };
+export const TwoLimitsPropsSchema = z.strictObject({ left: z.strictObject({ ...LimitS, left: z.number().int().min(0).default(0), unit: Text(16).default('tokens left') }), right: z.strictObject({ ...LimitS, papers: z.array(TextAt(12)).min(1).max(5), full_at: A }), reply: Text(10).default('reply'), both: A, cut: TextAt(12), ...courseBand });
 const Token = z.string().min(1).max(30);
 const Score = z.number().int().min(0).max(100);
 export const NextTokenPropsSchema = z.strictObject({
@@ -1160,9 +1187,12 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('StreamChat', StreamChatPropsSchema),
   custom('MatchRadio', MatchRadioPropsSchema),
   custom('TwoScreens', TwoScreensPropsSchema, { expect: z.strictObject({ /** seconds to the first word, left and right */ first: z.tuple([z.number(), z.number()]).optional(), same_end: z.boolean().optional() }).optional() }),
+  custom('TaxiRide', TaxiRidePropsSchema, { expect: z.strictObject({ /** tokens left on the meter after each ride that counts */ left: z.array(z.number().int()).optional() }).optional() }),
+  custom('ContractStory', ContractStoryPropsSchema),
+  custom('TwoLimits', TwoLimitsPropsSchema),
   custom('EventLine', EventLinePropsSchema, { expect: z.strictObject({ /** names of the boxes, in order */ order: z.array(z.string()).optional() }).optional() }),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes', 'RoutePlan', 'ScratchPaper', 'PaperPiles', 'EffortDial', 'BudgetBar', 'EffortStairs', 'VehicleStreet', 'VehicleFleet', 'PriceBars', 'ThreeCorners', 'RuleGate', 'TwoStarts', 'ModelTest', 'PromptBill', 'GradeDesk', 'CacheCoins', 'PromptMatch', 'CacheClock', 'UsageMeter', 'BatchTray', 'BatchMatch', 'HotelChat', 'FrontDesk', 'TurnLoop', 'WholeReply', 'SharedFolder', 'PageStacks', 'PageTrain', 'StreamChat', 'MatchRadio', 'TwoScreens', 'EventLine'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes', 'RoutePlan', 'ScratchPaper', 'PaperPiles', 'EffortDial', 'BudgetBar', 'EffortStairs', 'VehicleStreet', 'VehicleFleet', 'PriceBars', 'ThreeCorners', 'RuleGate', 'TwoStarts', 'ModelTest', 'PromptBill', 'GradeDesk', 'CacheCoins', 'PromptMatch', 'CacheClock', 'UsageMeter', 'BatchTray', 'BatchMatch', 'HotelChat', 'FrontDesk', 'TurnLoop', 'WholeReply', 'SharedFolder', 'PageStacks', 'PageTrain', 'StreamChat', 'MatchRadio', 'TwoScreens', 'EventLine', 'TaxiRide', 'ContractStory', 'TwoLimits'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });
