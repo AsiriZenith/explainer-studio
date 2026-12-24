@@ -653,7 +653,7 @@ const courseBand = { tags: z.array(CourseTag).max(3).default([]), chips: z.array
 const Lines = z.union([z.number().int().min(1), z.string().regex(/^\d+(-\d+)?(,\s*\d+(-\d+)?)*$/, 'lines like 3, "2-4" or "2-4,6"')]);
 
 export const ReplyCardsPropsSchema = z.strictObject({
-  content: z.strictObject({ at: A, blocks: z.array(z.strictObject({ type: z.string().min(1).max(12), text: z.string().min(1).optional(), at: A.optional() })).min(1).max(3), /** the last text stops in the middle: a dashed edge after its last word */ cut_at: A.optional() }),
+  content: z.strictObject({ at: A, blocks: z.array(z.strictObject({ type: z.string().min(1).max(12), text: z.string().min(1).optional(), at: A.optional(), /** the words come one after the other, over this many frames */ over: z.number().int().min(10).max(300).optional() })).min(1).max(3), /** the last text stops in the middle: a dashed edge after its last word */ cut_at: A.optional() }),
   stop: z.strictObject({ at: A, reason: z.enum(['end_turn', 'max_tokens']).default('end_turn'), flip: z.strictObject({ at: A, reason: z.enum(['end_turn', 'max_tokens']), /** beside the first reason until it flips */ before: z.string().min(1).max(12).default('last time') }).optional() }),
   usage: z.strictObject({ at: A, input: z.number().int().min(0), output: z.number().int().min(0) }),
   focus: z.array(z.strictObject({ at: A, part: z.enum(['content', 'stop', 'usage', 'all']) })).default([]),
@@ -1040,6 +1040,29 @@ export const PageTrainPropsSchema = z.strictObject({
   pages: z.number().int().min(4).max(6), first: Text(20), add_at: A, add: Text(16).default('new page'), keep_at: A, edit: z.strictObject({ page: z.number().int(), at: A }), erase: z.strictObject({ page: z.number().int(), at: A }), cache: z.strictObject({ text: Text(20).default('cached'), at: A, break_at: A }),
   think: z.strictObject({ page: z.number().int(), text: Text(12).default('thinking'), at: A, link_at: A, link: Text(40).optional(), hit_at: A.optional(), fail: Text(26), fail_at: A }), rewind_at: A, no_edit: z.strictObject({ at: A }), news: TextAt(20), cut: z.strictObject({ at: A, text: Text(16).default('summary'), text_at: A, title: Text(32).optional() }), ...courseBand,
 });
+// night lesson 2.3: streaming (a chat, a match on the radio, two screens, a line of events)
+const ActS = z.strictObject({
+  at: A, until: A.optional(), /** the whole window is a photo that somebody sent */ photo: z.boolean().default(false), ask: TextAt(40), clock: z.strictObject({ at: A, marks: z.array(z.strictObject({ s: z.number().positive(), at: A })).min(1).max(5), until: A }).optional(),
+  answer: z.strictObject({ text: Text(110), at: A, /** frames the words need; 0 = all at once */ over: z.number().int().min(0).max(300).default(0), /** the beginning of `text` after which it breaks off */ cut: Text(80).optional(), fail_at: A.optional() }),
+  close_at: A.optional(), label: TextAt(18).optional(), button: z.strictObject({ text: Text(14), at: A, press_at: A }).optional(), again: z.strictObject({ at: A, over: z.number().int().min(20).max(200) }).optional(), ok: TextAt(18).optional(), beat_at: A.optional(),
+});
+export const StreamChatPropsSchema = z.strictObject({
+  title: Text(20), claude: Text(16).optional(), people: z.array(PersonS.extend({ until: A.optional(), moods: z.array(z.strictObject({ at: A, happy: z.number().min(0).max(1) })).max(5).default([]), friends: z.strictObject({ at: A, until: A.optional() }).optional(), says: z.strictObject({ text: Text(20), at: A, until: A }).optional() })).min(1).max(5),
+  toggle: z.strictObject({ text: Text(14), at: A, on_at: A, until: A }).optional(), /** a log, or what the SDK does */ card: z.strictObject({ title: Text(20).optional(), at: A, until: A.optional(), rows: z.array(z.strictObject({ key: Text(20), value: Text(18), at: A, value_at: A.optional(), is: z.enum(['plain', 'ok', 'active']).default('plain') })).min(1).max(3) }).optional(), acts: z.array(ActS).min(1).max(4), ...courseBand,
+});
+export const MatchRadioPropsSchema = z.strictObject({
+  news: DeskName.required(), radio: DeskName.required(), minutes: z.number().int().min(10).max(120).default(90), result: Text(6), /** what the radio says during the match, then the pieces of Claude's text */ calls: z.array(Text(12)).min(3).max(6), pieces: z.array(Text(12)).min(3).max(6), runs: z.array(z.strictObject({ at: A, until: A, claude: z.boolean().default(false) })).min(1).max(5),
+  same: TextAt(20).optional(), waiting: TextAt(14), listening: TextAt(20), hot: A.optional(), short: TextAt(14).optional(), ...courseBand,
+});
+const ScreenS = z.strictObject({ name: Text(20), at: A, first: z.number().min(0), first_at: A, last: z.number().positive(), last_at: A });
+export const TwoScreensPropsSchema = z.strictObject({
+  label: Text(24).default('toy numbers'), label_at: A.default('scene_start'), left: ScreenS, right: ScreenS, rows: z.strictObject({ first: Text(16).default('first word'), last: Text(16).default('last word'), price: Text(16).default('tokens') }).prefault({}), price: z.strictObject({ at: A, text: Text(24), in_at: A, out_at: A }), same: z.array(A).max(3).default([]), hot: z.array(A).max(3).default([]), feel_at: A.optional(),
+  /** the right screen again: the first word comes later; then once more with a sign */ think: z.strictObject({ at: A, first: z.number().positive(), first_at: A, last_at: A, text: Text(16).default('thinking'), show_at: A, words_at: A }).optional(), ...courseBand,
+});
+export const EventLinePropsSchema = z.strictObject({
+  claude: Text(12).default('Claude'), app: Text(16).default('your app'), slots: z.array(z.strictObject({ name: Text(24), gist: Text(28), at: A, gist_at: A.optional(), mono: z.boolean().default(true), is: z.enum(['plain', 'ok', 'fail']).default('plain'), is_at: A.optional(), travel: z.boolean().default(true), many: z.strictObject({ parts: z.array(Text(10)).min(2).max(8), every: z.number().int().min(6).max(40) }).optional(), pulses: z.array(A).max(3).default([]) })).min(2).max(6),
+  again: z.strictObject({ at: A, slots: z.array(z.number().int().min(1).max(6)).min(1).max(4), text: Text(12).default('again') }).optional(), silent_at: A.optional(), tour_at: A.optional(), missing: z.strictObject({ slot: z.number().int().min(1).max(6), at: A, text: Text(24), /** the boxes from this one on go away again */ from: z.number().int().min(1).max(6).optional() }).optional(), ...courseBand,
+});
 const Token = z.string().min(1).max(30);
 const Score = z.number().int().min(0).max(100);
 export const NextTokenPropsSchema = z.strictObject({
@@ -1134,8 +1157,12 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('SharedFolder', SharedFolderPropsSchema, { expect: z.strictObject({ /** guests in one folder */ mixed: z.number().int().optional() }).optional() }),
   custom('PageStacks', PageStacksPropsSchema, { expect: z.strictObject({ typed: z.number().int().optional(), read: z.number().int().optional(), last: z.number().int().optional() }).optional() }),
   custom('PageTrain', PageTrainPropsSchema, { expect: z.strictObject({ /** pages that still match after the change */ kept: z.number().int().optional() }).optional() }),
+  custom('StreamChat', StreamChatPropsSchema),
+  custom('MatchRadio', MatchRadioPropsSchema),
+  custom('TwoScreens', TwoScreensPropsSchema, { expect: z.strictObject({ /** seconds to the first word, left and right */ first: z.tuple([z.number(), z.number()]).optional(), same_end: z.boolean().optional() }).optional() }),
+  custom('EventLine', EventLinePropsSchema, { expect: z.strictObject({ /** names of the boxes, in order */ order: z.array(z.string()).optional() }).optional() }),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes', 'RoutePlan', 'ScratchPaper', 'PaperPiles', 'EffortDial', 'BudgetBar', 'EffortStairs', 'VehicleStreet', 'VehicleFleet', 'PriceBars', 'ThreeCorners', 'RuleGate', 'TwoStarts', 'ModelTest', 'PromptBill', 'GradeDesk', 'CacheCoins', 'PromptMatch', 'CacheClock', 'UsageMeter', 'BatchTray', 'BatchMatch', 'HotelChat', 'FrontDesk', 'TurnLoop', 'WholeReply', 'SharedFolder', 'PageStacks', 'PageTrain'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes', 'RoutePlan', 'ScratchPaper', 'PaperPiles', 'EffortDial', 'BudgetBar', 'EffortStairs', 'VehicleStreet', 'VehicleFleet', 'PriceBars', 'ThreeCorners', 'RuleGate', 'TwoStarts', 'ModelTest', 'PromptBill', 'GradeDesk', 'CacheCoins', 'PromptMatch', 'CacheClock', 'UsageMeter', 'BatchTray', 'BatchMatch', 'HotelChat', 'FrontDesk', 'TurnLoop', 'WholeReply', 'SharedFolder', 'PageStacks', 'PageTrain', 'StreamChat', 'MatchRadio', 'TwoScreens', 'EventLine'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });

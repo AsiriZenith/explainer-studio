@@ -35,6 +35,7 @@ import { budgetProblems, dialProblems, levelNo, pilesProblems, stairsProblems, t
 import { cornersProblems, fleetProblems, gateProblems, priceProblems, startsProblems, streetProblems, testProblems, type CornersProps, type FleetProps, type GateProps, type PriceProps, type StartsProps, type StreetProps, type TestProps, type TestSide } from '../custom/vehicleModel';
 import { batchMatchProblems, billProblems as promptBillProblems, clockProblems as cacheClockProblems, coinsProblems, gradeProblems, matchProblems, trayProblems, usageProblems, type BatchMatchProps, type ClockProps, type CoinsProps, type GradeDeskProps, type MatchProps, type PromptBillProps, type TrayProps, type UsageProps } from '../custom/cachingModel';
 import { frontDeskProblems, hotelProblems, loopProblems, sharedProblems, stacksProblems, trainProblems, wholeProblems, type FrontDeskProps, type HotelChatProps, type PageStacksProps, type PageTrainProps, type SharedFolderProps, type TurnLoopProps, type WholeReplyProps } from '../custom/hotelModel';
+import { eventProblems, matchRadioProblems, screensProblems, streamChatProblems, type EventLineProps, type MatchRadioProps, type StreamChatProps, type TwoScreensProps } from '../custom/radioModel';
 import { nextTokenProblems, type NextTokenProps } from '../custom/nextTokenModel';
 import { freeArea } from '../custom/whiteArea';
 import { examProblems, lessonProblems, type ExamCardProps } from '../custom/examModel';
@@ -68,7 +69,7 @@ type ReplySpec = Omit<Extract<CustomSpec, { custom: 'ReplyCards' }>['props'], 't
 const resolveReply = (p: ReplySpec, r: (a: Anchor, l: string) => number): Omit<ReplyCardsProps, 'tags' | 'chips'> => {
   const at = r(p.content.at, 'content');
   return {
-    content: { at, blocks: p.content.blocks.map((b, i) => ({ type: b.type, ...(b.text ? { text: b.text } : {}), at: b.at !== undefined ? r(b.at, `content block ${i + 1}`) : at + 6 + 6 * i })), ...(p.content.cut_at !== undefined ? { cutAt: r(p.content.cut_at, 'content cut_at') } : {}) },
+    content: { at, blocks: p.content.blocks.map((b, i) => ({ type: b.type, ...(b.text ? { text: b.text } : {}), at: b.at !== undefined ? r(b.at, `content block ${i + 1}`) : at + 6 + 6 * i, ...(b.over ? { over: b.over } : {}) })), ...(p.content.cut_at !== undefined ? { cutAt: r(p.content.cut_at, 'content cut_at') } : {}) },
     stop: { at: r(p.stop.at, 'stop'), reason: p.stop.reason, ...(p.stop.flip ? { flip: { at: r(p.stop.flip.at, 'stop flip'), reason: p.stop.flip.reason, before: p.stop.flip.before } } : {}) },
     usage: { at: r(p.usage.at, 'usage'), input: p.usage.input, output: p.usage.output },
     focus: p.focus.map((x) => ({ at: r(x.at, `focus ${x.part}`), part: x.part })),
@@ -834,6 +835,46 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
         ...(p.travel !== undefined ? { travel: r(p.travel, 'travel') } : {}), ...(p.cache ? { cache: t(p.cache, 'cache') } : {}), ...(p.fold ? { fold: { at: r(p.fold.at, 'fold'), keep: p.fold.keep, old: p.fold.old, oldAt: r(p.fold.old_at, 'fold old_at'), news: p.fold.news, newsAt: r(p.fold.news_at, 'fold news_at') } } : {}), ...courseBand(p, R, fail, 'PageStacks'),
       };
       for (const x of stacksProblems(out, spec.expect)) fail(`PageStacks: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'StreamChat': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `StreamChat ${l}`), t = (x: { text: string; at: Anchor }, l: string) => ({ text: x.text, at: r(x.at, l) });
+      const out: StreamChatProps = {
+        title: p.title, ...(p.claude ? { claude: p.claude } : {}),
+        people: p.people.map((x) => ({ name: x.name, hair: x.hair, tone: x.tone, at: r(x.at, x.name), ...(x.until !== undefined ? { until: r(x.until, `${x.name} until`) } : {}), moods: x.moods.map((m, i) => ({ at: r(m.at, `${x.name} mood ${i + 1}`), happy: m.happy })), ...(x.friends ? { friends: { at: r(x.friends.at, 'friends'), ...(x.friends.until !== undefined ? { until: r(x.friends.until, 'friends until') } : {}) } } : {}), ...(x.says ? { says: { text: x.says.text, at: r(x.says.at, `${x.name} says`), until: r(x.says.until, `${x.name} says until`) } } : {}) })),
+        ...(p.toggle ? { toggle: { text: p.toggle.text, at: r(p.toggle.at, 'toggle'), onAt: r(p.toggle.on_at, 'toggle on_at'), until: r(p.toggle.until, 'toggle until') } } : {}),
+        ...(p.card ? { card: { ...(p.card.title ? { title: p.card.title } : {}), at: r(p.card.at, 'card'), ...(p.card.until !== undefined ? { until: r(p.card.until, 'card until') } : {}), rows: p.card.rows.map((x) => { const at = r(x.at, `row "${x.key}"`); return { key: x.key, value: x.value, at, valueAt: x.value_at !== undefined ? r(x.value_at, `row "${x.key}" value_at`) : at, is: x.is }; }) } } : {}),
+        acts: p.acts.map((a, i) => {
+          const l = `act ${i + 1}`, o = (k: string, v: Anchor | undefined) => (v === undefined ? {} : { [k]: r(v, `${l} ${k}`) });
+          return {
+            at: r(a.at, l), ...o('until', a.until), ...(a.photo ? { photo: true } : {}), ask: t(a.ask, `${l} ask`), ...(a.clock ? { clock: { at: r(a.clock.at, `${l} clock`), marks: a.clock.marks.map((m) => ({ s: m.s, at: r(m.at, `${l} ${m.s} s`) })), until: r(a.clock.until, `${l} clock until`) } } : {}),
+            answer: { text: a.answer.text, at: r(a.answer.at, `${l} answer`), over: a.answer.over, ...(a.answer.cut ? { cut: a.answer.cut } : {}), ...(a.answer.fail_at !== undefined ? { failAt: r(a.answer.fail_at, `${l} fail_at`) } : {}) }, ...o('closeAt', a.close_at), ...(a.label ? { label: t(a.label, `${l} label`) } : {}),
+            ...(a.button ? { button: { text: a.button.text, at: r(a.button.at, `${l} button`), pressAt: r(a.button.press_at, `${l} press_at`) } } : {}), ...(a.again ? { again: { at: r(a.again.at, `${l} again`), over: a.again.over } } : {}), ...(a.ok ? { ok: t(a.ok, `${l} ok`) } : {}), ...o('beatAt', a.beat_at),
+          };
+        }), ...courseBand(p, R, fail, 'StreamChat'),
+      };
+      for (const x of streamChatProblems(out)) fail(`StreamChat: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'MatchRadio': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `MatchRadio ${l}`), t = (x: { text: string; at: Anchor }, l: string) => ({ text: x.text, at: r(x.at, l) }), named = (x: typeof p.news, l: string) => ({ name: x.name, at: r(x.at, l), then: { name: x.then.name, at: r(x.then.at, `${l} then`) } });
+      const out: MatchRadioProps = { news: named(p.news, 'news'), radio: named(p.radio, 'radio'), minutes: p.minutes, result: p.result, calls: p.calls, pieces: p.pieces, runs: p.runs.map((x, i) => ({ at: r(x.at, `run ${i + 1}`), until: r(x.until, `run ${i + 1} until`), claude: x.claude })), ...(p.same ? { same: t(p.same, 'same') } : {}), waiting: t(p.waiting, 'waiting'), listening: t(p.listening, 'listening'), ...(p.hot !== undefined ? { hot: r(p.hot, 'hot') } : {}), ...(p.short ? { short: t(p.short, 'short') } : {}), ...courseBand(p, R, fail, 'MatchRadio') };
+      for (const x of matchRadioProblems(out)) fail(`MatchRadio: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'TwoScreens': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `TwoScreens ${l}`), scr = (x: typeof p.left, l: string) => ({ name: x.name, run: { at: r(x.at, l), first: x.first, firstAt: r(x.first_at, `${l} first_at`), last: x.last, lastAt: r(x.last_at, `${l} last_at`) } }), k = p.think;
+      const out: TwoScreensProps = { label: p.label, labelAt: r(p.label_at, 'label_at'), screens: [scr(p.left, 'left'), scr(p.right, 'right')], rows: p.rows, price: { at: r(p.price.at, 'price'), text: p.price.text, inAt: r(p.price.in_at, 'price in_at'), outAt: r(p.price.out_at, 'price out_at') }, same: p.same.map((a, i) => r(a, `same ${i + 1}`)), hot: p.hot.map((a, i) => r(a, `hot ${i + 1}`)), ...(p.feel_at !== undefined ? { feelAt: r(p.feel_at, 'feel_at') } : {}), ...(k ? { think: { at: r(k.at, 'think'), first: k.first, firstAt: r(k.first_at, 'think first_at'), lastAt: r(k.last_at, 'think last_at'), text: k.text, showAt: r(k.show_at, 'think show_at'), wordsAt: r(k.words_at, 'think words_at') } } : {}), ...courseBand(p, R, fail, 'TwoScreens') };
+      for (const x of screensProblems(out, spec.expect)) fail(`TwoScreens: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'EventLine': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `EventLine ${l}`);
+      const out: EventLineProps = {
+        claude: p.claude, app: p.app, slots: p.slots.map((s) => { const at = r(s.at, s.name); return { name: s.name, gist: s.gist, at, gistAt: s.gist_at !== undefined ? r(s.gist_at, `${s.name} gist_at`) : at, mono: s.mono, is: s.is, isAt: s.is_at !== undefined ? r(s.is_at, `${s.name} is_at`) : at, travel: s.travel, ...(s.many ? { many: s.many } : {}), pulses: s.pulses.map((a, i) => r(a, `${s.name} pulse ${i + 1}`)) }; }),
+        ...(p.again ? { again: { at: r(p.again.at, 'again'), slots: p.again.slots.map((x) => x - 1), text: p.again.text } } : {}), ...(p.silent_at !== undefined ? { silentAt: r(p.silent_at, 'silent_at') } : {}), ...(p.tour_at !== undefined ? { tourAt: r(p.tour_at, 'tour_at') } : {}), ...(p.missing ? { missing: { slot: p.missing.slot - 1, from: (p.missing.from ?? p.missing.slot) - 1, at: r(p.missing.at, 'missing'), text: p.missing.text } } : {}), ...courseBand(p, R, fail, 'EventLine'),
+      };
+      for (const x of eventProblems(out, spec.expect)) fail(`EventLine: ${x}`);
       return out as unknown as Record<string, unknown>;
     }
     case 'PageTrain': {
