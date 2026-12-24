@@ -19,6 +19,7 @@ The rules for every lesson. They come from the pilot `claude-course-02-01-life-o
 ## Order of a lesson
 1. **S01 hook** (with voice): a small, concrete problem. It asks, it does not explain. The tag repeats the question ("what is missing?").
 2. **S02 title card**: silent, 4 seconds.
+   The lesson title is never the same as the module name: the card shows both ("Module 0 · Start here", then "How this course works"). It is also the chapter line in the joined video.
 3. The everyday picture, then the same picture with the real names (Chef becomes Claude, Folder becomes Request). Same places, new names.
 4. Picture first, then the code that does the same.
 5. **Exam-style question**: the question stands **alone** while the voice reads it, even for 19 seconds. Options appear when they are read. Then 3 seconds "Pause & think".
@@ -39,6 +40,8 @@ The rules for every lesson. They come from the pilot `claude-course-02-01-life-o
 - Right without help: API, "messages dot create", max tokens, stateless, sorbet, Lisbon.
 - The speech checker sometimes mishears good audio. Listen first; if it is right, write `asr:` in the scene.
 - In `asr:` write numbers as the checker prints them ("2 ,500", "$400"), or it still reports a difference.
+- What the voice says about the course must be visible on the road: no "those modules" when no module has that name (lesson 0.1).
+- The checker can invent an ending ("Thank you for watching!") when the file stops right after the last word. Check the last sentence alone; if that is heard correctly, put the invented words in `asr:` with a note.
 
 ## Way of working
 0. Run the tools with `.venv\Scripts\python`; the system Python has no Kokoro voice.
@@ -46,5 +49,6 @@ The rules for every lesson. They come from the pilot `claude-course-02-01-life-o
 2. **`studio stills` before the first render.** Look at every scene at full size and at the phone sheets.
 3. **Fresh-eyes check on those stills**, by someone who has not seen the script. Fix one round. In the pilot this check came after the render and cost a second round of 11 minutes.
 4. `make --until draft`, Asiri watches, `storyboard\APPROVED`, `make --until final`. The final renders every scene again.
+   Small word changes after the draft: change the scene's script, the script in `docs/tasks/ai-course/scripts/`, and the storyboard anchors (`at:`, `until:`) that use the old words. `make --until align` then makes a new voice only for that scene.
 5. Several lessons: `studio queue … --until draft` overnight; read the table in `ai\claude-course\_full-course\queue-log.md` in the morning.
 6. Only one render at a time on this PC. The same for `studio stills` and `look-regression`: two at once disturb each other (TASK-037).

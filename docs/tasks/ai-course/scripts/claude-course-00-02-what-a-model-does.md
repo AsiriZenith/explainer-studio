@@ -63,7 +63,7 @@ Here's an exam-style question. A library's bot tells visitors about events that 
 > question on screen: A library's bot invents events. The real events change every week. The request holds only the visitor's question. What's the best fix?
 
 ## S10 · Recap
-Three things to remember. One: a language model writes one token at a time, and always asks, what comes next? Two: a sure voice is not a proof, so check the facts and not the tone. Three: the model only knows its training, and what you put in the request. Leo called the bakery, by the way. They changed the bot that same day. And on Saturday, he got his bread.
+Three things to remember. One: a language model writes one token at a time, and always asks, what comes next? Two: a sure voice is not proof, so check the facts and not the tone. Three: the model only knows its training, and what you put in the request. Leo called the bakery, by the way. They changed the bot that same day. And on Saturday, he got his bread.
 
 > screen: StepList checklist, 3 ticks · tail 60
 

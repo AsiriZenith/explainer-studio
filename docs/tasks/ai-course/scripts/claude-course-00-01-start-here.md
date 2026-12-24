@@ -1,4 +1,4 @@
-# Module 0, lesson 1: Start here
+# Module 0, lesson 1: How this course works
 
 Status: approved by Asiri on 2026-12-23. Do not reword the narration without asking Asiri. 741 words, about 5 to 5.5 minutes. Look: `night`. Voice, captions and rests as in the pilot.
 Slug: `claude-course-00-01-start-here`. Narration = the plain paragraphs. On-screen notes = the `> screen:` lines.
@@ -24,7 +24,7 @@ Two developers build the same thing: a support bot for a small online shop. They
 > screen: two shop bots side by side, "Monday" both ✓ · "Friday": left ✓, right three failures land as spoken: "forgot the customer", "refund: not our rule", "surprise bill" · tag "same model"
 
 ## S02 · Title card (silent, 4 seconds)
-> screen: "Start here" · "Module 0 · Start here"
+> screen: "How this course works" · "Module 0 · Start here"
 
 ## S03 · The engine and the car
 Picture a powerful engine, sitting on a garage floor. It's impressive. It's loud. And it isn't going anywhere. To get somewhere, you need a car around it. Claude is the engine. Your job is to build the car. The steering wheel is your prompt, and everything else you show the model. The wheels are tools, because that's where your app touches the real world. The fuel gauge is tokens, because every trip costs something. The test drive is called an eval: you check the car before your customers sit in it. And the brakes are safety. Our second developer had a great engine, and no brakes.
@@ -42,7 +42,7 @@ This course follows a real exam guide. It's for an exam called Claude Certified 
 > screen: exam card, facts land as spoken: 70 questions, 60 scored, 2 hours, pass 720 / 1,000 · "December 2026" · "open to Claude Partner Network companies" · "Unofficial course"
 
 ## S06 · Where the points are
-Not every topic counts the same. The biggest one is building applications, with twenty percent. Agents come next, with seventeen. Then prompts and context, with fifteen, and models and cost, with twelve. Tools and evals have ten each. Claude Code and security have eight each. So more than half of the score comes from just three things: applications, agents, and context. That's why those modules are the longest ones.
+Not every topic counts the same. The biggest one is building applications, with twenty percent. Agents come next, with seventeen. Then prompts and context, with fifteen, and models and cost, with twelve. Tools and evals have ten each. Claude Code and security have eight each. So more than half of the score comes from just three things: applications, agents, and context. That's why we spend the most time there.
 
 > screen: 8 bars grow as spoken: Applications 20, Agents 17, Prompts and context 15, Models and cost 12, Tools and MCP 10, Evals 10, Claude Code 8, Security 8 · the top three stay lit, 52 % · tag "three topics, more than half"
 

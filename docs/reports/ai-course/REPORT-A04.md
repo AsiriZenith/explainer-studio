@@ -1,5 +1,5 @@
 # REPORT-A04 — Module 0: two lessons as drafts
-Task: docs/tasks/ai-course/TASK-A04.md · Date: 2026-12-23 · Status: drafts ready (sections 0 to 4 done, section 5 waits for your OK)
+Task: docs/tasks/ai-course/TASK-A04.md · Date: 2026-12-23 · Status: finals ready (section 5 done 2026-12-24, see "Finals" at the end)
 
 ## Summary
 - **Both drafts are rendered**, made in one run with `studio queue`:
@@ -79,3 +79,47 @@ Deleted: only my own test copies in `.cache` (an old copy of the engine and the 
 
 ## Proposed next step
 You watch both drafts and answer the four questions. Then section 5.
+
+## Finals
+Date: 2026-12-24 (night run) · Task: `docs/tasks/ai-course/night/TASK-NIGHT-FINALS-M00.md` · You approved both drafts on 2026-12-23 ("that is good").
+
+**Both lessons are final (v1) and module 0 is joined.** Nothing was pushed or uploaded.
+
+| Video | Length | Sound | File |
+|---|---|---|---|
+| Lesson 1, "How this course works" | 4:56 | −14.1 LUFS | `D:\my-works\video-lab\explainer-episodes\ai\claude-course\claude-course-00-01-start-here\renders\final\claude-course-00-01-start-here-v1.mp4` |
+| Lesson 2, "What a language model really does" | 5:29 | −14.1 LUFS | `D:\my-works\video-lab\explainer-episodes\ai\claude-course\claude-course-00-02-what-a-model-does\renders\final\claude-course-00-02-what-a-model-does-v1.mp4` |
+| Module 0, both lessons | 10:24 | −14.1 LUFS | `D:\my-works\video-lab\explainer-episodes\ai\claude-course\_full-course\final\claude-developer-m00-v1.mp4` |
+
+Captions (`.srt`) are in the folder `youtube` beside each video.
+
+### Your three changes
+| Time | Change |
+|---|---|
+| Lesson 1, 0:33 | the title card says "How this course works"; the same title is in `episode.yaml` and in the chapter list |
+| Lesson 1, 3:05 | "That's why we spend the most time there." It fits: "there" means the three topics in the sentence before it. The screen says "so we spend the most time here". |
+| Lesson 2, 5:10 | "a sure voice is not proof" |
+
+Only these two spoken scenes have a new voice. Both script files are corrected too.
+
+### Checks
+- The new pictures were compared with your approved draft in 57 places. Only the title card is different, so tonight's engine work did not change these lessons.
+- The two new sentences were checked in the finished videos with the speech checker. I can't listen myself: please listen to both once.
+- The joined video has the same sound as the two lessons, second by second, and the right number of pictures.
+- Kit tests: 440 passed, 1 skipped. Python tests: 47 passed. Type checks clean.
+
+### Problem
+The speech checker heard "Thank you for watching" at the end of the new scene in lesson 1. It is not in the sound: the file ends after "there", and the last sentence alone is heard correctly. I wrote this down in the scene file, and as a rule in `LESSONS-AI-COURSE.md`.
+
+### Time and size
+| | Lesson 1 | Lesson 2 |
+|---|---|---|
+| Final, with export | 14.6 min | 15.7 min |
+| Folder size | 1.2 GB | 1.2 GB |
+| `clean-lesson` would remove | 988 MB | 1,072 MB |
+
+I ran `clean-lesson` only as a list. Nothing of yours was deleted.
+
+### Questions
+1. May I run `clean-lesson --yes` on both lessons? It frees about 2 GB, and the final videos stay.
+2. The folder of lesson 1 is still called `claude-course-00-01-start-here`. I would keep it: viewers never see it.
