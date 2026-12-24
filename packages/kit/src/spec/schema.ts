@@ -669,8 +669,8 @@ export const CodePanelPropsSchema = z.strictObject({
   side: z.enum(['full', 'left', 'right']).default('full'),
   /** the reply cards on the other side of the code */
   beside: z.strictObject({ custom: z.literal('ReplyCards'), props: ReplyCardsPropsSchema.omit({ tags: true, chips: true }) }).optional(),
-  /** a small picture right of the code, one at a time (side: full): what stands at the stop of a taxi (TaxiRide), or a photo, a question, both; or what happens after an error (retries, busy, offline, log), or what a cashier does with a note (suggest, whose, login, limit, person, paid, form) */
-  pics: z.array(z.strictObject({ at: A, place: z.enum(['house', 'bridge', 'meter', 'gate', 'coffee', 'noway', 'fork', 'photo', 'question', 'both', 'retries', 'busy', 'offline', 'log', 'suggest', 'whose', 'login', 'limit', 'person', 'paid', 'please', 'form']), text: z.string().min(1).max(16).optional() })).max(8).default([]),
+  /** a small picture right of the code, one at a time (side: full): what stands at the stop of a taxi (TaxiRide), or a photo, a question, both; or what happens after an error (retries, busy, offline, log), or what a cashier does with a note (suggest, whose, login, limit, person, paid, form), or where the key comes from (nothing, findskey, dials, nokey) */
+  pics: z.array(z.strictObject({ at: A, place: z.enum(['house', 'bridge', 'meter', 'gate', 'coffee', 'noway', 'fork', 'photo', 'question', 'both', 'retries', 'busy', 'offline', 'log', 'suggest', 'whose', 'login', 'limit', 'person', 'paid', 'please', 'form', 'nothing', 'findskey', 'dials', 'nokey']), text: z.string().min(1).max(16).optional() })).max(8).default([]),
   ...courseBand,
 }).refine((p) => (p.lines === undefined) !== (p.code === undefined), 'give the code as `lines` or as `code`, not both');
 
@@ -1149,6 +1149,31 @@ export const ResultLoopPropsSchema = z.strictObject({
 });
 const ReceiptRowS = z.strictObject({ label: Text(16), value: Text(16), at: A });
 export const ReceiptProofPropsSchema = z.strictObject({ claude: z.strictObject({ name: Text(14).default('Claude'), says: Text(60), at: A, pulses: Ats }), receipt: z.strictObject({ title: Text(20), at: A, pulses: Ats, rows: z.array(ReceiptRowS).min(1).max(3), status: ReceiptRowS }), data: z.strictObject({ name: Text(18).default('your database'), at: A, pulses: Ats }), not_from: z.strictObject(SpanS).optional(), ...courseBand });
+const TextName = (n: number) => z.strictObject({ name: Text(n), at: A });
+// night lesson 2.8: settings, secrets and CI (a key in a public file, a house key, an album of versions, a changed lock, three boxes, where the key comes from, a robot that tests)
+export const KeyLeakPropsSchema = z.strictObject({
+  /** the name under the window; `then` = the moon becomes the sun */ day: SwapS, who: z.strictObject({ at: A, oops_at: A, bed_at: A, back_at: A }), file: z.strictObject({ name: Text(12).default('app.py'), at: A, paste_at: A, works_at: A, cut_at: A }),
+  /** each push copies the file as it is on that word */ page: z.strictObject({ name: Text(18).default('public page'), at: A, sends: z.array(A).length(2), look_at: A }), gone: TextAt(14), message: TextAt(22), meter: z.strictObject({ name: Text(16), limit: Text(8).default('limit'), at: A, fill_at: A, full_at: A }), thief: z.strictObject({ at: A }), ask: z.strictObject({ at: A }), ...courseBand,
+});
+export const HouseKeyPropsSchema = z.strictObject({ key: TextName(14), house: z.strictObject({ at: A, /** a dotted line: this key fits this door */ fits_at: A.optional() }), tag: TextAt(12), stranger: z.strictObject({ at: A, take_at: A, walk_at: A, in_at: A }), bill: z.strictObject({ name: Text(12), at: A, pulses: Ats }), ...courseBand });
+export const PhotoAlbumPropsSchema = z.strictObject({
+  file: z.strictObject({ name: Text(12).default('app.py'), at: A }), name: SwapS, /** oldest first; `key` = the key is on this picture */ pages: z.array(z.strictObject({ caption: Text(24), key: z.boolean(), turn_at: A.optional(), at: A })).min(2).max(3), empty_at: A, /** the newest page turns back */ back_at: A, found_at: A, /** small programs that look through public albums */ bots: z.array(A).max(3).default([]), copy_at: A, ...courseBand,
+});
+export const ChangeLockPropsSchema = z.strictObject({
+  tries: z.array(z.strictObject({ what: z.enum(['file', 'album']), text: Text(20), at: A, no_at: A })).min(1).max(2), copies: z.strictObject({ at: A, count: z.number().int().min(1).max(9).default(9), /** they turn grey, after the key is disabled */ dead_at: A }), door: z.strictObject({ at: A, out_at: A, in_at: A }),
+  console: z.strictObject({ name: Text(16).default('Console'), at: A, old: z.strictObject({ name: Text(12), off_at: A }), fresh: z.strictObject({ name: Text(12), at: A, go_at: A }), safe: z.strictObject({ name: Text(16), at: A }) }), order: z.strictObject({ first: TextAt(32), then: TextAt(32) }), date: z.strictObject({ text: Text(16).default('expires in'), days: z.number().int().min(1).max(99).default(30), at: A, run_at: A, end_at: A, /** a copy of the new key that somebody forgot */ forgotten_at: A }), ...courseBand,
+});
+const BoxS = z.enum(['code', 'setting', 'secret']);
+export const ThreeBoxesPropsSchema = z.strictObject({
+  boxes: z.array(z.strictObject({ kind: BoxS, name: Text(12), at: A, gist: TextAt(28), pulses: Ats })).length(3), /** `kind` = what it is, `box` = where it falls: they must be the same */ items: z.array(z.strictObject({ kind: BoxS, box: BoxS, text: Text(18), icon: z.enum(['key', 'password']).optional(), at: A, then: TextAt(18).optional() })).min(3).max(9),
+  places: z.array(z.strictObject({ name: Text(10), at: A, /** the value of a setting in this place */ sets: Text(18).optional() })).max(3).default([]), seen_at: A, lock_at: A, never: z.array(z.strictObject({ name: Text(18), at: A })).max(3).default([]), phone: z.strictObject({ at: A, open_at: A, fall_at: A, user: Text(10).default('a user') }), ...courseBand,
+});
+export const KeySourcesPropsSchema = z.strictObject({
+  program: z.strictObject({ name: Text(12).default('app.py'), at: A, asks: z.array(A).max(4).default([]) }), variable: z.strictObject({ name: Text(26), text: Text(20), at: A }), env: z.strictObject({ name: Text(10).default('.env'), at: A, give_at: A, note: Text(26) }), ignore: z.strictObject({ name: Text(12).default('.gitignore'), at: A, line_at: A }), /** the files on the picture; the one on the ignore list may not be there */ photo: z.strictObject({ at: A, files: z.array(Text(16)).min(1).max(3), ok_at: A }), server: z.strictObject({ name: Text(14), at: A, safe: Text(18), give_at: A }), ...courseBand,
+});
+export const CiRobotPropsSchema = z.strictObject({ robot: z.strictObject({ name: Text(4).default('CI'), at: A, long: TextAt(28), pulses: Ats }), asks: z.strictObject({ text: Text(10), at: A, until: A }), belt: z.strictObject({ at: A, every: z.number().int().min(40).max(120).default(56) }), sheet: z.strictObject({ name: Text(20), at: A, lines: z.array(z.string().min(1)).length(3), raw: z.string().min(1), bad_at: A, photo_at: A, name_at: A }), safe: z.strictObject({ name: Text(16), at: A, fill_at: A, give_at: A }), ...courseBand });
+export const RobotPassPropsSchema = z.strictObject({ robot: z.strictObject({ name: Text(4).default('CI'), at: A }), key: z.strictObject({ at: A, gone_at: A }), desk: TextName(14), id: TextAt(8), pass: z.strictObject({ text: Text(14), valid: Text(34), at: A, run_at: A, end_at: A }), tests: z.strictObject({ at: A, claude: Text(12).default('Claude'), rest_at: A }), saved: TextAt(16), gains: z.array(z.strictObject({ icon: z.enum(['free', 'fast', 'same']), text: Text(12), at: A })).length(3), ...courseBand });
+export const CalmFridayPropsSchema = z.strictObject({ day: TextName(16), file: z.strictObject({ name: Text(12).default('app.py'), line: Text(28), at: A, ok_at: A }), safe: z.strictObject({ name: Text(16), at: A, key_at: A }), date: TextAt(12), cup_at: A, ...courseBand });
 // night lesson 2.4: every way a reply can stop (a taxi ride, a contract and its summary, two limits)
 const PlateName = { text: Text(34), at: A, mono: z.boolean().default(true) };
 const RideStopS = z.strictObject({
@@ -1296,9 +1321,18 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('OneInThousand', OneInThousandPropsSchema),
   custom('ResultLoop', ResultLoopPropsSchema),
   custom('ReceiptProof', ReceiptProofPropsSchema),
+  custom('KeyLeak', KeyLeakPropsSchema, { expect: z.strictObject({ public: z.array(z.boolean()).optional() }).optional() }),
+  custom('HouseKey', HouseKeyPropsSchema),
+  custom('PhotoAlbum', PhotoAlbumPropsSchema, { expect: z.strictObject({ key: z.array(z.boolean()).optional() }).optional() }),
+  custom('ChangeLock', ChangeLockPropsSchema, { expect: z.strictObject({ copies_left: z.number().int().optional() }).optional() }),
+  custom('ThreeBoxes', ThreeBoxesPropsSchema),
+  custom('KeySources', KeySourcesPropsSchema),
+  custom('CiRobot', CiRobotPropsSchema),
+  custom('RobotPass', RobotPassPropsSchema),
+  custom('CalmFriday', CalmFridayPropsSchema),
   custom('EventLine', EventLinePropsSchema, { expect: z.strictObject({ /** names of the boxes, in order */ order: z.array(z.string()).optional() }).optional() }),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes', 'RoutePlan', 'ScratchPaper', 'PaperPiles', 'EffortDial', 'BudgetBar', 'EffortStairs', 'VehicleStreet', 'VehicleFleet', 'PriceBars', 'ThreeCorners', 'RuleGate', 'TwoStarts', 'ModelTest', 'PromptBill', 'GradeDesk', 'CacheCoins', 'PromptMatch', 'CacheClock', 'UsageMeter', 'BatchTray', 'BatchMatch', 'HotelChat', 'FrontDesk', 'TurnLoop', 'WholeReply', 'SharedFolder', 'PageStacks', 'PageTrain', 'StreamChat', 'MatchRadio', 'TwoScreens', 'EventLine', 'TaxiRide', 'ContractStory', 'TwoLimits', 'PhotoApp', 'MosaicFloor', 'PictureTiles', 'ShrinkPicture', 'ReadTogether', 'ThreeRoads', 'PageLayers', 'CoatCheck', 'BakeryDoor', 'ErrorBaskets', 'LimitBuckets', 'DoorCrowd', 'RetryTimes', 'SdkCourier', 'MonthlyCap', 'OutageDay', 'ShopRefund', 'BankCounter', 'WhoDoes', 'OneInThousand', 'ResultLoop', 'ReceiptProof'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes', 'RoutePlan', 'ScratchPaper', 'PaperPiles', 'EffortDial', 'BudgetBar', 'EffortStairs', 'VehicleStreet', 'VehicleFleet', 'PriceBars', 'ThreeCorners', 'RuleGate', 'TwoStarts', 'ModelTest', 'PromptBill', 'GradeDesk', 'CacheCoins', 'PromptMatch', 'CacheClock', 'UsageMeter', 'BatchTray', 'BatchMatch', 'HotelChat', 'FrontDesk', 'TurnLoop', 'WholeReply', 'SharedFolder', 'PageStacks', 'PageTrain', 'StreamChat', 'MatchRadio', 'TwoScreens', 'EventLine', 'TaxiRide', 'ContractStory', 'TwoLimits', 'PhotoApp', 'MosaicFloor', 'PictureTiles', 'ShrinkPicture', 'ReadTogether', 'ThreeRoads', 'PageLayers', 'CoatCheck', 'BakeryDoor', 'ErrorBaskets', 'LimitBuckets', 'DoorCrowd', 'RetryTimes', 'SdkCourier', 'MonthlyCap', 'OutageDay', 'ShopRefund', 'BankCounter', 'WhoDoes', 'OneInThousand', 'ResultLoop', 'ReceiptProof', 'KeyLeak', 'HouseKey', 'PhotoAlbum', 'ChangeLock', 'ThreeBoxes', 'KeySources', 'CiRobot', 'RobotPass', 'CalmFriday'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });

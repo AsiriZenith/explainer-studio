@@ -214,6 +214,16 @@ Series look (dark "abyss" stage, grain, vignette, per-chapter hue `CHAPTER_HUES`
 - **`OneInThousand`** (course looks, lesson 2.7): 1,000 dots, one is wrong and flies into a harmless lane or an expensive one. Write "imagine" in the caption when the number is not measured (the build does not check it).
 - **`ResultLoop`** (course looks, lesson 2.7): the tool call goes to your code, the real result comes back, then Claude speaks. `none` = no result came back, and Claude says something wrong.
 - **`ReceiptProof`** (course looks, lesson 2.7): a phone with Claude's friendly sentence and a receipt; its rows fly in from your database.
+- **`KeyLeak`** (course looks, lesson 2.8): a room at a window, a code file, a public page, a spending bar. `file{paste_at, cut_at}`, `page.sends` (two pushes; the page shows the file as it was then), `meter`, `thief`. `expect: {public: [true, false]}`.
+- **`HouseKey`** (course looks, lesson 2.8): a key without a name, a dotted line to its door (`house.fits_at`), a stranger walks in, the bill comes.
+- **`PhotoAlbum`** (course looks, lesson 2.8): saved versions as photos in an album; the newest page turns back and the key is there. The build refuses a key on the newest picture. `expect: {key}`.
+- **`ChangeLock`** (course looks, lesson 2.8): failed tries, copies everywhere, a new lock in a door, a console with an old and a new key, all copies turn grey, an end date that counts down. `expect: {copies_left}`.
+- **`ThreeBoxes`** (course looks, lesson 2.8): code, settings and secrets fall into their boxes; `places[].sets` changes a setting per system; `never` = three places where a key must not be; a phone opens. The build refuses a thing in the wrong box and a text like a real key.
+- **`KeySources`** (course looks, lesson 2.8): a program asks for its key; `.env` on the laptop, the ignore list, a photo without it, a safe on the server.
+- **`CiRobot`** (course looks, lesson 2.8): a robot tests cards on a belt; its instructions first hold the key (wrong), then only the name; a safe gives the value.
+- **`RobotPass`** (course looks, lesson 2.8): the robot shows an ID and gets a pass that runs out; then Claude sleeps and the tests use a saved reply.
+- **`CalmFriday`** (course looks, lesson 2.8): the room of `KeyLeak` at the end: no key in the file, the key in a closed safe, an end date, a cup.
+- `CodePanel` `pics` also: `nothing`, `findskey`, `dials`, `nokey`. In code: `Safe` has `inside` (what lies in the open safe), `Clerk` has `asleep` (Claude's eyes closed).
 - Drawings for these in `bankThings.tsx` (`Key`, `Bill`, `Safe`, `CodeBot`, `Cashier`, `NoteCard`, `Till`, `Stamp`). **`CodePanel`** `pics.place` also takes `suggest`, `whose`, `login`, `limit`, `person`, `paid`, `please`, `form`.
 - **`ChatWindow`** also (TASK-A04): `pair` = two bots side by side with rows `{text, at, is: plain|ok|fail, past_at?}`; `door{at, lines}` = a shop door with a sign beside the chat; `bot: other` = not Claude, so not orange. **`FlipCards`** also: `back` (short label on the back) and `tags`.
 - **Module 0 is allowed** (TASK-A04): `chapter: 0` and `LessonCard` module `no: 0`.

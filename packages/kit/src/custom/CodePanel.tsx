@@ -4,13 +4,14 @@ import React from 'react';
 import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, ramp } from '../fixtures/Polish';
 import { usePalette } from '../theme/palette';
-import { CODE, PICS, codeWindows, fitCode, isBankPic, isDoorPic, isPicArt, lineFocusAt, tokenizeLine, type CodePanelProps } from './codeModel';
+import { CODE, PICS, codeWindows, fitCode, isBankPic, isDoorPic, isKeyPic, isPicArt, lineFocusAt, tokenizeLine, type CodePanelProps } from './codeModel';
 import { ReplyCardsView } from './ReplyCards';
 import { PLACE_W } from './taxiModel';
 import { PlaceArt } from './taxiThings';
 import { PhotoAndQuestion } from './pictureThings';
 import { DoorPic } from './doorThings';
 import { BankPic } from './bankThings';
+import { KeyPic } from './keyThings';
 import { Abs, Band } from './whiteShared';
 import { freeArea } from './whiteArea';
 import { SvgText } from './zonesShared';
@@ -51,7 +52,7 @@ export const CodePanel: React.FC<CustomSceneProps> = ({ props }) => {
         })}
       </Abs>
       {p.beside && <ReplyCardsView p={p.beside.props} side={p.side === 'left' ? 'right' : 'left'} area={freeArea(p)} />}
-      {p.pics && (() => { const i = p.pics.reduce((b, x, j) => (f >= x.at ? j : b), -1), q = p.pics[i], prev = p.pics[i - 1], area = freeArea(p), y = (area.top + area.bottom - PICS.h) / 2, k = q ? ramp(f, q.at, 14, EASE.out) : 0, one = (x: NonNullable<typeof q>, o: number, dx: number) => { const s = isPicArt(x.place) || isDoorPic(x.place) || isBankPic(x.place) ? 1 : Math.min(1, (PICS.w - 60) / PLACE_W[x.place]); return o <= 0.01 ? null : <g opacity={o} transform={`translate(${dx.toFixed(2)} 0)`}>{isPicArt(x.place) ? <PhotoAndQuestion x={PICS.x} y={y} w={PICS.w} h={416} what={x.place} /> : isDoorPic(x.place) ? <DoorPic x={PICS.x} y={y} w={PICS.w} h={416} what={x.place} f={f} /> : isBankPic(x.place) ? <BankPic x={PICS.x} y={y} w={PICS.w} h={416} what={x.place} t={f - x.at} /> : <PlaceArt place={x.place} x={PICS.x + (PICS.w - PLACE_W[x.place] * s) / 2} y={y + 414} s={s} lit={1} open={x.place === 'gate' ? ramp(f, x.at + 8, 22, EASE.smooth) : 0} bad={x.place === 'meter' ? 1 : 0} t={f / 30} />}{x.text && <SvgText x={PICS.x + PICS.w / 2} y={y + PICS.h - 40} size={PICS.size} weight={700} fill={c.ink} halo={false}>{x.text}</SvgText>}</g>; }; return (
+      {p.pics && (() => { const i = p.pics.reduce((b, x, j) => (f >= x.at ? j : b), -1), q = p.pics[i], prev = p.pics[i - 1], area = freeArea(p), y = (area.top + area.bottom - PICS.h) / 2, k = q ? ramp(f, q.at, 14, EASE.out) : 0, one = (x: NonNullable<typeof q>, o: number, dx: number) => { const s = isPicArt(x.place) || isDoorPic(x.place) || isBankPic(x.place) || isKeyPic(x.place) ? 1 : Math.min(1, (PICS.w - 60) / PLACE_W[x.place]); return o <= 0.01 ? null : <g opacity={o} transform={`translate(${dx.toFixed(2)} 0)`}>{isPicArt(x.place) ? <PhotoAndQuestion x={PICS.x} y={y} w={PICS.w} h={416} what={x.place} /> : isDoorPic(x.place) ? <DoorPic x={PICS.x} y={y} w={PICS.w} h={416} what={x.place} f={f} /> : isBankPic(x.place) ? <BankPic x={PICS.x} y={y} w={PICS.w} h={416} what={x.place} t={f - x.at} /> : isKeyPic(x.place) ? <KeyPic x={PICS.x} y={y} w={PICS.w} h={416} what={x.place} t={f - x.at} /> : <PlaceArt place={x.place} x={PICS.x + (PICS.w - PLACE_W[x.place] * s) / 2} y={y + 414} s={s} lit={1} open={x.place === 'gate' ? ramp(f, x.at + 8, 22, EASE.smooth) : 0} bad={x.place === 'meter' ? 1 : 0} t={f / 30} />}{x.text && <SvgText x={PICS.x + PICS.w / 2} y={y + PICS.h - 40} size={PICS.size} weight={700} fill={c.ink} halo={false}>{x.text}</SvgText>}</g>; }; return (
         <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0 }}><defs><clipPath id="codePic"><rect x={PICS.x} y={y} width={PICS.w} height={PICS.h} rx={26} /></clipPath></defs><g opacity={panel}><rect x={PICS.x} y={y} width={PICS.w} height={PICS.h} rx={26} fill={c.bg[2]} stroke={c.structure} strokeWidth={4} /><g clipPath="url(#codePic)"><path d={`M ${PICS.x} ${y + 416} h ${PICS.w}`} stroke={c.structure} strokeWidth={6} />{prev && one(prev, 1 - k, -90 * k)}{q && one(q, k, 90 * (1 - k))}</g></g></svg>); })()}
       <Band tags={p.tags} chips={p.chips} f={f} />
     </>

@@ -26,7 +26,7 @@ export const Person: React.FC<{ x: number; y: number; s?: number; hair: Hair; to
   );
 };
 /** the clerk; `m` 0..1 = the clerk becomes Claude (orange, a simple friendly machine, no logo) */
-export const Clerk: React.FC<{ x: number; y: number; s?: number; m: number; look?: number; opacity?: number; /** 0..1: Claude's mouth goes straight */ worry?: number }> = ({ x, y, s = 1, m, look = 0, opacity = 1, worry = 0 }) => {
+export const Clerk: React.FC<{ x: number; y: number; s?: number; m: number; look?: number; opacity?: number; /** 0..1: Claude's mouth goes straight */ worry?: number; /** 0..1: Claude's eyes are closed */ asleep?: number }> = ({ x, y, s = 1, m, look = 0, opacity = 1, worry = 0, asleep = 0 }) => {
   const c = usePalette();
   return opacity <= 0.01 ? null : (
     <g opacity={opacity}>
@@ -35,7 +35,7 @@ export const Clerk: React.FC<{ x: number; y: number; s?: number; m: number; look
         <g opacity={m} transform={`translate(${x} ${y}) scale(${s})`} stroke={c.claude} strokeWidth={7} fill={c.claudeSoft} {...ROUND}>
           <path d="M 0 -84 V -112" fill="none" /><circle cy={-120} r={9} fill={c.claude} stroke="none" />
           <rect x={-128} y={104} width={256} height={150} rx={34} /><path d="M -22 80 v 24 M 22 80 v 24" fill="none" /><rect x={-92} y={-84} width={184} height={166} rx={42} />
-          <circle cx={-36 + 10 * look} cy={-8} r={12} fill={c.claude} stroke="none" /><circle cx={36 + 10 * look} cy={-8} r={12} fill={c.claude} stroke="none" /><path d={`M -28 ${34 + 6 * worry} Q 0 ${54 - 14 * worry} 28 ${34 + 6 * worry}`} fill="none" strokeWidth={6} />
+          {asleep > 0.5 ? <path d={`M ${-52 + 10 * look} -10 q 16 14 32 0 M ${20 + 10 * look} -10 q 16 14 32 0`} fill="none" /> : <><circle cx={-36 + 10 * look} cy={-8} r={12} fill={c.claude} stroke="none" /><circle cx={36 + 10 * look} cy={-8} r={12} fill={c.claude} stroke="none" /></>}<path d={`M -28 ${34 + 6 * worry} Q 0 ${54 - 14 * worry} 28 ${34 + 6 * worry}`} fill="none" strokeWidth={6} />
         </g>
       )}
     </g>

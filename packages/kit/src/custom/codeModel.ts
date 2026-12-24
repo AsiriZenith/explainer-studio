@@ -19,6 +19,10 @@ export const isDoorPic = (x: string): x is DoorPicName => x === 'retries' || x =
 const BANK_PICS = ['suggest', 'whose', 'login', 'limit', 'person', 'paid', 'please', 'form'] as const;
 export type BankPicName = (typeof BANK_PICS)[number];
 export const isBankPic = (x: string): x is BankPicName => (BANK_PICS as readonly string[]).includes(x);
+/** where the key comes from (lesson 2.8), drawn in keyThings.tsx */
+const KEY_PICS = ['nothing', 'findskey', 'dials', 'nokey'] as const;
+export type KeyPicName = (typeof KEY_PICS)[number];
+export const isKeyPic = (x: string): x is KeyPicName => (KEY_PICS as readonly string[]).includes(x);
 export const isPicArt = (x: string): x is PicArt => x === 'photo' || x === 'question' || x === 'both';
 export type CodePanelProps = {
   lines: string[]; lang: CodeLang; side: CodeSide;
@@ -29,7 +33,7 @@ export type CodePanelProps = {
   note: Array<{ at: number; line: number; text: string; until?: number }>;
   beside?: { custom: 'ReplyCards'; props: ReplyCardsProps };
   /** a picture right of the code, one at a time; the panel makes room for it */
-  pics?: Array<{ at: number; place: Exclude<Place, 'sign'> | PicArt | DoorPicName | BankPicName; text?: string }>;
+  pics?: Array<{ at: number; place: Exclude<Place, 'sign'> | PicArt | DoorPicName | BankPicName | KeyPicName; text?: string }>;
   tags: MemoryTag[]; chips: NameChip[];
 };
 
