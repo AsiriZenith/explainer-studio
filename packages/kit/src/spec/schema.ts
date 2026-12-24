@@ -669,8 +669,8 @@ export const CodePanelPropsSchema = z.strictObject({
   side: z.enum(['full', 'left', 'right']).default('full'),
   /** the reply cards on the other side of the code */
   beside: z.strictObject({ custom: z.literal('ReplyCards'), props: ReplyCardsPropsSchema.omit({ tags: true, chips: true }) }).optional(),
-  /** a small picture right of the code, one at a time (side: full): what stands at the stop of a taxi (TaxiRide) */
-  pics: z.array(z.strictObject({ at: A, place: z.enum(['house', 'bridge', 'meter', 'gate', 'coffee', 'noway', 'fork']), text: z.string().min(1).max(16).optional() })).max(8).default([]),
+  /** a small picture right of the code, one at a time (side: full): what stands at the stop of a taxi (TaxiRide), or a photo, a question, both */
+  pics: z.array(z.strictObject({ at: A, place: z.enum(['house', 'bridge', 'meter', 'gate', 'coffee', 'noway', 'fork', 'photo', 'question', 'both']), text: z.string().min(1).max(16).optional() })).max(8).default([]),
   ...courseBand,
 }).refine((p) => (p.lines === undefined) !== (p.code === undefined), 'give the code as `lines` or as `code`, not both');
 
@@ -1065,6 +1065,37 @@ export const EventLinePropsSchema = z.strictObject({
   claude: Text(12).default('Claude'), app: Text(16).default('your app'), slots: z.array(z.strictObject({ name: Text(24), gist: Text(28), at: A, gist_at: A.optional(), mono: z.boolean().default(true), is: z.enum(['plain', 'ok', 'fail']).default('plain'), is_at: A.optional(), travel: z.boolean().default(true), many: z.strictObject({ parts: z.array(Text(10)).min(2).max(8), every: z.number().int().min(6).max(40) }).optional(), pulses: z.array(A).max(3).default([]) })).min(2).max(6),
   again: z.strictObject({ at: A, slots: z.array(z.number().int().min(1).max(6)).min(1).max(4), text: Text(12).default('again') }).optional(), silent_at: A.optional(), tour_at: A.optional(), missing: z.strictObject({ slot: z.number().int().min(1).max(6), at: A, text: Text(24), /** the boxes from this one on go away again */ from: z.number().int().min(1).max(6).optional() }).optional(), ...courseBand,
 });
+// night lesson 2.5: images, PDFs and files (tiles, a picture that gets too small, three roads, a page in two layers, a coat check)
+const PictureS = z.strictObject({ art: z.enum(['receipt', 'letter', 'face']), /** what stands on the receipt */ total: z.string().max(6).default('8.80'), /** the sign of the shop */ head: z.string().max(7).optional() });
+const ReaderS = z.strictObject({ name: Text(10), hair: HairS.default('long'), tone: ToneS.default('a') });
+export const PhotoAppPropsSchema = z.strictObject({
+  person: ReaderS.extend({ moods: z.array(z.strictObject({ at: A, happy: z.number().min(0).max(1) })).max(6).default([]) }), app: z.strictObject({ title: Text(20), claude: Text(16).default('with Claude'), at: A, /** a small mark in the title bar */ live: TextAt(12).optional() }),
+  jobs: z.array(z.strictObject({ picture: PictureS, at: A, flash: A.optional(), /** the total lights up */ show: A.optional(), send: A, read: z.strictObject({ at: A, until: A }).optional(), row: z.strictObject({ name: Text(24), text: Text(14), at: A, is: z.enum(['ok', 'fail']), is_at: A }), pulses: z.array(A).max(3).default([]) })).min(1).max(3),
+  /** something closed stands between the picture and the app */ box: z.strictObject({ at: A, pulses: z.array(A).max(3).default([]), name: TextAt(18).optional(), gone_at: A.optional() }).optional(), cup: z.strictObject({ at: A, text: Text(8), text_at: A }).optional(), ...courseBand,
+});
+export const MosaicFloorPropsSchema = z.strictObject({ picture: PictureS, many: z.strictObject({ n: z.number().int().min(16).max(80), at: A, name: TextAt(24) }), close_at: A, /** a ring around the eyelashes (face) */ detail: z.strictObject({ at: A, until: A }).optional(), few: z.strictObject({ n: z.number().int().min(3).max(20), at: A, name: TextAt(24) }), ...courseBand });
+export const PictureTilesPropsSchema = z.strictObject({ picture: PictureS, px: z.number().int().min(28).max(1568), at: A, grid: z.strictObject({ at: A, until: A }), tile: z.strictObject({ at: A, size: TextAt(20), name: Text(16).default('Tile'), name_at: A, then: TextAt(16).optional() }), side: TextAt(16), count: z.strictObject({ at: A, until: A, unit: Text(20) }), bill: z.strictObject({ at: A, title: Text(24), text: Text(6).default('text'), picture: Text(14).default('picture') }).optional(), ...courseBand });
+export const ShrinkPicturePropsSchema = z.strictObject({
+  picture: PictureS, full: z.number().int().min(280).max(4000), small: z.number().int().min(28).max(280), at: A, press: z.strictObject({ name: Text(18), at: A, go: A, gist: TextAt(20).optional() }), size_at: A, grid_at: A, count_at: A,
+  lens: z.strictObject({ at: A, mark_at: A, wrong: TextAt(1) }), reply: z.strictObject({ text: Text(8), at: A, note: Text(24), bad_at: A }), ...courseBand,
+});
+const ReadSays = z.strictObject({ text: Text(8), at: A, is: z.enum(['ok', 'fail']) }).optional();
+export const ReadTogetherPropsSchema = z.strictObject({ person: ReaderS, claude: Text(10).default('Claude'), cards: z.array(z.strictObject({ picture: PictureS, px: z.number().int().min(28).max(8000), at: A, label: TextAt(30), you: ReadSays, claude: ReadSays, /** far too large: it gets smaller here */ fit: z.strictObject({ at: A, label: Text(30) }).optional() })).min(1).max(4), note: TextAt(50).optional(), ...courseBand });
+export const ThreeRoadsPropsSchema = z.strictObject({
+  app: Text(12).default('your app'), request: Text(12).default('request'), picture: PictureS, at: A, roads: z.array(z.strictObject({ icon: z.enum(['text', 'link', 'ticket']), type: Text(12), name: Text(26), at: A })).length(3), formats: z.strictObject({ items: z.array(Text(6)).min(2).max(5), at: A }).optional(),
+  limits: z.strictObject({ at: A, face: z.strictObject({ ask: Text(24), at: A, answer: Text(24), answer_at: A }), dots: z.strictObject({ count: z.number().int().min(10).max(80), ask: Text(24), at: A, answer: Text(24), answer_at: A }) }).optional(), ...courseBand,
+});
+const LayerS = z.strictObject({ name: Text(12), at: A, cost: TextAt(26), /** tokens at most, for the length of its bar */ max: z.number().int().positive() });
+export const PageLayersPropsSchema = z.strictObject({
+  type: z.strictObject({ from: Text(10), to: Text(10), at: A, swap_at: A }), page: z.strictObject({ at: A, name: Text(16) }), split_at: A, layers: z.tuple([LayerS, LayerS]), read_at: A, parts: z.array(z.strictObject({ part: z.enum(['chart', 'table', 'layout']), at: A })).max(6).default([]), claude: z.strictObject({ name: Text(10).default('Claude'), at: A }),
+  ask: z.strictObject({ text: Text(48), at: A, until: A }).optional(), pay_at: A.optional(), book: z.strictObject({ at: A, pages: z.number().int().min(6).max(36), keep: z.tuple([z.number().int(), z.number().int()]), keep_at: A, name: Text(24), go_at: A }).optional(), ...courseBand,
+});
+export const CoatCheckPropsSchema = z.strictObject({
+  app: z.strictObject({ name: Text(12).default('your app'), at: A }), claude: z.strictObject({ name: Text(10).default('Claude'), at: A }), file: z.strictObject({ name: Text(8), at: A, no: Text(3).optional(), ticket: Text(8).optional() }), slow: z.strictObject({ at: A, until: A, count: z.number().int().min(2).max(1000), every: z.number().int().min(8).max(60).default(16), unit: Text(24) }).optional(), counter: z.strictObject({ at: A, sign: TextAt(18) }),
+  upload: z.strictObject({ at: A, ticket_at: A, ticket: Text(8) }).optional(), code: z.array(z.strictObject({ text: Text(66), at: A, until: A.optional() })).max(3).default([]), sends: z.array(A).max(8).default([]),
+  /** Claude opens the file for every request; one bar each. hit = what a cached reading costs (full = 1) */ reads: z.strictObject({ title: Text(22), note: Text(24).optional(), hit: z.number().min(0.02).max(0.9).default(0.1), at: A, cache_at: A.optional(), cache_name: Text(24).optional(), pulses: z.array(A).max(4).default([]) }).optional(),
+  facts: z.array(z.strictObject({ text: Text(32), at: A, until: A.optional(), is: z.enum(['ok', 'info']).default('info') })).max(4).default([]), stranger: z.strictObject({ at: A, name: Text(12), ticket: Text(8), give_at: A, bad_at: A }).optional(), ...courseBand,
+});
 // night lesson 2.4: every way a reply can stop (a taxi ride, a contract and its summary, two limits)
 const PlateName = { text: Text(34), at: A, mono: z.boolean().default(true) };
 const RideStopS = z.strictObject({
@@ -1190,9 +1221,17 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('TaxiRide', TaxiRidePropsSchema, { expect: z.strictObject({ /** tokens left on the meter after each ride that counts */ left: z.array(z.number().int()).optional() }).optional() }),
   custom('ContractStory', ContractStoryPropsSchema),
   custom('TwoLimits', TwoLimitsPropsSchema),
+  custom('PhotoApp', PhotoAppPropsSchema),
+  custom('MosaicFloor', MosaicFloorPropsSchema, { expect: z.strictObject({ /** tiles */ many: z.number().int().optional(), few: z.number().int().optional() }).optional() }),
+  custom('PictureTiles', PictureTilesPropsSchema, { expect: z.strictObject({ /** tiles on a side, and all of them */ side: z.number().int().optional(), tokens: z.number().int().optional() }).optional() }),
+  custom('ShrinkPicture', ShrinkPicturePropsSchema, { expect: z.strictObject({ /** tiles on a side, and all of them */ side: z.number().int().optional(), tokens: z.number().int().optional() }).optional() }),
+  custom('ReadTogether', ReadTogetherPropsSchema),
+  custom('ThreeRoads', ThreeRoadsPropsSchema),
+  custom('PageLayers', PageLayersPropsSchema),
+  custom('CoatCheck', CoatCheckPropsSchema),
   custom('EventLine', EventLinePropsSchema, { expect: z.strictObject({ /** names of the boxes, in order */ order: z.array(z.string()).optional() }).optional() }),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes', 'RoutePlan', 'ScratchPaper', 'PaperPiles', 'EffortDial', 'BudgetBar', 'EffortStairs', 'VehicleStreet', 'VehicleFleet', 'PriceBars', 'ThreeCorners', 'RuleGate', 'TwoStarts', 'ModelTest', 'PromptBill', 'GradeDesk', 'CacheCoins', 'PromptMatch', 'CacheClock', 'UsageMeter', 'BatchTray', 'BatchMatch', 'HotelChat', 'FrontDesk', 'TurnLoop', 'WholeReply', 'SharedFolder', 'PageStacks', 'PageTrain', 'StreamChat', 'MatchRadio', 'TwoScreens', 'EventLine', 'TaxiRide', 'ContractStory', 'TwoLimits'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes', 'RoutePlan', 'ScratchPaper', 'PaperPiles', 'EffortDial', 'BudgetBar', 'EffortStairs', 'VehicleStreet', 'VehicleFleet', 'PriceBars', 'ThreeCorners', 'RuleGate', 'TwoStarts', 'ModelTest', 'PromptBill', 'GradeDesk', 'CacheCoins', 'PromptMatch', 'CacheClock', 'UsageMeter', 'BatchTray', 'BatchMatch', 'HotelChat', 'FrontDesk', 'TurnLoop', 'WholeReply', 'SharedFolder', 'PageStacks', 'PageTrain', 'StreamChat', 'MatchRadio', 'TwoScreens', 'EventLine', 'TaxiRide', 'ContractStory', 'TwoLimits', 'PhotoApp', 'MosaicFloor', 'PictureTiles', 'ShrinkPicture', 'ReadTogether', 'ThreeRoads', 'PageLayers', 'CoatCheck'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });

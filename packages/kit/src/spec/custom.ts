@@ -37,6 +37,7 @@ import { batchMatchProblems, billProblems as promptBillProblems, clockProblems a
 import { frontDeskProblems, hotelProblems, loopProblems, sharedProblems, stacksProblems, trainProblems, wholeProblems, type FrontDeskProps, type HotelChatProps, type PageStacksProps, type PageTrainProps, type SharedFolderProps, type TurnLoopProps, type WholeReplyProps } from '../custom/hotelModel';
 import { eventProblems, matchRadioProblems, screensProblems, streamChatProblems, type EventLineProps, type MatchRadioProps, type StreamChatProps, type TwoScreensProps } from '../custom/radioModel';
 import { contractProblems, limitsProblems, taxiProblems, type ContractStoryProps, type RideStop, type TaxiRideProps, type TwoLimitsProps } from '../custom/taxiModel';
+import { coatProblems, mosaicProblems, pageProblems, photoProblems, readProblems, roadsProblems, shrinkProblems, tilesProblems, type CoatCheckProps, type MosaicFloorProps, type PageLayersProps, type PhotoAppProps, type PhotoJob, type PictureTilesProps, type ReadTogetherProps, type ShrinkPictureProps, type ThreeRoadsProps } from '../custom/pictureModel';
 import { nextTokenProblems, type NextTokenProps } from '../custom/nextTokenModel';
 import { freeArea } from '../custom/whiteArea';
 import { examProblems, lessonProblems, type ExamCardProps } from '../custom/examModel';
@@ -892,6 +893,75 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
         ...(p.warn ? { warn: { text: p.warn.text, at: r(p.warn.at, 'warn'), pulses: p.warn.pulses.map((a, i) => r(a, `warn pulse ${i + 1}`)) } } : {}), ...(p.bill ? { bill: { title: p.bill.title, at: r(p.bill.at, 'bill'), titleAt: r(p.bill.title_at, 'bill title_at'), ...o('zeroAt', p.bill.zero_at) } } : {}), ...courseBand(p, R, fail, 'ContractStory'),
       };
       for (const x of contractProblems(out)) fail(`ContractStory: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'PhotoApp': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `PhotoApp ${l}`), o = (k: string, v: Anchor | undefined, l = k) => (v === undefined ? {} : { [k]: r(v, l) }), t = (x: { text: string; at: Anchor }, l: string) => ({ text: x.text, at: r(x.at, l) }), b = p.box;
+      const out: PhotoAppProps = {
+        person: { name: p.person.name, hair: p.person.hair, tone: p.person.tone, moods: p.person.moods.map((m, i) => ({ at: r(m.at, `mood ${i + 1}`), happy: m.happy })) }, app: { title: p.app.title, claude: p.app.claude, at: r(p.app.at, 'app'), ...(p.app.live ? { live: t(p.app.live, 'live') } : {}) },
+        jobs: p.jobs.map((j, i): PhotoJob => { const l = `picture ${i + 1}`; return { picture: j.picture, at: r(j.at, l), ...o('flash', j.flash, `${l} flash`), ...o('show', j.show, `${l} show`), send: r(j.send, `${l} send`), ...(j.read ? { read: { at: r(j.read.at, `${l} read`), until: r(j.read.until, `${l} read until`) } } : {}), row: { name: j.row.name, text: j.row.text, at: r(j.row.at, `${l} row`), is: j.row.is, isAt: r(j.row.is_at, `${l} row is_at`) }, pulses: j.pulses.map((a, n) => r(a, `${l} pulse ${n + 1}`)) }; }),
+        ...(b ? { box: { at: r(b.at, 'box'), pulses: b.pulses.map((a, i) => r(a, `box pulse ${i + 1}`)), ...(b.name ? { name: t(b.name, 'box name') } : {}), ...o('goneAt', b.gone_at, 'box gone_at') } } : {}), ...(p.cup ? { cup: { at: r(p.cup.at, 'cup'), text: p.cup.text, textAt: r(p.cup.text_at, 'cup text_at') } } : {}), ...courseBand(p, R, fail, 'PhotoApp'),
+      };
+      for (const x of photoProblems(out)) fail(`PhotoApp: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'MosaicFloor': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `MosaicFloor ${l}`), m = (x: typeof p.many, l: string) => ({ n: x.n, at: r(x.at, l), name: { text: x.name.text, at: r(x.name.at, `${l} name`) } });
+      const out: MosaicFloorProps = { picture: p.picture, many: m(p.many, 'many'), closeAt: r(p.close_at, 'close_at'), ...(p.detail ? { detail: { at: r(p.detail.at, 'detail'), until: r(p.detail.until, 'detail until') } } : {}), few: m(p.few, 'few'), ...courseBand(p, R, fail, 'MosaicFloor') };
+      for (const x of mosaicProblems(out, spec.expect)) fail(`MosaicFloor: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'PictureTiles': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `PictureTiles ${l}`), t = (x: { text: string; at: Anchor }, l: string) => ({ text: x.text, at: r(x.at, l) });
+      const out: PictureTilesProps = {
+        picture: p.picture, px: p.px, at: r(p.at, 'at'), grid: { at: r(p.grid.at, 'grid'), until: r(p.grid.until, 'grid until') }, tile: { at: r(p.tile.at, 'tile'), size: t(p.tile.size, 'tile size'), name: p.tile.name, nameAt: r(p.tile.name_at, 'tile name_at'), ...(p.tile.then ? { then: t(p.tile.then, 'tile then') } : {}) },
+        side: t(p.side, 'side'), count: { at: r(p.count.at, 'count'), until: r(p.count.until, 'count until'), unit: p.count.unit }, ...(p.bill ? { bill: { at: r(p.bill.at, 'bill'), title: p.bill.title, text: p.bill.text, picture: p.bill.picture } } : {}), ...courseBand(p, R, fail, 'PictureTiles'),
+      };
+      for (const x of tilesProblems(out, spec.expect)) fail(`PictureTiles: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ShrinkPicture': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `ShrinkPicture ${l}`), t = (x: { text: string; at: Anchor }, l: string) => ({ text: x.text, at: r(x.at, l) });
+      const out: ShrinkPictureProps = {
+        picture: p.picture, full: p.full, small: p.small, at: r(p.at, 'at'), press: { name: p.press.name, at: r(p.press.at, 'press'), go: r(p.press.go, 'press go'), ...(p.press.gist ? { gist: t(p.press.gist, 'press gist') } : {}) }, sizeAt: r(p.size_at, 'size_at'), grid: r(p.grid_at, 'grid_at'), countAt: r(p.count_at, 'count_at'),
+        lens: { at: r(p.lens.at, 'lens'), mark: r(p.lens.mark_at, 'lens mark_at'), wrong: t(p.lens.wrong, 'lens wrong') }, reply: { text: p.reply.text, at: r(p.reply.at, 'reply'), note: p.reply.note, bad: r(p.reply.bad_at, 'reply bad_at') }, ...courseBand(p, R, fail, 'ShrinkPicture'),
+      };
+      for (const x of shrinkProblems(out, spec.expect)) fail(`ShrinkPicture: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ReadTogether': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `ReadTogether ${l}`), t = (x: { text: string; at: Anchor }, l: string) => ({ text: x.text, at: r(x.at, l) });
+      const out: ReadTogetherProps = {
+        person: p.person, claude: p.claude, cards: p.cards.map((q, i) => { const l = `picture ${i + 1}`; return { picture: q.picture, px: q.px, at: r(q.at, l), label: t(q.label, `${l} label`), ...(q.you ? { you: { ...t(q.you, `${l} you`), is: q.you.is } } : {}), ...(q.claude ? { claude: { ...t(q.claude, `${l} claude`), is: q.claude.is } } : {}), ...(q.fit ? { fit: { at: r(q.fit.at, `${l} fit`), label: q.fit.label } } : {}) }; }),
+        ...(p.note ? { note: t(p.note, 'note') } : {}), ...courseBand(p, R, fail, 'ReadTogether'),
+      };
+      for (const x of readProblems(out)) fail(`ReadTogether: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ThreeRoads': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `ThreeRoads ${l}`), q = (x: { ask: string; at: Anchor; answer: string; answer_at: Anchor }, l: string) => ({ ask: x.ask, at: r(x.at, l), answer: x.answer, answerAt: r(x.answer_at, `${l} answer_at`) }), L = p.limits;
+      const out: ThreeRoadsProps = { app: p.app, request: p.request, picture: p.picture, at: r(p.at, 'at'), roads: p.roads.map((x) => ({ icon: x.icon, type: x.type, name: x.name, at: r(x.at, `road "${x.name}"`) })), ...(p.formats ? { formats: { items: p.formats.items, at: r(p.formats.at, 'formats') } } : {}), ...(L ? { limits: { at: r(L.at, 'limits'), face: q(L.face, 'face'), dots: { count: L.dots.count, ...q(L.dots, 'dots') } } } : {}), ...courseBand(p, R, fail, 'ThreeRoads') };
+      for (const x of roadsProblems(out)) fail(`ThreeRoads: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'PageLayers': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `PageLayers ${l}`), y = (x: (typeof p.layers)[number]) => ({ name: x.name, at: r(x.at, `layer "${x.name}"`), cost: { text: x.cost.text, at: r(x.cost.at, `layer "${x.name}" cost`) }, max: x.max }), K = p.book;
+      const out: PageLayersProps = {
+        type: { from: p.type.from, to: p.type.to, at: r(p.type.at, 'type'), swap: r(p.type.swap_at, 'type swap_at') }, page: { at: r(p.page.at, 'page'), name: p.page.name }, splitAt: r(p.split_at, 'split_at'), layers: [y(p.layers[0]), y(p.layers[1])], readAt: r(p.read_at, 'read_at'), parts: p.parts.map((x, i) => ({ part: x.part, at: r(x.at, `part ${i + 1}`) })), claude: { name: p.claude.name, at: r(p.claude.at, 'claude') },
+        ...(p.ask ? { ask: { text: p.ask.text, at: r(p.ask.at, 'ask'), until: r(p.ask.until, 'ask until') } } : {}), ...(p.pay_at !== undefined ? { pay: { at: r(p.pay_at, 'pay_at') } } : {}), ...(K ? { book: { at: r(K.at, 'book'), pages: K.pages, keep: K.keep, keepAt: r(K.keep_at, 'book keep_at'), name: K.name, goAt: r(K.go_at, 'book go_at') } } : {}), ...courseBand(p, R, fail, 'PageLayers'),
+      };
+      for (const x of pageProblems(out)) fail(`PageLayers: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'CoatCheck': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `CoatCheck ${l}`), n = (x: { name: string; at: Anchor }, l: string) => ({ name: x.name, at: r(x.at, l) }), S = p.slow, u = p.upload, d = p.reads, q = p.stranger;
+      const out: CoatCheckProps = {
+        app: n(p.app, 'app'), claude: n(p.claude, 'claude'), file: { ...n(p.file, 'file'), ...(p.file.no ? { no: p.file.no } : {}), ...(p.file.ticket ? { ticket: p.file.ticket } : {}) }, ...(S ? { slow: { at: r(S.at, 'slow'), until: r(S.until, 'slow until'), count: S.count, every: S.every, unit: S.unit } } : {}), counter: { at: r(p.counter.at, 'counter'), sign: { text: p.counter.sign.text, at: r(p.counter.sign.at, 'counter sign') } },
+        ...(u ? { upload: { at: r(u.at, 'upload'), ticketAt: r(u.ticket_at, 'upload ticket_at'), ticket: u.ticket } } : {}), code: p.code.map((x, i) => ({ text: x.text, at: r(x.at, `code ${i + 1}`), ...(x.until ? { until: r(x.until, `code ${i + 1} until`) } : {}) })), sends: p.sends.map((a, i) => r(a, `request ${i + 1}`)),
+        ...(d ? { reads: { title: d.title, ...(d.note ? { note: d.note } : {}), full: 1, hit: d.hit, at: r(d.at, 'reads'), ...(d.cache_at !== undefined ? { cacheAt: r(d.cache_at, 'reads cache_at') } : {}), ...(d.cache_name ? { cacheName: d.cache_name } : {}), big: d.pulses.map((a, i) => r(a, `reads pulse ${i + 1}`)) } } : {}),
+        facts: p.facts.map((x) => ({ text: x.text, at: r(x.at, `"${x.text}"`), ...(x.until ? { until: r(x.until, `"${x.text}" until`) } : {}), is: x.is })), ...(q ? { stranger: { at: r(q.at, 'stranger'), name: q.name, ticket: q.ticket, giveAt: r(q.give_at, 'stranger give_at'), badAt: r(q.bad_at, 'stranger bad_at') } } : {}), ...courseBand(p, R, fail, 'CoatCheck'),
+      };
+      for (const x of coatProblems(out)) fail(`CoatCheck: ${x}`);
       return out as unknown as Record<string, unknown>;
     }
     case 'TwoLimits': {

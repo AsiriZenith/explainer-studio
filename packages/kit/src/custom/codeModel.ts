@@ -10,6 +10,9 @@ export type CodeLang = 'python' | 'json';
 export type TokenKind = 'keyword' | 'string' | 'comment' | 'rest';
 export type CodeToken = { t: string; k: TokenKind };
 export type CodeSide = 'full' | 'left' | 'right';
+/** pictures beside the code that are not places: a photo, a question, or the photo with the question under it */
+export type PicArt = 'photo' | 'question' | 'both';
+export const isPicArt = (x: string): x is PicArt => x === 'photo' || x === 'question' || x === 'both';
 export type CodePanelProps = {
   lines: string[]; lang: CodeLang; side: CodeSide;
   /** lines that wait for their word; a line in no `show` is there from the start */
@@ -19,7 +22,7 @@ export type CodePanelProps = {
   note: Array<{ at: number; line: number; text: string; until?: number }>;
   beside?: { custom: 'ReplyCards'; props: ReplyCardsProps };
   /** a picture right of the code, one at a time; the panel makes room for it */
-  pics?: Array<{ at: number; place: Exclude<Place, 'sign'>; text?: string }>;
+  pics?: Array<{ at: number; place: Exclude<Place, 'sign'> | PicArt; text?: string }>;
   tags: MemoryTag[]; chips: NameChip[];
 };
 
