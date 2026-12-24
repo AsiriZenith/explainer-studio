@@ -208,6 +208,13 @@ Series look (dark "abyss" stage, grain, vignette, per-chapter hue `CHAPTER_HUES`
 - **`MonthlyCap`** (course looks, lesson 2.6): the tap is locked, tries come back empty, then the cap is raised or a new month begins. `code.verdict` = a second line on the card.
 - **`OutageDay`** (course looks, lesson 2.6): a phone, a crowd of small phones and two rows on one time line (`api`, `app`, `is: down|slow`), moved by `clock[{at, min}]`. `expect: {api_minutes, app_minutes}`.
 - Drawings for these in `doorThings.tsx` (`Bakery`, `Walker`, `Bucket`, `Cup`, `Calendar`). **`CodePanel`** `pics.place` also takes `retries` (the picture says ×4), `busy`, `offline`, `log`.
+- **`ShopRefund`** (course looks, lesson 2.7): a shop with Claude and a till, a rule card, a customer asks, then a very long message (grey lines only, never a text to copy), money flies out and an amount counts up.
+- **`BankCounter`** (course looks, lesson 2.7): customer, advisor behind glass (no key), cashier with the key, safe. `note{amount, moves[{at, to: start|gate|cashier|person}]}`, `gate{limit, hit_at}`, `checks`, `key{give_at, back_at}`, `opens[{at, amount, is}]`; `then` = the real name (Claude, your code). The build refuses a note over the limit that passes the gate. `expect: {paid}`.
+- **`WhoDoes`** (course looks, lesson 2.7): two columns (Claude, your app), the questions fall into the right one, each with a sign.
+- **`OneInThousand`** (course looks, lesson 2.7): 1,000 dots, one is wrong and flies into a harmless lane or an expensive one. Write "imagine" in the caption when the number is not measured (the build does not check it).
+- **`ResultLoop`** (course looks, lesson 2.7): the tool call goes to your code, the real result comes back, then Claude speaks. `none` = no result came back, and Claude says something wrong.
+- **`ReceiptProof`** (course looks, lesson 2.7): a phone with Claude's friendly sentence and a receipt; its rows fly in from your database.
+- Drawings for these in `bankThings.tsx` (`Key`, `Bill`, `Safe`, `CodeBot`, `Cashier`, `NoteCard`, `Till`, `Stamp`). **`CodePanel`** `pics.place` also takes `suggest`, `whose`, `login`, `limit`, `person`, `paid`, `please`, `form`.
 - **`ChatWindow`** also (TASK-A04): `pair` = two bots side by side with rows `{text, at, is: plain|ok|fail, past_at?}`; `door{at, lines}` = a shop door with a sign beside the chat; `bot: other` = not Claude, so not orange. **`FlipCards`** also: `back` (short label on the back) and `tags`.
 - **Module 0 is allowed** (TASK-A04): `chapter: 0` and `LessonCard` module `no: 0`.
 - Vertical place (TASK-A02): `StepList`, `CodePanel`, `ChatWindow` and `ReplyCards` centre themselves in the free area; it ends higher when the scene has a tag or a chip.

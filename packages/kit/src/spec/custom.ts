@@ -39,6 +39,7 @@ import { eventProblems, matchRadioProblems, screensProblems, streamChatProblems,
 import { contractProblems, limitsProblems, taxiProblems, type ContractStoryProps, type RideStop, type TaxiRideProps, type TwoLimitsProps } from '../custom/taxiModel';
 import { coatProblems, mosaicProblems, pageProblems, photoProblems, readProblems, roadsProblems, shrinkProblems, tilesProblems, type CoatCheckProps, type MosaicFloorProps, type PageLayersProps, type PhotoAppProps, type PhotoJob, type PictureTilesProps, type ReadTogetherProps, type ShrinkPictureProps, type ThreeRoadsProps } from '../custom/pictureModel';
 import { capProblems, codesProblems, courierProblems, crowdProblems, doorProblems, bucketProblems, outageProblems, timesProblems, type BakeryDoorProps, type ErrorBasketsProps, type LimitBucketsProps, type DoorCrowdProps, type RetryTimesProps, type SdkCourierProps, type MonthlyCapProps, type OutageDayProps } from '../custom/doorModel';
+import { shopProblems, bankProblems, whoProblems, riskProblems, loopResultProblems, receiptProblems, type ShopRefundProps, type BankCounterProps, type WhoDoesProps, type OneInThousandProps, type ResultLoopProps, type ReceiptProofProps } from '../custom/bankModel';
 import { nextTokenProblems, type NextTokenProps } from '../custom/nextTokenModel';
 import { freeArea } from '../custom/whiteArea';
 import { examProblems, lessonProblems, type ExamCardProps } from '../custom/examModel';
@@ -68,8 +69,8 @@ const courseBand = (p: CourseBand, R: R, fail: Fail, who: string) => ({
   tags: resolveTags(p.tags.map(({ accent, ...t }) => ({ ...t, ...(accent !== undefined ? { accent: { word: accent, tone: 'teal' as const } } : {}) })), R, fail, who),
   chips: common({ pills: [], chips: p.chips }, (a, l) => R(a, `${who} ${l}`)).chips,
 });
-/** lesson 2.6: every anchor in the props becomes a frame, and snake_case becomes camelCase. Anchors stand under `at`, `until`, `…_at` and the names below; a list of anchors may stand there too. */
-const FRAME_KEYS = new Set(['at', 'until', 'go', 'knock', 'tap', 'knocks', 'rounds', 'takes', 'tries']);
+/** lessons 2.6 and 2.7: every anchor in the props becomes a frame, and snake_case becomes camelCase. Anchors stand under `at`, `until`, `…_at` and the names below; a list of anchors may stand there too. */
+const FRAME_KEYS = new Set(['at', 'until', 'go', 'knock', 'tap', 'knocks', 'rounds', 'takes', 'tries', 'pulses']);
 const isAnchor = (v: unknown): v is Anchor => typeof v === 'string' || (typeof v === 'object' && v !== null && 'phrase' in v);
 const framesOf = (v: unknown, r: (a: Anchor, l: string) => number, path: string, key = ''): unknown => {
   if (Array.isArray(v)) return v.map((x, i) => framesOf(x, r, `${path} ${i + 1}`, key));
@@ -1012,6 +1013,36 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
     case 'OutageDay': {
       const out = { ...(framesOf(spec.props, (a, l) => R(a, `OutageDay ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'OutageDay') } as OutageDayProps;
       for (const x of outageProblems(out, spec.expect)) fail(`OutageDay: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ShopRefund': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `ShopRefund ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'ShopRefund') } as ShopRefundProps;
+      for (const x of shopProblems(out, spec.expect)) fail(`ShopRefund: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'BankCounter': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `BankCounter ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'BankCounter') } as BankCounterProps;
+      for (const x of bankProblems(out, spec.expect)) fail(`BankCounter: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'WhoDoes': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `WhoDoes ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'WhoDoes') } as WhoDoesProps;
+      for (const x of whoProblems(out)) fail(`WhoDoes: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'OneInThousand': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `OneInThousand ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'OneInThousand') } as OneInThousandProps;
+      for (const x of riskProblems(out)) fail(`OneInThousand: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ResultLoop': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `ResultLoop ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'ResultLoop') } as ResultLoopProps;
+      for (const x of loopResultProblems(out)) fail(`ResultLoop: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ReceiptProof': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `ReceiptProof ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'ReceiptProof') } as ReceiptProofProps;
+      for (const x of receiptProblems(out)) fail(`ReceiptProof: ${x}`);
       return out as unknown as Record<string, unknown>;
     }
     case 'TwoLimits': {
