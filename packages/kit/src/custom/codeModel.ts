@@ -23,6 +23,10 @@ export const isBankPic = (x: string): x is BankPicName => (BANK_PICS as readonly
 const KEY_PICS = ['nothing', 'findskey', 'dials', 'nokey'] as const;
 export type KeyPicName = (typeof KEY_PICS)[number];
 export const isKeyPic = (x: string): x is KeyPicName => (KEY_PICS as readonly string[]).includes(x);
+/** how a prompt gets its parts (lesson 3.1), drawn in cakeThings.tsx */
+const CAKE_PICS = ['boxes', 'opentag', 'closetag', 'role'] as const;
+export type CakePicName = (typeof CAKE_PICS)[number];
+export const isCakePic = (x: string): x is CakePicName => (CAKE_PICS as readonly string[]).includes(x);
 export const isPicArt = (x: string): x is PicArt => x === 'photo' || x === 'question' || x === 'both';
 export type CodePanelProps = {
   lines: string[]; lang: CodeLang; side: CodeSide;
@@ -33,7 +37,7 @@ export type CodePanelProps = {
   note: Array<{ at: number; line: number; text: string; until?: number }>;
   beside?: { custom: 'ReplyCards'; props: ReplyCardsProps };
   /** a picture right of the code, one at a time; the panel makes room for it */
-  pics?: Array<{ at: number; place: Exclude<Place, 'sign'> | PicArt | DoorPicName | BankPicName | KeyPicName; text?: string }>;
+  pics?: Array<{ at: number; place: Exclude<Place, 'sign'> | PicArt | DoorPicName | BankPicName | KeyPicName | CakePicName; text?: string }>;
   tags: MemoryTag[]; chips: NameChip[];
 };
 
@@ -61,6 +65,24 @@ export const tokenizeLine = (line: string, lang: CodeLang): CodeToken[] => {
   }
   return out;
 };
+
+const TRIPLE = '"""';
+/** all lines of a panel. A text in triple quotes (python) may run over several lines: it is a string from the first quotes to the last; `{NAME}` in an f-text is code again. Without triple quotes = tokenizeLine for each line */
+export const tokenizeCode = (lines: string[], lang: CodeLang): CodeToken[][] => {
+  let open = false, f = false;
+  const text = (out: CodeToken[], t: string) => t.split(f ? /(\{[^{}]*\})/ : /(?!)/).filter(Boolean).forEach((x) => push(out, x, f && x.startsWith('{') ? 'rest' : 'string'));
+  return lines.map((line) => {
+    if (lang !== 'python' || (!open && !line.includes(TRIPLE))) return tokenizeLine(line, lang);
+    const out: CodeToken[] = [];
+    line.split(TRIPLE).forEach((part, i) => {
+      if (i) { if (!open) f = /(^|[^A-Za-z0-9_])[fF]$/.test(line.split(TRIPLE)[i - 1]); push(out, TRIPLE, 'string'); open = !open; }
+      if (part) { if (open) text(out, part); else tokenizeLine(part, lang).forEach((t) => push(out, t.t, t.k)); }
+    });
+    return out;
+  });
+};
+/** a text in triple quotes must end in the panel */
+export const tripleOpen = (lines: string[]): boolean => (lines.join('\n').split(TRIPLE).length - 1) % 2 === 1;
 
 /** "2-4,6" → [2, 3, 4, 6]; "none" → [] */
 export const parseLines = (raw: string | number, count: number): number[] => {
@@ -95,7 +117,8 @@ export const fitCode = (p: Pick<CodePanelProps, 'lines' | 'side' | 'note' | 'tag
 };
 export const codeProblems = (p: CodePanelProps): string[] => {
   const out = [...fitCode(p).problems];
-  p.lines.forEach((l, i) => { if (l.includes('\t')) out.push(`line ${i + 1} has a tab: use spaces`); if (/"""|'''/.test(l)) out.push(`line ${i + 1}: triple quotes are not supported`); });
+  p.lines.forEach((l, i) => { if (l.includes('\t')) out.push(`line ${i + 1} has a tab: use spaces`); if (/'''/.test(l) || (p.lang !== 'python' && l.includes(TRIPLE))) out.push(`line ${i + 1}: triple quotes only as """ and only in python`); });
+  if (tripleOpen(p.lines)) out.push('the text in triple quotes does not end');
   p.highlight.forEach((h, i) => { if (i && h.at <= p.highlight[i - 1].at) out.push(`highlight ${i + 1} (f${h.at}) is not after highlight ${i} (f${p.highlight[i - 1].at})`); });
   for (const n of p.note) if (n.line > p.lines.length) out.push(`note "${n.text}": there is no line ${n.line}`);
   if (p.beside && p.side === 'full') out.push('something beside the code needs side: left or side: right');

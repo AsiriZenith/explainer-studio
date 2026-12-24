@@ -10,14 +10,14 @@ export type TextAtK = { text: string; at: number };
 /** what stands on the screen instead of a key: never something that looks like a real one */
 export const MASKED = 'sk-ant-…';
 export const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
-const fits = (out: string[], t: string, size: number, max: number, where: string) => { if (interWidth(t, size, 700) > max) out.push(`"${t}" does not fit ${where}: shorten it`); };
-const mono = (out: string[], t: string, size: number, max: number, where: string) => { if (monoWidth(t, size) > max) out.push(`"${t}" does not fit ${where}: shorten it`); };
-const order = (out: string[], who: string, xs: Array<[string, number | undefined]>) => { const s = xs.filter((x): x is [string, number] => x[1] !== undefined); s.slice(1).forEach(([n, a], i) => { if (a < s[i][1]) out.push(`${who}: ${n} (f${a}) comes before ${s[i][0]} (f${s[i][1]})`); }); };
+export const fits = (out: string[], t: string, size: number, max: number, where: string) => { if (interWidth(t, size, 700) > max) out.push(`"${t}" does not fit ${where}: shorten it`); };
+export const mono = (out: string[], t: string, size: number, max: number, where: string) => { if (monoWidth(t, size) > max) out.push(`"${t}" does not fit ${where}: shorten it`); };
+export const order = (out: string[], who: string, xs: Array<[string, number | undefined]>) => { const s = xs.filter((x): x is [string, number] => x[1] !== undefined); s.slice(1).forEach(([n, a], i) => { if (a < s[i][1]) out.push(`${who}: ${n} (f${a}) comes before ${s[i][0]} (f${s[i][1]})`); }); };
 /** every frame number in the resolved props starts something that moves for about `len` frames */
 export const frameWindows = (p: object, len = 24): ActivityWindow[] => {
   const out: ActivityWindow[] = [{ from: 0, to: 20 }];
   const walk = (v: unknown, key: string): void => {
-    if (typeof v === 'number') { if (key === 'at' || key === 'until' || key === 'pulses' || key === 'sends' || key === 'asks' || key === 'bots' || key.endsWith('At')) out.push({ from: v, to: v + (key === 'pulses' || key === 'sends' || key === 'asks' ? 40 : len) }); return; }
+    if (typeof v === 'number') { if (key === 'at' || key === 'until' || key === 'pulses' || key === 'sends' || key === 'asks' || key === 'bots' || key === 'mails' || key === 'checks' || key.endsWith('At')) out.push({ from: v, to: v + (key === 'pulses' || key === 'sends' || key === 'asks' || key === 'mails' ? 40 : len) }); return; }
     if (Array.isArray(v)) { v.forEach((x) => walk(x, key)); return; }
     if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, k);
   };

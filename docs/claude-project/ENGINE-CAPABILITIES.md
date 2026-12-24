@@ -223,6 +223,17 @@ Series look (dark "abyss" stage, grain, vignette, per-chapter hue `CHAPTER_HUES`
 - **`CiRobot`** (course looks, lesson 2.8): a robot tests cards on a belt; its instructions first hold the key (wrong), then only the name; a safe gives the value.
 - **`RobotPass`** (course looks, lesson 2.8): the robot shows an ID and gets a pass that runs out; then Claude sleeps and the tests use a saved reply.
 - **`CalmFriday`** (course looks, lesson 2.8): the room of `KeyLeak` at the end: no key in the file, the key in a closed safe, an end date, a cup.
+- **`CakeOrder`** (course looks, lesson 3.1): a short note, a new baker with a badge, a cake that grows floor by floor, and a party of small children that does not fit it. `checks` = ✓ for what the note asked. `expect: {children}`.
+- **`StoryInHead`** (course looks, lesson 3.1): a note with empty places (`gaps`), the answers as cards in a head (`cards`); they fly to the note (`try_at`) and fall back (`fail_at`).
+- **`FirstDay`** (course looks, lesson 3.1): the baker turns into Claude, the note into the prompt; `world` is known, three `unknown` things are not; then a person reads the prompt and is lost too.
+- **`TwoPrompts`** (course looks, lesson 3.1): a vague prompt with a marked `word` and `asks` around it, then a second one in four parts with signs `who|short|first|next`; a wand without magic; the signs turn into 1 to 4.
+- **`ReasonLight`** (course looks, lesson 3.1): a rule lights one small spot; with "because" and a reason the light grows over things nobody wrote down (`things.kind`: `dots|link|table|emoji|code|short`). `expect: {covered: [before, after]}`.
+- **`CakeWish`** (course looks, lesson 3.1): three crossed-out cakes and a "?", then one clear cake; the same with a prompt; one real limit that stays.
+- **`MixedPapers`** (course looks, lesson 3.1): rules, a document and an email fall into one prompt, their strips mix and lose their colours; Claude has to sort them.
+- **`LongFirst`** (course looks, lesson 3.1): the long document moves to the top, the question to the end, two bars show the gain. `expect: {order: [doc, rules, ask]}`.
+- **`CakeParty`** (course looks, lesson 3.1): the note written again line by line, the same baker, one slice for each child, an empty plate. `expect: {left}`.
+- **`CodePanel`** `pics.place` also takes `boxes`, `opentag`, `closetag`, `role`. Python text in `"""` over several lines is coloured as text.
+- Drawings for these in `cakeThings.tsx` (`Baker`, can turn into Claude; `TallCake`, `VanillaCake`, `CakeSlice`, `OrderNote`, `Children`, `PartyTable`). Cakes are grey, cream and violet on purpose: brown looks like Claude's orange, red like a failure.
 - `CodePanel` `pics` also: `nothing`, `findskey`, `dials`, `nokey`. In code: `Safe` has `inside` (what lies in the open safe), `Clerk` has `asleep` (Claude's eyes closed).
 - Drawings for these in `bankThings.tsx` (`Key`, `Bill`, `Safe`, `CodeBot`, `Cashier`, `NoteCard`, `Till`, `Stamp`). **`CodePanel`** `pics.place` also takes `suggest`, `whose`, `login`, `limit`, `person`, `paid`, `please`, `form`.
 - **`ChatWindow`** also (TASK-A04): `pair` = two bots side by side with rows `{text, at, is: plain|ok|fail, past_at?}`; `door{at, lines}` = a shop door with a sign beside the chat; `bot: other` = not Claude, so not orange. **`FlipCards`** also: `back` (short label on the back) and `tags`.

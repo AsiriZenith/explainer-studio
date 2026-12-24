@@ -1,0 +1,62 @@
+// Night run, lesson 3.1: the cake order, the story in a head, the first day, two prompts, a rule and its reason, what you want, mixed papers, long papers first, the party. And code with triple quotes.
+import { describe, expect, it } from 'vitest';
+import { CHILDREN, FEST, PARTY, THING_AT, isLit, lightAt, mixed, rowOrder, rowTop, slicesLeft, stripsOf, type CakePartyProps, type LongFirstProps, type ReasonLightProps, tickLines } from '../src/custom/cakeModel';
+import { isCakePic, isKeyPic, tokenizeCode, tokenizeLine, tripleOpen } from '../src/custom/codeModel';
+import { CUSTOM_COMPONENTS, CUSTOM_TIMELINES } from '../src/custom/registry';
+import { buildEpisode, type BuildInput } from '../src/spec/build';
+import { COURSE_ONLY, WHITE_READY } from '../src/theme/palette';
+
+const input = (spec: Record<string, any>, look = 'night'): BuildInput => ({
+  episode: { id: 'claude-course-03-01-x', title: 'X', look: look as never, chapters: [{ no: '03', title: 'Prompts and context' }] },
+  script: [{ id: 'S01', title: 'S01', chapter: null, audioNone: true, words: 0 }], specs: { S01: { id: 'S01', type: 'custom', duration: 1500, captions: 'off', ...spec } }, alignment: null as never, options: { draft: true },
+});
+const errorsOf = (spec: Record<string, any>, look?: string) => { const r = buildEpisode(input(spec, look)); return r.ok ? '' : r.errors.join('\n'); };
+const propsOf = <T,>(spec: Record<string, any>): T => { const r = buildEpisode(input(spec)); if (!r.ok || !r.scenes) throw new Error(r.errors.join('\n')); return r.scenes.scenes[0].custom!.props as T; };
+const at = (n: number) => `scene_start @+${n}`, name = (n: string, f: number) => ({ name: n, at: at(f) }), text = (t: string, f: number) => ({ text: t, at: at(f) });
+const make = (custom: string, base: Record<string, any>) => (x: Record<string, any> = {}, e?: any) => ({ custom, ...(e ? { expect: e } : {}), props: { ...base, ...x } });
+const NAMES = ['CakeOrder', 'StoryInHead', 'FirstDay', 'TwoPrompts', 'ReasonLight', 'CakeWish', 'MixedPapers', 'LongFirst', 'CakeParty'];
+
+it('all nine are registered, with activity windows, for the course looks only', () => { for (const n of NAMES) { expect(CUSTOM_COMPONENTS[n]).toBeTruthy(); expect(CUSTOM_TIMELINES[n]).toBeTruthy(); expect(COURSE_ONLY.has(n)).toBe(true); expect(WHITE_READY.has(n)).toBe(true); } });
+it('twelve children: one birthday child and eleven guests, nobody sits on somebody else, all behind the table and right of the cake', () => {
+  expect(CHILDREN.length).toBe(12); expect(CHILDREN.filter((q) => q.s === PARTY.childS).length).toBe(1);
+  CHILDREN.forEach((a, i) => CHILDREN.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(86 * (a.s + b.s)))); for (const q of CHILDREN) { expect(q.y + 86 * q.s).toBeLessThan(PARTY.table.y); expect(q.x - 86 * q.s).toBeGreaterThan(PARTY.cakeX + FEST.plate.rx); }
+});
+
+const order = make('CakeOrder', { person: { name: 'Lena', at: at(0), wish_at: at(10) }, shop: name('Bakery', 20), note: { lines: ['One birthday cake,', 'please.'], at: at(60), write_at: [at(70), at(90)], move_at: at(120) }, baker: { at: at(130), badge: text('new', 140), star_at: at(150) }, cake: { at: at(200), floors_at: [at(220), at(240)], parts: [text('rum', 260)], shine_at: at(300) }, party: { at: at(340), age: '5', guests_at: at(370), fail_at: at(400) }, checks: [at(440), at(460)], ask_at: at(500) });
+it('CakeOrder: note, cake, party, ticks and question keep their order', () => { expect(errorsOf(order())).toBe(''); expect(errorsOf(order({}, { children: 11 }))).toContain('it is 12'); expect(errorsOf(order({ ask_at: at(450) }))).toContain('the question'); expect(errorsOf(order({ checks: [at(440), at(450), at(460)] }))).toContain('more ticks than lines'); expect(errorsOf(order(), 'crisp')).toContain('course looks only'); });
+
+const head = make('StoryInHead', { baker: { at: at(0), skill: text('skill', 20), until: at(50) }, note: { lines: ['One cake'], at: at(0) }, gaps: [text('for whom?', 80)], person: { at: at(120) }, cards: [text('he is 5', 140)], try_at: at(200), fail_at: at(230) });
+it('StoryInHead: every gap has its card', () => { expect(errorsOf(head())).toBe(''); expect(errorsOf(head({ cards: [text('he is 5', 140), text('no nuts', 160)] }))).toContain('needs its card'); expect(errorsOf(head({ fail_at: at(190) }))).toContain('comes before the try'); });
+
+const day = make('FirstDay', { who: { ...name('Baker', 0), then: name('Claude', 10) }, paper: { ...name('Note', 0), then: name('Prompt', 20) }, badge: text('day 1', 60), world: text('the world', 90), unknown: [text('your company', 120), text('your users', 140), text('your habits', 160)], test: { at: at(200), person: 'a person', give_at: at(230), read_at: at(270), lost_at: at(320), too_at: at(350) } });
+it('FirstDay: three closed boxes, then the test', () => { expect(errorsOf(day())).toBe(''); expect(errorsOf(day({ world: text('the world', 130) }))).toContain('comes before the world'); expect(errorsOf(day({ badge: text('first day!', 60) }))).toContain('does not fit on the badge'); });
+
+const part = (sign: string, f: number) => ({ sign, ...text('Use at most five sentences.', f) }), first = { title: 'Version 1', text: 'Write a good reply.', word: 'good', at: at(60), write_at: at(70) };
+const two = make('TwoPrompts', { shop: { ...name('Bike shop', 0), mails: [at(10)], until: at(60) }, first, asks: [text('for whom?', 120)], second: { title: 'Version 2', at: at(160), parts: [part('who', 180), part('short', 200), part('first', 220), part('next', 240)] }, wand: { at: at(280), no_at: at(300) }, colleague: { at: at(340) }, steps_at: at(360), numbers_at: at(380) });
+it('TwoPrompts: the word that says too little must be in the prompt', () => { expect(errorsOf(two())).toBe(''); expect(errorsOf(two({ first: { ...first, word: 'nice' } }))).toContain('is not in the first prompt'); expect(errorsOf(two({ numbers_at: at(330) }))).toContain('the numbers'); });
+
+const thing = (kind: string, f: number) => ({ kind, at: at(f) }), light = make('ReasonLight', { word: { text: 'because', slot_at: at(0), at: at(40), until: at(70) }, rule: text('Never use “…”', 80), reason: { text: 'It is read aloud', at: at(160), join_at: at(150) }, claude: { at: at(90), guess_at: at(120), knows_at: at(200) }, light: { at: at(100), grow_at: at(200) }, voice: { at: at(170), stuck_at: at(190) }, things: [thing('dots', 80), thing('link', 260), thing('table', 230)] });
+describe('ReasonLight', () => {
+  it('the small light covers the rule only, the large one covers everything', () => { expect(errorsOf(light({}, { covered: [1, 3] }))).toBe(''); expect(errorsOf(light({}, { covered: [1, 2] }))).toContain('it is 1, 3'); for (const k of Object.keys(THING_AT) as Array<keyof typeof THING_AT>) { expect(isLit(k, 0)).toBe(k === 'dots'); expect(isLit(k, 1)).toBe(true); } });
+  it('nothing is marked before the light is there', () => { expect(errorsOf(light({ things: [thing('dots', 80), thing('link', 150)] }))).toContain('before the light is there'); expect(errorsOf(light({ things: [thing('link', 250), thing('table', 260)] }))).toContain('dots'); const p = propsOf<ReasonLightProps>(light()); expect([0, 200, 220, 240, 900].map((f) => lightAt(p.light, f))).toEqual([0, 0, 0.5, 1, 1]); });
+});
+
+const wish = make('CakeWish', { signs: { do: text('what to do', 0), avoid: text('what to avoid', 20), until: at(50) }, baker: { at: at(50) }, no: [thing('chocolate', 60), thing('coffee', 80), thing('rum', 100)], still: { at: at(120), text: 'a cheese cake?', cheese_at: at(140), until: at(180) }, wish: { text: 'A vanilla cake', at: at(180), berries_at: at(190), ok_at: at(220), until: at(250) }, prompts: { at: at(250), bad: text('No bullet points', 260), good: text('Short paragraphs', 300), until: at(350) }, limit: { ...text('no nuts', 350), nut_at: at(370) }, last: { at: at(400) } });
+it('CakeWish: first the three crossed-out cakes, then the cheese cake, then the wish', () => { expect(errorsOf(wish())).toBe(''); expect(errorsOf(wish({ no: [thing('chocolate', 60), thing('coffee', 80)] }))).not.toBe(''); expect(errorsOf(wish({ last: { at: at(360) } }))).toContain('the last picture'); });
+
+const papers = [{ kind: 'rules', ...name('your rules', 10) }, { kind: 'doc', ...name('long document', 30) }, { kind: 'mail', ...name('an email', 50) }], mix = make('MixedPapers', { sheet: name('one prompt', 0), papers, mix_at: at(80), claude: { at: at(90), lost_at: at(120) } });
+it('MixedPapers: every strip gets its own place, and no two neighbours stay together', () => { expect(errorsOf(mix())).toBe(''); expect(errorsOf(mix({ papers: [papers[0], papers[0], papers[2]] }))).toContain('every paper once'); const n = stripsOf(papers as never).length, m = mixed(n); expect(n).toBe(9); expect([...m].sort((a, b) => a - b)).toEqual(Array.from({ length: n }, (_, i) => i)); m.slice(1).forEach((x, i) => expect(Math.abs(x - m[i])).toBeGreaterThan(1)); });
+
+const row = (kind: string, n: string) => ({ kind, name: n }), long = make('LongFirst', { rows: [row('ask', 'your question'), row('rules', 'your rules'), row('doc', 'a long document')], at: at(0), look_at: at(20), top_at: at(60), end_at: at(100), gain: { title: "Anthropic's tests", percent: 30, at: at(140), up_at: at(160), note: 'long documents, 20k+ tokens', note_at: at(170) } });
+it('LongFirst: the document goes up, the question goes down, and the rows never overlap', () => { expect(errorsOf(long({}, { order: ['doc', 'rules', 'ask'] }))).toBe(''); expect(errorsOf(long({}, { order: ['ask', 'rules', 'doc'] }))).toContain('it is doc, rules, ask'); const p = propsOf<LongFirstProps>(long()); expect([0, 60, 100].map((f) => rowOrder(p, f).join())).toEqual(['ask,rules,doc', 'doc,ask,rules', 'doc,rules,ask']); expect(['doc', 'rules', 'ask'].map((k) => rowTop(['doc', 'rules', 'ask'], k))).toEqual([160, 552, 704]); });
+
+const slices = { count: 12, at: at(140), every: 4 }, party = make('CakeParty', { note: { lines: ['A vanilla cake', 'no nuts'], at: at(0), write_at: [at(10), at(40)], move_at: at(90) }, baker: { at: at(70), until: at(90) }, party: { at: at(100), age: '5' }, cake: { at: at(110) }, slices, empty_at: at(200) });
+it('CakeParty: one slice for each child, and nothing is left', () => { expect(errorsOf(party({}, { left: 0 }))).toBe(''); expect(errorsOf(party({ slices: { ...slices, count: 11 } }))).toContain('12 children'); expect(errorsOf(party({ empty_at: at(150) }))).toContain('the last slice lands'); const p = propsOf<CakePartyProps>(party()); expect([0, 139, 140, 143, 144, 184, 900].map((f) => slicesLeft(p, f))).toEqual([12, 12, 11, 11, 10, 0, 0]); });
+
+describe('CodePanel with triple quotes', () => {
+  const code = ['prompt = f"""<email>', '{email}', '</email>', 'Answer first."""', 'x = "a"  # done'], panel = (c: string[], x = {}) => ({ custom: 'CodePanel', props: { code: c.join('\n'), lang: 'python', ...x } });
+  it('the text is a string over all its lines, a name in braces is code, and the code after it is code again', () => { const t = tokenizeCode(code, 'python'); expect(t[0].at(-1)).toEqual({ t: '"""<email>', k: 'string' }); expect(t[1]).toEqual([{ t: '{email}', k: 'rest' }]); expect(t[2]).toEqual([{ t: '</email>', k: 'string' }]); expect(t[3]).toEqual([{ t: 'Answer first."""', k: 'string' }]); expect(t[4]).toEqual(tokenizeLine(code[4], 'python')); t.forEach((l, i) => expect(l.map((q) => q.t).join('')).toBe(code[i])); });
+  it('code without them is coloured as before; a text that does not end stops the build', () => { const old = ['import os', 'for x in y:  # "note"', "z = 'it'"]; expect(tokenizeCode(old, 'python')).toEqual(old.map((l) => tokenizeLine(l, 'python'))); expect(tripleOpen(code)).toBe(false); expect(errorsOf(panel(code))).toBe(''); expect(errorsOf(panel(code.slice(0, 3)))).toContain('does not end'); expect(errorsOf(panel(["x = '''a'''"]))).toContain('triple quotes'); });
+  it('the four small pictures of a prompt', () => { for (const q of ['boxes', 'opentag', 'closetag', 'role']) { expect(isCakePic(q)).toBe(true); expect(isKeyPic(q)).toBe(false); expect(errorsOf(panel(['a = 1'], { side: 'full', pics: [{ at: at(0), place: q, text: 'its role' }] }))).toBe(''); } });
+});
+it('one tick for each line, or for each sentence on the line where it ends', () => { const l = ['One birthday cake,', 'please.', 'Make it nice.']; expect(tickLines(l, 2)).toEqual([1, 2]); expect(tickLines(l, 3)).toEqual([0, 1, 2]); expect(tickLines(l, 1)).toEqual([0]); expect(tickLines(l, 0)).toEqual([]); });

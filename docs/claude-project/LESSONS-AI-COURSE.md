@@ -38,6 +38,7 @@ The rules for every lesson. They come from the pilot `claude-course-02-01-life-o
 - "Maya" before a vowel sounded like "Mayer": the template's `lexicon.yaml` fixes it. Add each new fix there, for the next lesson too.
 - A very short sentence that ends in "error" ("There's no error.") was heard as "era" (lesson 1.2). Join it to the sentence before it with a phrase in `lexicon.yaml`: `"It all fits. There's no error": "It all fits; there's no error"`. Other spellings of the word did not help.
 - "CI," with a comma after it was spoken like "sigh" (lesson 2.8). In the lesson's `lexicon.yaml`, use the phrase with its next word: `"CI, continuous": "see eye, continuous"`. "your CI robot" was right without help.
+- "you'd tell" lost its d and was heard as "you tell" (lesson 3.1): fixed in the template. A short question that ends in "people?" was heard as "peoples": in the lesson's `lexicon.yaml`, a full stop helps (`"many people?": "many people."`).
 - Right without help: API, "messages dot create", max tokens, stateless, sorbet, Lisbon.
 - The speech checker sometimes mishears good audio. Listen first; if it is right, write `asr:` in the scene.
 - In `asr:` write numbers as the checker prints them ("2 ,500", "$400"), or it still reports a difference.
