@@ -1013,6 +1013,33 @@ export const BatchTrayPropsSchema = z.strictObject({
 });
 const WaitCard = z.strictObject({ text: Text(26), then: Text(26), at: A });
 export const BatchMatchPropsSchema = z.strictObject({ heads: z.tuple([Text(20), Text(20)]).default(['requests', 'results']), items: z.array(z.strictObject({ id: Text(12), ask: Text(20), answer: Text(20) })).min(3).max(4), /** the order in which they come back, from 1 */ back: z.array(z.number().int().min(1).max(4)).min(3).max(4), back_at: A, every: z.number().int().min(4).max(30).default(9), id_at: A, match_at: A, home_at: A, wait: z.strictObject({ at: A, now: WaitCard, later: WaitCard }).optional(), ...courseBand });
+// night lesson 2.2: conversations that remember (a hotel, its front desk, one folder for every guest)
+const ToneS = z.enum(['a', 'b', 'n']), HairS = z.enum(['long', 'short', 'dev']);
+const PersonS = z.strictObject({ name: Text(10), hair: HairS, tone: ToneS, at: A });
+export const HotelChatPropsSchema = z.strictObject({
+  sign: Text(12).default('HOTEL'), title: Text(20), claude: TextAt(18).optional(), panel_at: A.optional(), /** seven days get their tick, then what worked */ week: z.strictObject({ title: Text(24), at: A, over: z.number().int().min(20).max(200), checks: z.array(TextAt(24)).min(1).max(3), until: A }).optional(),
+  dark_at: A, live: TextAt(12).optional(), guests: z.array(z.strictObject({ name: Text(10), hair: HairS, tone: ToneS, /** window 1 to 6, from the top left */ room: z.number().int().min(1).max(6), at: A, plate: TextAt(12).optional(), happy_at: A.optional() })).min(1).max(3),
+  messages: z.array(z.strictObject({ from: z.enum(['guest', 'app']), text: Text(80), at: A, fail_at: A.optional(), ok_at: A.optional(), pulses: z.array(A).max(3).default([]) })).min(1).max(4), /** a line from message n to the window of guest n: what the answer gives away */ leak: z.strictObject({ message: z.number().int().min(1), guest: z.number().int().min(1), at: A }).optional(),
+  /** one line of code changes */ fix: z.strictObject({ was: Text(44), now: Text(44), at: A }).optional(), morning_at: A.optional(), ...courseBand,
+});
+export const FrontDeskPropsSchema = z.strictObject({
+  clerk: DeskName, shelf: DeskName, paper: DeskName, /** a thought bubble: the clerk keeps nothing */ memory: z.strictObject({ text: Text(20), shows: z.array(z.strictObject({ at: A, until: A })).min(1).max(3) }), folders: z.array(z.strictObject({ name: Text(8), tone: ToneS, hair: HairS, at: A })).min(2).max(6),
+  visits: z.array(z.strictObject({ folder: z.number().int().min(1), at: A, take_at: A, open_at: A, read_at: A.optional(), ask: TextAt(40).optional(), answer: TextAt(40).optional(), write_at: A.optional(), back_at: A, leave_at: A })).min(1).max(3), own: z.strictObject({ at: A, pulses: z.array(A).max(3).default([]) }).optional(), ...courseBand,
+});
+export const TurnLoopPropsSchema = z.strictObject({ at: A, /** pages in the folder at the start */ pages: z.number().int().min(1).max(5).default(3), steps: z.array(z.strictObject({ icon: z.enum(['shelf', 'ask', 'claude', 'save']), text: Text(30), at: A })).length(4), next: TextAt(20).optional(), ...courseBand });
+export const WholeReplyPropsSchema = z.strictObject({ title: Text(20).default('reply.content'), folder: Text(12).default('messages'), blocks: z.array(z.strictObject({ type: Text(12), text: Text(30), pulses: z.array(A).max(3).default([]) })).length(3), /** only this block is saved: wrong */ only: z.strictObject({ block: z.number().int().min(1).max(3), at: A, fail_at: A }), all: z.strictObject({ at: A, ok_at: A }), ...courseBand });
+export const SharedFolderPropsSchema = z.strictObject({
+  code: TextAt(18), for_all: TextAt(24).optional(), people: z.tuple([PersonS, PersonS]), /** the second person stands there while the story starts */ first: z.strictObject({ at: A, until: A, says: TextAt(20).optional() }), alone: z.strictObject({ name: Text(14), at: A, note: TextAt(40), ok_at: A, until: A }), notes: z.array(z.strictObject({ who: z.number().int().min(1).max(2), text: Text(44), at: A })).min(2).max(4),
+  read: z.strictObject({ at: A, over: z.number().int().min(20).max(150) }), answer: z.strictObject({ text: Text(40), at: A, fail_at: A, until: A }), one: TextAt(24).optional(), not: z.strictObject({ text: Text(22), at: A, strike_at: A }).optional(), split_at: A, check: z.strictObject({ text: Text(20), at: A, ok_at: A }), ...courseBand,
+});
+export const PageStacksPropsSchema = z.strictObject({
+  count: z.number().int().min(4).max(10), each: z.number().int().positive(), at: A, intro: z.strictObject({ grow_at: A, unit: Text(30), unit_at: A }).optional(), first_at: A, second: z.strictObject({ q: A, a: A, next: A, sum_at: A }), third: z.strictObject({ at: A, sum_at: A }), rest_at: A, over: z.number().int().min(20).max(150), typed: TextAt(18), read: TextAt(18), label: Text(24).default('toy numbers'), travel: A.optional(), cache: TextAt(26).optional(),
+  /** the last stack: the old part becomes one summary, `keep` pages stay */ fold: z.strictObject({ at: A, keep: z.number().int().min(1).max(10), old: Text(12).default('summary'), old_at: A, news: Text(18), news_at: A }).optional(), ...courseBand,
+});
+export const PageTrainPropsSchema = z.strictObject({
+  pages: z.number().int().min(4).max(6), first: Text(20), add_at: A, add: Text(16).default('new page'), keep_at: A, edit: z.strictObject({ page: z.number().int(), at: A }), erase: z.strictObject({ page: z.number().int(), at: A }), cache: z.strictObject({ text: Text(20).default('cached'), at: A, break_at: A }),
+  think: z.strictObject({ page: z.number().int(), text: Text(12).default('thinking'), at: A, link_at: A, link: Text(40).optional(), hit_at: A.optional(), fail: Text(26), fail_at: A }), rewind_at: A, no_edit: z.strictObject({ at: A }), news: TextAt(20), cut: z.strictObject({ at: A, text: Text(16).default('summary'), text_at: A, title: Text(32).optional() }), ...courseBand,
+});
 const Token = z.string().min(1).max(30);
 const Score = z.number().int().min(0).max(100);
 export const NextTokenPropsSchema = z.strictObject({
@@ -1100,8 +1127,15 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('UsageMeter', UsageMeterPropsSchema),
   custom('BatchTray', BatchTrayPropsSchema),
   custom('BatchMatch', BatchMatchPropsSchema),
+  custom('HotelChat', HotelChatPropsSchema),
+  custom('FrontDesk', FrontDeskPropsSchema),
+  custom('TurnLoop', TurnLoopPropsSchema),
+  custom('WholeReply', WholeReplyPropsSchema),
+  custom('SharedFolder', SharedFolderPropsSchema, { expect: z.strictObject({ /** guests in one folder */ mixed: z.number().int().optional() }).optional() }),
+  custom('PageStacks', PageStacksPropsSchema, { expect: z.strictObject({ typed: z.number().int().optional(), read: z.number().int().optional(), last: z.number().int().optional() }).optional() }),
+  custom('PageTrain', PageTrainPropsSchema, { expect: z.strictObject({ /** pages that still match after the change */ kept: z.number().int().optional() }).optional() }),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes', 'RoutePlan', 'ScratchPaper', 'PaperPiles', 'EffortDial', 'BudgetBar', 'EffortStairs', 'VehicleStreet', 'VehicleFleet', 'PriceBars', 'ThreeCorners', 'RuleGate', 'TwoStarts', 'ModelTest', 'PromptBill', 'GradeDesk', 'CacheCoins', 'PromptMatch', 'CacheClock', 'UsageMeter', 'BatchTray', 'BatchMatch'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes', 'RoutePlan', 'ScratchPaper', 'PaperPiles', 'EffortDial', 'BudgetBar', 'EffortStairs', 'VehicleStreet', 'VehicleFleet', 'PriceBars', 'ThreeCorners', 'RuleGate', 'TwoStarts', 'ModelTest', 'PromptBill', 'GradeDesk', 'CacheCoins', 'PromptMatch', 'CacheClock', 'UsageMeter', 'BatchTray', 'BatchMatch', 'HotelChat', 'FrontDesk', 'TurnLoop', 'WholeReply', 'SharedFolder', 'PageStacks', 'PageTrain'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });

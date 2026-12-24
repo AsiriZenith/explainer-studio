@@ -34,6 +34,7 @@ import { scratchProblems, type ScratchPaperProps } from '../custom/scratchModel'
 import { budgetProblems, dialProblems, levelNo, pilesProblems, stairsProblems, type BudgetBarProps, type DialProps, type PaperPilesProps, type StairsProps } from '../custom/effortModel';
 import { cornersProblems, fleetProblems, gateProblems, priceProblems, startsProblems, streetProblems, testProblems, type CornersProps, type FleetProps, type GateProps, type PriceProps, type StartsProps, type StreetProps, type TestProps, type TestSide } from '../custom/vehicleModel';
 import { batchMatchProblems, billProblems as promptBillProblems, clockProblems as cacheClockProblems, coinsProblems, gradeProblems, matchProblems, trayProblems, usageProblems, type BatchMatchProps, type ClockProps, type CoinsProps, type GradeDeskProps, type MatchProps, type PromptBillProps, type TrayProps, type UsageProps } from '../custom/cachingModel';
+import { frontDeskProblems, hotelProblems, loopProblems, sharedProblems, stacksProblems, trainProblems, wholeProblems, type FrontDeskProps, type HotelChatProps, type PageStacksProps, type PageTrainProps, type SharedFolderProps, type TurnLoopProps, type WholeReplyProps } from '../custom/hotelModel';
 import { nextTokenProblems, type NextTokenProps } from '../custom/nextTokenModel';
 import { freeArea } from '../custom/whiteArea';
 import { examProblems, lessonProblems, type ExamCardProps } from '../custom/examModel';
@@ -782,6 +783,66 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
       const p = spec.props, r = (a: Anchor, l: string) => R(a, `BatchMatch ${l}`), q = (x: { text: string; then: string; at: Anchor }, l: string) => ({ text: x.text, then: x.then, at: r(x.at, l) });
       const out: BatchMatchProps = { heads: p.heads, items: p.items, back: p.back.map((n) => n - 1), backAt: r(p.back_at, 'back_at'), every: p.every, idAt: r(p.id_at, 'id_at'), matchAt: r(p.match_at, 'match_at'), homeAt: r(p.home_at, 'home_at'), ...(p.wait ? { wait: { at: r(p.wait.at, 'wait'), now: q(p.wait.now, 'wait now'), later: q(p.wait.later, 'wait later') } } : {}), ...courseBand(p, R, fail, 'BatchMatch') };
       for (const x of batchMatchProblems(out)) fail(`BatchMatch: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'HotelChat': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `HotelChat ${l}`), t = (x: { text: string; at: Anchor }, l: string) => ({ text: x.text, at: r(x.at, l) });
+      const out: HotelChatProps = {
+        sign: p.sign, title: p.title, ...(p.claude ? { claude: t(p.claude, 'claude') } : {}), ...(p.panel_at !== undefined ? { panelAt: r(p.panel_at, 'panel_at') } : {}), ...(p.week ? { week: { title: p.week.title, at: r(p.week.at, 'week'), over: p.week.over, checks: p.week.checks.map((x) => t(x, `check "${x.text}"`)), until: r(p.week.until, 'week until') } } : {}), darkAt: r(p.dark_at, 'dark_at'), ...(p.live ? { live: t(p.live, 'live') } : {}),
+        guests: p.guests.map((g) => ({ name: g.name, hair: g.hair, tone: g.tone, room: g.room - 1, at: r(g.at, `guest ${g.name}`), ...(g.plate ? { plate: t(g.plate, `plate ${g.name}`) } : {}), ...(g.happy_at !== undefined ? { happyAt: r(g.happy_at, `${g.name} happy_at`) } : {}) })),
+        messages: p.messages.map((m, i) => ({ from: m.from, text: m.text, at: r(m.at, `message ${i + 1}`), ...(m.fail_at !== undefined ? { failAt: r(m.fail_at, `message ${i + 1} fail_at`) } : {}), ...(m.ok_at !== undefined ? { okAt: r(m.ok_at, `message ${i + 1} ok_at`) } : {}), pulses: m.pulses.map((a, j) => r(a, `message ${i + 1} pulse ${j + 1}`)) })),
+        ...(p.leak ? { leak: { message: p.leak.message - 1, guest: p.leak.guest - 1, at: r(p.leak.at, 'leak') } } : {}), ...(p.fix ? { fix: { was: p.fix.was, now: p.fix.now, at: r(p.fix.at, 'fix') } } : {}), ...(p.morning_at !== undefined ? { morningAt: r(p.morning_at, 'morning_at') } : {}), ...courseBand(p, R, fail, 'HotelChat'),
+      };
+      for (const x of hotelProblems(out)) fail(`HotelChat: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'FrontDesk': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `FrontDesk ${l}`), named = (x: typeof p.clerk, l: string) => ({ name: x.name, at: r(x.at, l), ...(x.then ? { then: { name: x.then.name, at: r(x.then.at, `${l} then`) } } : {}) }), o = <K extends string>(k: K, a: Anchor | undefined, l: string) => (a === undefined ? {} : { [k]: r(a, l) }) as { [x in K]?: number };
+      const out: FrontDeskProps = {
+        clerk: named(p.clerk, 'clerk'), shelf: named(p.shelf, 'shelf'), paper: named(p.paper, 'paper'), memory: { text: p.memory.text, shows: p.memory.shows.map((m, i) => ({ at: r(m.at, `memory ${i + 1}`), until: r(m.until, `memory ${i + 1} until`) })) }, folders: p.folders.map((x) => ({ name: x.name, tone: x.tone, hair: x.hair, at: r(x.at, `folder ${x.name}`) })),
+        visits: p.visits.map((v, i) => { const l = `visit ${i + 1}`; return { folder: v.folder - 1, at: r(v.at, l), takeAt: r(v.take_at, `${l} take_at`), openAt: r(v.open_at, `${l} open_at`), ...o('readAt', v.read_at, `${l} read_at`), ...(v.ask ? { ask: { text: v.ask.text, at: r(v.ask.at, `${l} ask`) } } : {}), ...(v.answer ? { answer: { text: v.answer.text, at: r(v.answer.at, `${l} answer`) } } : {}), ...o('writeAt', v.write_at, `${l} write_at`), backAt: r(v.back_at, `${l} back_at`), leaveAt: r(v.leave_at, `${l} leave_at`) }; }),
+        ...(p.own ? { own: { at: r(p.own.at, 'own'), pulses: p.own.pulses.map((a, i) => r(a, `own pulse ${i + 1}`)) } } : {}), ...courseBand(p, R, fail, 'FrontDesk'),
+      };
+      for (const x of frontDeskProblems(out)) fail(`FrontDesk: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'TurnLoop': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `TurnLoop ${l}`);
+      const out: TurnLoopProps = { at: r(p.at, 'at'), pages: p.pages, steps: p.steps.map((s) => ({ icon: s.icon, text: s.text, at: r(s.at, `"${s.text}"`) })), ...(p.next ? { next: { text: p.next.text, at: r(p.next.at, 'next') } } : {}), ...courseBand(p, R, fail, 'TurnLoop') };
+      for (const x of loopProblems(out)) fail(`TurnLoop: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'WholeReply': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `WholeReply ${l}`);
+      const out: WholeReplyProps = { title: p.title, folder: p.folder, blocks: p.blocks.map((b) => ({ type: b.type, text: b.text, pulses: b.pulses.map((a, i) => r(a, `"${b.type}" pulse ${i + 1}`)) })), only: { block: p.only.block - 1, at: r(p.only.at, 'only'), failAt: r(p.only.fail_at, 'only fail_at') }, all: { at: r(p.all.at, 'all'), okAt: r(p.all.ok_at, 'all ok_at') }, ...courseBand(p, R, fail, 'WholeReply') };
+      for (const x of wholeProblems(out)) fail(`WholeReply: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'SharedFolder': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `SharedFolder ${l}`), t = (x: { text: string; at: Anchor }, l: string) => ({ text: x.text, at: r(x.at, l) }), who = (x: typeof p.people[number]) => ({ name: x.name, hair: x.hair, tone: x.tone, at: r(x.at, x.name) });
+      const out: SharedFolderProps = {
+        code: t(p.code, 'code'), ...(p.for_all ? { forAll: t(p.for_all, 'for_all') } : {}), people: [who(p.people[0]), who(p.people[1])], first: { at: r(p.first.at, 'first'), until: r(p.first.until, 'first until'), ...(p.first.says ? { says: t(p.first.says, 'first says') } : {}) }, alone: { name: p.alone.name, at: r(p.alone.at, 'alone'), note: t(p.alone.note, 'alone note'), okAt: r(p.alone.ok_at, 'alone ok_at'), until: r(p.alone.until, 'alone until') }, notes: p.notes.map((n) => ({ who: (n.who - 1) as 0 | 1, text: n.text, at: r(n.at, `note "${n.text}"`) })),
+        read: { at: r(p.read.at, 'read'), over: p.read.over }, answer: { text: p.answer.text, at: r(p.answer.at, 'answer'), failAt: r(p.answer.fail_at, 'answer fail_at'), until: r(p.answer.until, 'answer until') }, ...(p.one ? { one: t(p.one, 'one') } : {}), ...(p.not ? { not: { text: p.not.text, at: r(p.not.at, 'not'), strikeAt: r(p.not.strike_at, 'not strike_at') } } : {}), splitAt: r(p.split_at, 'split_at'), check: { text: p.check.text, at: r(p.check.at, 'check'), okAt: r(p.check.ok_at, 'check ok_at') }, ...courseBand(p, R, fail, 'SharedFolder'),
+      };
+      for (const x of sharedProblems(out, spec.expect)) fail(`SharedFolder: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'PageStacks': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `PageStacks ${l}`), t = (x: { text: string; at: Anchor }, l: string) => ({ text: x.text, at: r(x.at, l) }), s = p.second;
+      const out: PageStacksProps = {
+        count: p.count, each: p.each, at: r(p.at, 'at'), ...(p.intro ? { intro: { growAt: r(p.intro.grow_at, 'intro grow_at'), unit: p.intro.unit, unitAt: r(p.intro.unit_at, 'intro unit_at') } } : {}), firstAt: r(p.first_at, 'first_at'), second: { q: r(s.q, 'second q'), a: r(s.a, 'second a'), next: r(s.next, 'second next'), sumAt: r(s.sum_at, 'second sum_at') }, third: { at: r(p.third.at, 'third'), sumAt: r(p.third.sum_at, 'third sum_at') }, restAt: r(p.rest_at, 'rest_at'), over: p.over, typed: t(p.typed, 'typed'), read: t(p.read, 'read'), label: p.label,
+        ...(p.travel !== undefined ? { travel: r(p.travel, 'travel') } : {}), ...(p.cache ? { cache: t(p.cache, 'cache') } : {}), ...(p.fold ? { fold: { at: r(p.fold.at, 'fold'), keep: p.fold.keep, old: p.fold.old, oldAt: r(p.fold.old_at, 'fold old_at'), news: p.fold.news, newsAt: r(p.fold.news_at, 'fold news_at') } } : {}), ...courseBand(p, R, fail, 'PageStacks'),
+      };
+      for (const x of stacksProblems(out, spec.expect)) fail(`PageStacks: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'PageTrain': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `PageTrain ${l}`), k = p.think;
+      const out: PageTrainProps = {
+        pages: p.pages, first: p.first, addAt: r(p.add_at, 'add_at'), add: p.add, keepAt: r(p.keep_at, 'keep_at'), edit: { page: p.edit.page, at: r(p.edit.at, 'edit') }, erase: { page: p.erase.page, at: r(p.erase.at, 'erase') }, cache: { text: p.cache.text, at: r(p.cache.at, 'cache'), breakAt: r(p.cache.break_at, 'cache break_at') }, think: { page: k.page, text: k.text, at: r(k.at, 'think'), linkAt: r(k.link_at, 'think link_at'), ...(k.link ? { link: k.link } : {}), ...(k.hit_at !== undefined ? { hitAt: r(k.hit_at, 'think hit_at') } : {}), fail: k.fail, failAt: r(k.fail_at, 'think fail_at') },
+        rewindAt: r(p.rewind_at, 'rewind_at'), noEdit: { at: r(p.no_edit.at, 'no_edit') }, news: { text: p.news.text, at: r(p.news.at, 'news') }, cut: { at: r(p.cut.at, 'cut'), text: p.cut.text, textAt: r(p.cut.text_at, 'cut text_at'), ...(p.cut.title ? { title: p.cut.title } : {}) }, ...courseBand(p, R, fail, 'PageTrain'),
+      };
+      for (const x of trainProblems(out, spec.expect)) fail(`PageTrain: ${x}`);
       return out as unknown as Record<string, unknown>;
     }
     case 'NextToken': {
