@@ -33,6 +33,7 @@ import { PLANS, clashVan, routeProblems, type RoutePlanProps } from '../custom/r
 import { scratchProblems, type ScratchPaperProps } from '../custom/scratchModel';
 import { budgetProblems, dialProblems, levelNo, pilesProblems, stairsProblems, type BudgetBarProps, type DialProps, type PaperPilesProps, type StairsProps } from '../custom/effortModel';
 import { cornersProblems, fleetProblems, gateProblems, priceProblems, startsProblems, streetProblems, testProblems, type CornersProps, type FleetProps, type GateProps, type PriceProps, type StartsProps, type StreetProps, type TestProps, type TestSide } from '../custom/vehicleModel';
+import { batchMatchProblems, billProblems as promptBillProblems, clockProblems as cacheClockProblems, coinsProblems, gradeProblems, matchProblems, trayProblems, usageProblems, type BatchMatchProps, type ClockProps, type CoinsProps, type GradeDeskProps, type MatchProps, type PromptBillProps, type TrayProps, type UsageProps } from '../custom/cachingModel';
 import { nextTokenProblems, type NextTokenProps } from '../custom/nextTokenModel';
 import { freeArea } from '../custom/whiteArea';
 import { examProblems, lessonProblems, type ExamCardProps } from '../custom/examModel';
@@ -719,6 +720,68 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
         ...(p.meters ? { meters: { timeAt: r(p.meters.time_at, 'time_at'), costAt: r(p.meters.cost_at, 'cost_at') } } : {}), ...(p.flag ? { flag: { row: p.flag.row - 1, at: r(p.flag.at, 'flag'), text: p.flag.text } } : {}), ...(p.winner ? { winner: { side: p.winner.side - 1, at: r(p.winner.at, 'winner'), text: p.winner.text } } : {}), pulses: p.pulses.map((a, i) => r(a, `pulse ${i + 1}`)), label: p.label, ...courseBand(p, R, fail, 'ModelTest'),
       };
       for (const x of testProblems(out, spec.expect)) fail(`ModelTest: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'PromptBill': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `PromptBill ${l}`), o = <K extends string>(k: K, a: Anchor | undefined, l: string) => (a === undefined ? {} : { [k]: r(a, l) }) as { [x in K]?: number };
+      const out: PromptBillProps = {
+        sheetAt: r(p.sheet_at, 'sheet_at'), line: { cover: p.line.cover, text: p.line.text, seconds: p.line.seconds, coverUntil: r(p.line.cover_until, 'line cover_until'), hotAt: r(p.line.hot_at, 'line hot_at'), ...o('failAt', p.line.fail_at, 'line fail_at'), ...o('moveAt', p.line.move_at, 'line move_at') },
+        handbook: { text: p.handbook.text, ...o('okAt', p.handbook.ok_at, 'handbook ok_at'), ...(p.handbook.ok_text ? { okText: p.handbook.ok_text } : {}), pulses: p.handbook.pulses.map((a, i) => r(a, `handbook pulse ${i + 1}`)) }, questions: p.questions.map((q) => ({ text: q.text, at: r(q.at, `question "${q.text}"`) })), sends: p.sends.map((a, i) => r(a, `send ${i + 1}`)), ...(p.claude ? { claude: { at: r(p.claude.at, 'claude'), until: r(p.claude.until, 'claude until') } } : {}),
+        toggle: { text: p.toggle.text, at: r(p.toggle.at, 'toggle'), onAt: r(p.toggle.on_at, 'toggle on_at'), ...o('okAt', p.toggle.ok_at, 'toggle ok_at') }, ...(p.note ? { note: { text: p.note.text, at: r(p.note.at, 'note') } } : {}),
+        slips: p.slips.map((s) => ({ name: s.name, cents: s.cents, at: r(s.at, `bill "${s.name}"`), ...(s.from !== undefined ? { from: s.from } : {}), ...o('countAt', s.count_at, `bill "${s.name}" count_at`), ...(s.was ? { was: s.was } : {}), ...(s.is ? { is: s.is } : {}) })), label: p.label, ...(p.smile ? { smile: { at: r(p.smile.at, 'smile'), happyAt: r(p.smile.happy_at, 'smile happy_at') } } : {}), ...courseBand(p, R, fail, 'PromptBill'),
+      };
+      for (const x of promptBillProblems(out, spec.expect)) fail(`PromptBill: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'GradeDesk': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `GradeDesk ${l}`), named = (x: typeof p.pile, l: string) => ({ name: x.name, at: r(x.at, l), ...(x.then ? { then: { name: x.then.name, at: r(x.then.at, `${l} then`) } } : {}) }), a = p.first, o = p.once;
+      const out: GradeDeskProps = {
+        count: p.count, pile: named(p.pile, 'pile'), book: named(p.book, 'book'), helper: named(p.helper, 'helper'), readText: p.read_text, first: { openAt: r(a.open_at, 'first open_at'), readAt: r(a.read_at, 'first read_at'), readTo: r(a.read_to, 'first read_to'), gradeAt: r(a.grade_at, 'first grade_at'), closeAt: r(a.close_at, 'first close_at') }, again: { at: r(p.again.at, 'again'), over: p.again.over }, noAt: r(p.no_at, 'no_at'),
+        once: { openAt: r(o.open_at, 'once open_at'), readAt: r(o.read_at, 'once read_at'), readTo: r(o.read_to, 'once read_to'), gradeAt: r(o.grade_at, 'once grade_at'), every: o.every, ...(o.stay ? { stay: { text: o.stay.text, at: r(o.stay.at, 'once stay') } } : {}) }, ...(p.keep ? { keep: { text: p.keep.text, at: r(p.keep.at, 'keep') } } : {}), ...(p.next ? { next: { at: r(p.next.at, 'next'), sameAt: r(p.next.same_at, 'next same_at'), goAt: r(p.next.go_at, 'next go_at') } } : {}), gains: p.gains.map((g) => ({ text: g.text, at: r(g.at, `gain "${g.text}"`) })), ...courseBand(p, R, fail, 'GradeDesk'),
+      };
+      for (const x of gradeProblems(out)) fail(`GradeDesk: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'CacheCoins': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `CacheCoins ${l}`);
+      const out: CoinsProps = {
+        price: p.price, write: p.write, read: p.read, count: p.count, names: p.names, oneAt: r(p.one_at, 'one_at'), restAt: r(p.rest_at, 'rest_at'), totalAt: r(p.total_at, 'total_at'), cacheAt: r(p.cache_at, 'cache_at'), writeAt: r(p.write_at, 'write_at'), extraAt: r(p.extra_at, 'extra_at'), readAt: r(p.read_at, 'read_at'), readRestAt: r(p.read_rest_at, 'read_rest_at'), cachedAt: r(p.cached_at, 'cached_at'),
+        ...(p.compare_at !== undefined ? { compareAt: r(p.compare_at, 'compare_at') } : {}), ...(p.note ? { note: { text: p.note.text, at: r(p.note.at, 'note'), until: r(p.note.until, 'note until') } } : {}), hot: p.hot.map((a, i) => r(a, `hot ${i + 1}`)), ...(p.alone ? { alone: { at: r(p.alone.at, 'alone'), worseAt: r(p.alone.worse_at, 'alone worse_at') } } : {}), words: p.words, label: p.label, ...courseBand(p, R, fail, 'CacheCoins'),
+      };
+      for (const x of coinsProblems(out, spec.expect)) fail(`CacheCoins: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'PromptMatch': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `PromptMatch ${l}`), k = p.copies;
+      const out: MatchProps = {
+        names: p.names, rows: p.rows.map((x) => ({ id: x.id, icon: x.icon, a: x.a, b: x.b ?? x.a, tall: x.tall, ...(x.a_at !== undefined ? { aAt: r(x.a_at, `row "${x.id}" a_at`) } : {}), ...(x.b_at !== undefined ? { bAt: r(x.b_at, `row "${x.id}" b_at`) } : {}), hot: x.hot.map((a, i) => r(a, `row "${x.id}" hot ${i + 1}`)), ...(x.ok_at !== undefined ? { okAt: r(x.ok_at, `row "${x.id}" ok_at`) } : {}) })), after: p.after,
+        startAt: r(p.start_at, 'start_at'), exactAt: p.exact_at.map((a, i) => r(a, `exact ${i + 1}`)), diffAt: r(p.diff_at, 'diff_at'), deadAt: r(p.dead_at, 'dead_at'), deadText: p.dead_text, copies: { title: k.title, at: k.at.map((a, i) => r(a, `copy ${i + 1}`)), extra: { text: k.extra.text, at: r(k.extra.at, 'copies extra') }, read: { text: k.read.text, at: r(k.read.at, 'copies read') } }, moveAt: r(p.move_at, 'move_at'), good: { text: p.good.text, at: r(p.good.at, 'good') }, ...courseBand(p, R, fail, 'PromptMatch'),
+      };
+      for (const x of matchProblems(out, spec.expect)) fail(`PromptMatch: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'CacheClock': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `CacheClock ${l}`);
+      const out: ClockProps = { book: p.book, minutes: p.minutes, at: r(p.at, 'at'), runAt: r(p.run_at, 'run_at'), speed: p.speed, uses: p.uses.map((a, i) => r(a, `use ${i + 1}`)), long: { text: p.long.text, at: r(p.long.at, 'long') }, short: `${p.minutes} minutes`, cost: { text: p.cost.text, values: p.cost.values, at: r(p.cost.at, 'cost') }, ...courseBand(p, R, fail, 'CacheClock') };
+      for (const x of cacheClockProblems(out, R('scene_end', 'CacheClock end'))) fail(`CacheClock: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'UsageMeter': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `UsageMeter ${l}`), col = (x: typeof p.cols[number]) => ({ field: x.field, name: x.name, at: r(x.at, `"${x.name}"`) });
+      const out: UsageProps = { title: p.title, titleAt: r(p.title_at, 'title_at'), cols: [col(p.cols[0]), col(p.cols[1])], tokens: p.tokens, requests: p.requests, writeAt: r(p.write_at, 'write_at'), readAt: r(p.read_at, 'read_at'), ...(p.stuck ? { stuck: { at: r(p.stuck.at, 'stuck'), failAt: r(p.stuck.fail_at, 'stuck fail_at'), text: p.stuck.text, textAt: r(p.stuck.text_at, 'stuck text_at') } } : {}), ...(p.foot ? { foot: p.foot } : {}), label: p.label, ...courseBand(p, R, fail, 'UsageMeter') };
+      for (const x of usageProblems(out)) fail(`UsageMeter: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'BatchTray': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `BatchTray ${l}`), t = (x: { text: string; at: Anchor }, l: string) => ({ text: x.text, at: r(x.at, l) }), h = (x: typeof p.hours.most, l: string) => ({ hours: x.hours, text: x.text, at: r(x.at, l) });
+      const out: TrayProps = { sky: { at: r(p.sky.at, 'sky') }, hurry: t(p.hurry, 'hurry'), chair: t(p.chair, 'chair'), pile: { count: p.pile.count, ...t(p.pile, 'pile') }, due: t(p.due, 'due'), tray: t(p.tray, 'tray'), dropAt: r(p.drop_at, 'drop_at'), later: t(p.later, 'later'), half: { at: r(p.half.at, 'half'), normal: p.half.normal, batch: p.half.batch, label: p.half.label }, hours: { at: r(p.hours.at, 'hours'), most: h(p.hours.most, 'hours most'), max: h(p.hours.max, 'hours max') }, ...courseBand(p, R, fail, 'BatchTray') };
+      for (const x of trayProblems(out)) fail(`BatchTray: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'BatchMatch': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `BatchMatch ${l}`), q = (x: { text: string; then: string; at: Anchor }, l: string) => ({ text: x.text, then: x.then, at: r(x.at, l) });
+      const out: BatchMatchProps = { heads: p.heads, items: p.items, back: p.back.map((n) => n - 1), backAt: r(p.back_at, 'back_at'), every: p.every, idAt: r(p.id_at, 'id_at'), matchAt: r(p.match_at, 'match_at'), homeAt: r(p.home_at, 'home_at'), ...(p.wait ? { wait: { at: r(p.wait.at, 'wait'), now: q(p.wait.now, 'wait now'), later: q(p.wait.later, 'wait later') } } : {}), ...courseBand(p, R, fail, 'BatchMatch') };
+      for (const x of batchMatchProblems(out)) fail(`BatchMatch: ${x}`);
       return out as unknown as Record<string, unknown>;
     }
     case 'NextToken': {

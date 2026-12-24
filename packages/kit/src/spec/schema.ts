@@ -978,6 +978,41 @@ export const ModelTestPropsSchema = z.strictObject({
   count_at: A, meters: z.strictObject({ time_at: A, cost_at: A }).optional(), flag: z.strictObject({ row: z.number().int().min(1).max(5), at: A, text: Text(24) }).optional(), winner: z.strictObject({ side: z.number().int().min(1).max(2), at: A, text: Text(16) }).optional(), pulses: z.array(A).max(4).default([]), label: Text(24).default('example numbers'), ...courseBand,
 });
 export const TestExpectSchema = z.strictObject({ right: z.tuple([z.number().int(), z.number().int()]).optional() });
+// night lesson 1.5: prompt caching and batches (a teacher, one rule book, thirty essays)
+const TextAt = (n: number) => z.strictObject({ text: Text(n), at: A });
+const DeskName = z.strictObject({ name: Text(16), at: A, then: z.strictObject({ name: Text(16), at: A }).optional() });
+export const PromptBillPropsSchema = z.strictObject({
+  sheet_at: A, /** the first line of the prompt: covered, then `{time}` runs; it can fail, or move to the end */ line: z.strictObject({ cover: Text(3).default('?'), text: Text(30).default('It is {time}'), seconds: z.number().int().min(0).max(40).default(1), cover_until: A, hot_at: A, fail_at: A.optional(), move_at: A.optional() }),
+  handbook: z.strictObject({ text: Text(20), ok_at: A.optional(), ok_text: Text(20).optional(), pulses: z.array(A).max(4).default([]) }), questions: z.array(TextAt(34)).min(1).max(4), sends: z.array(A).max(4).default([]), claude: z.strictObject({ at: A, until: A }).optional(),
+  toggle: z.strictObject({ text: Text(20).default('prompt caching'), at: A, on_at: A, ok_at: A.optional() }), note: TextAt(12).optional(),
+  /** one or two bills; `from` + `count_at` = the amount counts on that word */ slips: z.array(z.strictObject({ name: Text(16), cents: z.number().positive(), at: A, from: z.number().positive().optional(), count_at: A.optional(), was: Text(16).optional(), is: z.enum(['ok', 'fail']).optional() })).max(2).default([]), label: Text(40).default('toy numbers'), smile: z.strictObject({ at: A, happy_at: A }).optional(), ...courseBand,
+});
+export const BillFactorSchema = z.strictObject({ /** second bill ÷ first bill */ factor: z.number().optional() });
+export const GradeDeskPropsSchema = z.strictObject({
+  count: z.number().int().min(5).max(60), pile: DeskName, book: DeskName, helper: DeskName, read_text: Text(16).default('book read'),
+  first: z.strictObject({ open_at: A, read_at: A, read_to: A, grade_at: A, close_at: A }), again: z.strictObject({ at: A, over: z.number().int().min(30).max(150) }), no_at: A,
+  once: z.strictObject({ open_at: A, read_at: A, read_to: A, grade_at: A, every: z.number().int().min(2).max(30), stay: TextAt(20).optional() }), keep: TextAt(24).optional(), next: z.strictObject({ at: A, same_at: A, go_at: A }).optional(), gains: z.array(TextAt(20)).max(3).default([]), ...courseBand,
+});
+export const CacheCoinsPropsSchema = z.strictObject({
+  /** cents for one request; `write` and `read` = times the price */ price: z.number().int().min(2).max(12), write: z.number().min(1).max(2), read: z.number().min(0.01).max(1), count: z.number().int().min(2).max(10), names: z.tuple([Text(24), Text(24)]).default(['without caching', 'with caching']),
+  one_at: A, rest_at: A, total_at: A, cache_at: A, write_at: A, extra_at: A, read_at: A, read_rest_at: A, cached_at: A, compare_at: A.optional(), note: z.strictObject({ text: Text(40), at: A, until: A }).optional(), hot: z.array(A).max(4).default([]), /** only the first request is left */ alone: z.strictObject({ at: A, worse_at: A }).optional(),
+  words: z.strictObject({ write: Text(24), read: Text(24) }).default({ write: 'write the cache', read: 'read the cache' }), label: Text(24).default('toy numbers'), ...courseBand,
+});
+export const CoinsExpectSchema = z.strictObject({ plain: z.number().optional(), cached: z.number().optional(), alone: z.tuple([z.number(), z.number()]).optional() });
+export const PromptMatchPropsSchema = z.strictObject({
+  names: z.tuple([Text(16), Text(16)]).default(['request 1', 'request 2']), rows: z.array(z.strictObject({ id: RingId, icon: z.enum(['clock', 'tools', 'rules', 'book', 'chat']), a: Text(26), b: Text(26).optional(), tall: z.boolean().default(false), a_at: A.optional(), b_at: A.optional(), hot: z.array(A).max(4).default([]), ok_at: A.optional() })).min(2).max(6), after: z.array(RingId).min(2).max(6),
+  start_at: A, exact_at: z.array(A).max(3).default([]), diff_at: A, dead_at: A, dead_text: Text(12).default('no match'), copies: z.strictObject({ title: Text(14).default('cache'), at: z.array(A).min(1).max(3), extra: TextAt(12), read: TextAt(16) }), move_at: A, good: TextAt(18), ...courseBand,
+});
+export const MatchExpectSchema = z.strictObject({ /** rows that match from the top, before and after the move */ before: z.number().int().optional(), after: z.number().int().optional() });
+export const CacheClockPropsSchema = z.strictObject({ book: Text(18), minutes: z.number().int().min(1).max(60).default(5), at: A, run_at: A, speed: z.number().positive().max(10).default(1.5), uses: z.array(A).min(1).max(4), long: TextAt(10), cost: z.strictObject({ text: Text(10).default('write'), values: z.tuple([z.number().positive(), z.number().positive()]), at: A }), ...courseBand });
+const UsageCol = z.strictObject({ field: Text(32), name: Text(12), at: A });
+export const UsageMeterPropsSchema = z.strictObject({ title: Text(20).default('reply.usage'), title_at: A, cols: z.tuple([UsageCol, UsageCol]), tokens: z.number().int().positive(), requests: z.array(Text(12)).min(2).max(4), write_at: A, read_at: A, stuck: z.strictObject({ at: A, fail_at: A, text: Text(30), text_at: A }).optional(), foot: Text(60).optional(), label: Text(24).default('example numbers'), ...courseBand });
+const HourMark = z.strictObject({ hours: z.number().positive(), text: Text(30), at: A });
+export const BatchTrayPropsSchema = z.strictObject({
+  sky: z.strictObject({ at: A }), hurry: TextAt(20), chair: TextAt(24), pile: z.strictObject({ count: z.number().int().min(100), text: Text(14), at: A }), due: TextAt(18), tray: TextAt(18), drop_at: A, later: TextAt(18), half: z.strictObject({ at: A, normal: Text(16).default('one by one'), batch: Text(10).default('batch'), label: Text(16).default('half price') }), hours: z.strictObject({ at: A, most: HourMark, max: HourMark }), ...courseBand,
+});
+const WaitCard = z.strictObject({ text: Text(26), then: Text(26), at: A });
+export const BatchMatchPropsSchema = z.strictObject({ heads: z.tuple([Text(20), Text(20)]).default(['requests', 'results']), items: z.array(z.strictObject({ id: Text(12), ask: Text(20), answer: Text(20) })).min(3).max(4), /** the order in which they come back, from 1 */ back: z.array(z.number().int().min(1).max(4)).min(3).max(4), back_at: A, every: z.number().int().min(4).max(30).default(9), id_at: A, match_at: A, home_at: A, wait: z.strictObject({ at: A, now: WaitCard, later: WaitCard }).optional(), ...courseBand });
 const Token = z.string().min(1).max(30);
 const Score = z.number().int().min(0).max(100);
 export const NextTokenPropsSchema = z.strictObject({
@@ -1057,8 +1092,16 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('RuleGate', RuleGatePropsSchema),
   custom('TwoStarts', TwoStartsPropsSchema),
   custom('ModelTest', ModelTestPropsSchema, { expect: TestExpectSchema.optional() }),
+  custom('PromptBill', PromptBillPropsSchema, { expect: BillFactorSchema.optional() }),
+  custom('GradeDesk', GradeDeskPropsSchema),
+  custom('CacheCoins', CacheCoinsPropsSchema, { expect: CoinsExpectSchema.optional() }),
+  custom('PromptMatch', PromptMatchPropsSchema, { expect: MatchExpectSchema.optional() }),
+  custom('CacheClock', CacheClockPropsSchema),
+  custom('UsageMeter', UsageMeterPropsSchema),
+  custom('BatchTray', BatchTrayPropsSchema),
+  custom('BatchMatch', BatchMatchPropsSchema),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes', 'RoutePlan', 'ScratchPaper', 'PaperPiles', 'EffortDial', 'BudgetBar', 'EffortStairs', 'VehicleStreet', 'VehicleFleet', 'PriceBars', 'ThreeCorners', 'RuleGate', 'TwoStarts', 'ModelTest'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes', 'RoutePlan', 'ScratchPaper', 'PaperPiles', 'EffortDial', 'BudgetBar', 'EffortStairs', 'VehicleStreet', 'VehicleFleet', 'PriceBars', 'ThreeCorners', 'RuleGate', 'TwoStarts', 'ModelTest', 'PromptBill', 'GradeDesk', 'CacheCoins', 'PromptMatch', 'CacheClock', 'UsageMeter', 'BatchTray', 'BatchMatch'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });
