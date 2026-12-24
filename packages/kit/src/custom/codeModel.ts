@@ -12,6 +12,9 @@ export type CodeToken = { t: string; k: TokenKind };
 export type CodeSide = 'full' | 'left' | 'right';
 /** pictures beside the code that are not places: a photo, a question, or the photo with the question under it */
 export type PicArt = 'photo' | 'question' | 'both';
+/** what happens after an error (lesson 2.6), drawn in doorThings.tsx */
+export type DoorPicName = 'retries' | 'busy' | 'offline' | 'log';
+export const isDoorPic = (x: string): x is DoorPicName => x === 'retries' || x === 'busy' || x === 'offline' || x === 'log';
 export const isPicArt = (x: string): x is PicArt => x === 'photo' || x === 'question' || x === 'both';
 export type CodePanelProps = {
   lines: string[]; lang: CodeLang; side: CodeSide;
@@ -22,7 +25,7 @@ export type CodePanelProps = {
   note: Array<{ at: number; line: number; text: string; until?: number }>;
   beside?: { custom: 'ReplyCards'; props: ReplyCardsProps };
   /** a picture right of the code, one at a time; the panel makes room for it */
-  pics?: Array<{ at: number; place: Exclude<Place, 'sign'> | PicArt; text?: string }>;
+  pics?: Array<{ at: number; place: Exclude<Place, 'sign'> | PicArt | DoorPicName; text?: string }>;
   tags: MemoryTag[]; chips: NameChip[];
 };
 

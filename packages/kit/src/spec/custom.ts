@@ -38,6 +38,7 @@ import { frontDeskProblems, hotelProblems, loopProblems, sharedProblems, stacksP
 import { eventProblems, matchRadioProblems, screensProblems, streamChatProblems, type EventLineProps, type MatchRadioProps, type StreamChatProps, type TwoScreensProps } from '../custom/radioModel';
 import { contractProblems, limitsProblems, taxiProblems, type ContractStoryProps, type RideStop, type TaxiRideProps, type TwoLimitsProps } from '../custom/taxiModel';
 import { coatProblems, mosaicProblems, pageProblems, photoProblems, readProblems, roadsProblems, shrinkProblems, tilesProblems, type CoatCheckProps, type MosaicFloorProps, type PageLayersProps, type PhotoAppProps, type PhotoJob, type PictureTilesProps, type ReadTogetherProps, type ShrinkPictureProps, type ThreeRoadsProps } from '../custom/pictureModel';
+import { capProblems, codesProblems, courierProblems, crowdProblems, doorProblems, bucketProblems, outageProblems, timesProblems, type BakeryDoorProps, type ErrorBasketsProps, type LimitBucketsProps, type DoorCrowdProps, type RetryTimesProps, type SdkCourierProps, type MonthlyCapProps, type OutageDayProps } from '../custom/doorModel';
 import { nextTokenProblems, type NextTokenProps } from '../custom/nextTokenModel';
 import { freeArea } from '../custom/whiteArea';
 import { examProblems, lessonProblems, type ExamCardProps } from '../custom/examModel';
@@ -67,6 +68,15 @@ const courseBand = (p: CourseBand, R: R, fail: Fail, who: string) => ({
   tags: resolveTags(p.tags.map(({ accent, ...t }) => ({ ...t, ...(accent !== undefined ? { accent: { word: accent, tone: 'teal' as const } } : {}) })), R, fail, who),
   chips: common({ pills: [], chips: p.chips }, (a, l) => R(a, `${who} ${l}`)).chips,
 });
+/** lesson 2.6: every anchor in the props becomes a frame, and snake_case becomes camelCase. Anchors stand under `at`, `until`, `…_at` and the names below; a list of anchors may stand there too. */
+const FRAME_KEYS = new Set(['at', 'until', 'go', 'knock', 'tap', 'knocks', 'rounds', 'takes', 'tries']);
+const isAnchor = (v: unknown): v is Anchor => typeof v === 'string' || (typeof v === 'object' && v !== null && 'phrase' in v);
+const framesOf = (v: unknown, r: (a: Anchor, l: string) => number, path: string, key = ''): unknown => {
+  if (Array.isArray(v)) return v.map((x, i) => framesOf(x, r, `${path} ${i + 1}`, key));
+  if ((FRAME_KEYS.has(key) || key.endsWith('_at')) && isAnchor(v)) return r(v, path);
+  if (typeof v !== 'object' || v === null) return v;
+  return Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== undefined && k !== 'tags' && k !== 'chips').map(([k, x]) => [k.replace(/_([a-z])/g, (_, a: string) => a.toUpperCase()), framesOf(x, r, `${path} ${k}`.trim(), k)]));
+};
 type ReplySpec = Omit<Extract<CustomSpec, { custom: 'ReplyCards' }>['props'], 'tags' | 'chips'>;
 const resolveReply = (p: ReplySpec, r: (a: Anchor, l: string) => number): Omit<ReplyCardsProps, 'tags' | 'chips'> => {
   const at = r(p.content.at, 'content');
@@ -962,6 +972,46 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
         facts: p.facts.map((x) => ({ text: x.text, at: r(x.at, `"${x.text}"`), ...(x.until ? { until: r(x.until, `"${x.text}" until`) } : {}), is: x.is })), ...(q ? { stranger: { at: r(q.at, 'stranger'), name: q.name, ticket: q.ticket, giveAt: r(q.give_at, 'stranger give_at'), badAt: r(q.bad_at, 'stranger bad_at') } } : {}), ...courseBand(p, R, fail, 'CoatCheck'),
       };
       for (const x of coatProblems(out)) fail(`CoatCheck: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'BakeryDoor': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `BakeryDoor ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'BakeryDoor') } as BakeryDoorProps;
+      for (const x of doorProblems(out)) fail(`BakeryDoor: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ErrorBaskets': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `ErrorBaskets ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'ErrorBaskets') } as ErrorBasketsProps;
+      for (const x of codesProblems(out)) fail(`ErrorBaskets: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'LimitBuckets': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `LimitBuckets ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'LimitBuckets') } as LimitBucketsProps;
+      for (const x of bucketProblems(out)) fail(`LimitBuckets: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'DoorCrowd': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `DoorCrowd ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'DoorCrowd') } as DoorCrowdProps;
+      for (const x of crowdProblems(out)) fail(`DoorCrowd: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'RetryTimes': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `RetryTimes ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'RetryTimes') } as RetryTimesProps;
+      for (const x of timesProblems(out, spec.expect)) fail(`RetryTimes: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'SdkCourier': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `SdkCourier ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'SdkCourier') } as SdkCourierProps;
+      for (const x of courierProblems(out)) fail(`SdkCourier: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'MonthlyCap': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `MonthlyCap ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'MonthlyCap') } as MonthlyCapProps;
+      for (const x of capProblems(out)) fail(`MonthlyCap: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'OutageDay': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `OutageDay ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'OutageDay') } as OutageDayProps;
+      for (const x of outageProblems(out, spec.expect)) fail(`OutageDay: ${x}`);
       return out as unknown as Record<string, unknown>;
     }
     case 'TwoLimits': {
