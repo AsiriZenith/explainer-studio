@@ -34,6 +34,7 @@ The rules for every lesson. They come from the pilot `claude-course-02-01-life-o
 - Text inside a `<g stroke=…>` takes that outline, also with `halo={false}`, and a small sign becomes unreadable. Put the text in its own `<g stroke="none">` (lesson 4.2).
 - A time in a new component's YAML must end in `_at` (`works_until_at`, not `worked_until`). Else the phrase stays text, the picture gets NaN: a stray sign at the top left, and "react-dom-client" lines in the stills log. The build does not see it (lesson 4.3).
 - A component must not have the word "night" in its code (a test reads it as a question about the look): call it "runs" (lesson 3.3).
+- An anchor takes the first place where its words are spoken. "The main agent" jumped back to "what the main agent reads"; add the next word ("The main agent decides"). The build does not warn (lesson 5.3).
 - An invoice, a customer or a price that comes back keeps its values in every scene. Another case gets another name (lesson 3.3).
 - Code: at most 14 lines; a short note beside the line that the voice explains. The note names the thing it means ("messages = the list from request 1"), because it stands at the end of the line.
 
