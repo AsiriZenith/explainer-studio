@@ -79,7 +79,7 @@ export const Bubble: React.FC<{ x: number; y: number; w: number; h: number; k: n
   );
 };
 /** two names for one thing, one after the other */
-export const SwapName: React.FC<{ x: number; y: number; f: number; n: { name: string; at: number; then?: { name: string; at: number } }; size: number; to?: string; ramp: (f: number, at: number, len: number) => number }> = ({ x, y, f, n, size, to, ramp }) => {
+export const SwapName: React.FC<{ x: number; y: number; f: number; n: { name: string; at: number; then?: { name: string; at: number } }; size: number; to?: string; /** colour of the first name, default: ink */ base?: string; ramp: (f: number, at: number, len: number) => number }> = ({ x, y, f, n, size, to, base, ramp }) => {
   const c = usePalette(), k = n.then ? ramp(f, n.then.at, 20) : 0, o = ramp(f, n.at, 16);
-  return <>{k < 1 && <SvgText x={x} y={y - 14 * k} size={size} weight={700} fill={c.ink} opacity={o * (1 - k)} halo={false}>{n.name}</SvgText>}{n.then && k > 0.01 && <SvgText x={x} y={y + 14 * (1 - k)} size={size} weight={700} fill={to ?? c.activeHi} opacity={k} halo={false}>{n.then.name}</SvgText>}</>;
+  return <>{k < 1 && <SvgText x={x} y={y - 14 * k} size={size} weight={700} fill={base ?? c.ink} opacity={o * (1 - k)} halo={false}>{n.name}</SvgText>}{n.then && k > 0.01 && <SvgText x={x} y={y + 14 * (1 - k)} size={size} weight={700} fill={to ?? c.activeHi} opacity={k} halo={false}>{n.then.name}</SvgText>}</>;
 };

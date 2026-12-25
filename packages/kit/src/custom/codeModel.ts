@@ -43,6 +43,10 @@ export const isSessionPic = (x: string): x is SessionPicName => (SESSION_PICS as
 /** a document with citations and its answer (lesson 3.5), drawn in groundThings.tsx */
 const GROUND_PICS = ['docblock', 'citeon', 'asksecond', 'citeblocks', 'quoteunder', 'oneclick'] as const;
 export type GroundPicName = (typeof GROUND_PICS)[number];
+/** the stations of the tool loop, and what Claude can do with an error (lesson 4.1), drawn in toolThings.tsx */
+const TOOL_PICS = ['ringask', 'ringstop', 'ringrun', 'ringback', 'ringagain', 'keepreply', 'manytools', 'idtoid', 'toolfail', 'toolhint', 'errorflag', 'otherway'] as const;
+export type ToolPicName = (typeof TOOL_PICS)[number];
+export const isToolPic = (x: string): x is ToolPicName => (TOOL_PICS as readonly string[]).includes(x);
 /** a big block that stays in the cache, and a question that changes (lesson 3.6), drawn in searchThings.tsx */
 const SEARCH_PICS = ['cachedblock', 'newquestion', 'cacheline'] as const;
 export type SearchPicName = (typeof SEARCH_PICS)[number];
@@ -58,7 +62,7 @@ export type CodePanelProps = {
   note: Array<{ at: number; line: number; text: string; until?: number }>;
   beside?: { custom: 'ReplyCards'; props: ReplyCardsProps };
   /** a picture right of the code, one at a time; the panel makes room for it */
-  pics?: Array<{ at: number; place: Exclude<Place, 'sign'> | PicArt | DoorPicName | BankPicName | KeyPicName | CakePicName | ExamplePicName | FormPicName | SessionPicName | GroundPicName | SearchPicName; text?: string }>;
+  pics?: Array<{ at: number; place: Exclude<Place, 'sign'> | PicArt | DoorPicName | BankPicName | KeyPicName | CakePicName | ExamplePicName | FormPicName | SessionPicName | GroundPicName | SearchPicName | ToolPicName; text?: string }>;
   tags: MemoryTag[]; chips: NameChip[];
 };
 
