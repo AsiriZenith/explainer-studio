@@ -258,6 +258,14 @@ Series look (dark "abyss" stage, grain, vignette, per-chapter hue `CHAPTER_HUES`
 - **`ClearAway`** (course looks, lesson 3.4): `count` pages pile up, the newest `keep` stay, the others become empty frames with a small sign; counter and bar are computed. `expect: {cleared, left}`.
 - **`FreshStart`** (course looks, lesson 3.4): the old chat closes, a file with three lines stays, a new chat reads it first.
 - Drawings for these in `sessionThings.tsx` (`KitchenArt`, `Flame`, `Pin`, `RuleCard`, `HotelCounter`, `Plane`, `Suitcase`, `Slip`, `WallBoardArt`, `ChatBar`, `KeepSign`). **`CodePanel`** `pics.place` also takes `asksummary`, `gotsummary`, `swaphistory`.
+- **`DogOffice`** (course looks, lesson 3.5): somebody asks an assistant about a dog; the answer names a page (or none), a calendar day comes, the dog walks in, and a colleague opens the handbook at that page or says yes. The build refuses a page that speaks about `about`. `expect: {on_page}`.
+- **`TwoGuides`** (course looks, lesson 3.5): a tower and two guides: one only sounds sure, the other points at a sign. The guides can turn into Claude, the sign into a document.
+- **`FitWords`** (course looks, lesson 3.5): pieces of text fit together like a puzzle, similar texts float above, the document below was never opened.
+- **`WayOut`** (course looks, lesson 3.5): Claude between two doors, "an answer" and "couldn't find it"; the second door is there only when the prompt allows it.
+- **`QuotesFirst`** (course looks, lesson 3.5): sentences come out of a long document as quotes (1), then the answer is written from them (2). A quote is always a line of the document.
+- **`CiteThreads`** (course looks, lesson 3.5): a typed page number goes, a switch goes on, the document is cut into numbered sentences, threads run from claims to sentences; a `ghost` place finds nothing. `expect: {ghost_place}`.
+- **`CiteLimits`** (course looks, lesson 3.5): two cards: a real quote under a wrong claim, and two features that give an error in one request.
+- Drawings for these in `groundThings.tsx` (`Dog`, `DogSign`, `ParkingArt`, `Handbook`, `Tower`, `OldTown`, `PointArm`, `Piece`, `HallDoor`, `QuoteSlip`, `NoDot`, `Scissors`). **`CodePanel`** `pics.place` also takes `docblock`, `citeon`, `asksecond`, `citeblocks`, `quoteunder`, `oneclick`.
 - Drawings for these in `cakeThings.tsx` (`Baker`, can turn into Claude; `TallCake`, `VanillaCake`, `CakeSlice`, `OrderNote`, `Children`, `PartyTable`). Cakes are grey, cream and violet on purpose: brown looks like Claude's orange, red like a failure.
 - `CodePanel` `pics` also: `nothing`, `findskey`, `dials`, `nokey`. In code: `Safe` has `inside` (what lies in the open safe), `Clerk` has `asleep` (Claude's eyes closed).
 - Drawings for these in `bankThings.tsx` (`Key`, `Bill`, `Safe`, `CodeBot`, `Cashier`, `NoteCard`, `Till`, `Stamp`). **`CodePanel`** `pics.place` also takes `suggest`, `whose`, `login`, `limit`, `person`, `paid`, `please`, `form`.
