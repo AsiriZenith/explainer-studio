@@ -47,6 +47,10 @@ export type GroundPicName = (typeof GROUND_PICS)[number];
 const TOOL_PICS = ['ringask', 'ringstop', 'ringrun', 'ringback', 'ringagain', 'keepreply', 'manytools', 'idtoid', 'toolfail', 'toolhint', 'errorflag', 'otherway'] as const;
 export type ToolPicName = (typeof TOOL_PICS)[number];
 export const isToolPic = (x: string): x is ToolPicName => (TOOL_PICS as readonly string[]).includes(x);
+/** one tool in code: what it does, when not, another switch, the shape of a value (lesson 4.2), drawn in switchThings.tsx */
+const SWITCH_PICS = ['freetable', 'staysaway', 'roomstays', 'otherswitch', 'notheating', 'dateslot', 'numberslot', 'wrongshape'] as const;
+export type SwitchPicName = (typeof SWITCH_PICS)[number];
+export const isSwitchPic = (x: string): x is SwitchPicName => (SWITCH_PICS as readonly string[]).includes(x);
 /** a big block that stays in the cache, and a question that changes (lesson 3.6), drawn in searchThings.tsx */
 const SEARCH_PICS = ['cachedblock', 'newquestion', 'cacheline'] as const;
 export type SearchPicName = (typeof SEARCH_PICS)[number];
@@ -62,7 +66,7 @@ export type CodePanelProps = {
   note: Array<{ at: number; line: number; text: string; until?: number }>;
   beside?: { custom: 'ReplyCards'; props: ReplyCardsProps };
   /** a picture right of the code, one at a time; the panel makes room for it */
-  pics?: Array<{ at: number; place: Exclude<Place, 'sign'> | PicArt | DoorPicName | BankPicName | KeyPicName | CakePicName | ExamplePicName | FormPicName | SessionPicName | GroundPicName | SearchPicName | ToolPicName; text?: string }>;
+  pics?: Array<{ at: number; place: Exclude<Place, 'sign'> | PicArt | DoorPicName | BankPicName | KeyPicName | CakePicName | ExamplePicName | FormPicName | SessionPicName | GroundPicName | SearchPicName | ToolPicName | SwitchPicName; text?: string }>;
   tags: MemoryTag[]; chips: NameChip[];
 };
 
