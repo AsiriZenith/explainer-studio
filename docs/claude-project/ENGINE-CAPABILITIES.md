@@ -312,6 +312,17 @@ Series look (dark "abyss" stage, grain, vignette, per-chapter hue `CHAPTER_HUES`
 - **`CodeRoute`** (course looks, lesson 5.1): a code block over the ground it stands for: `rails` (one station per line) or `trail` (goal, tools, a round counter, a fence). The limit must be in the code. `expect: {rounds}`.
 - **`RouteSigns`** (course looks, lesson 5.1): a path climbs past four question signs (letter, train, guide, summit); `paper` writes three steps, `lost` lets the guide walk in circles.
 - **`mountainThings.tsx`** (lesson 5.1): `Guide`, `RailCar`, `StationHouse`, `Rails`, `Fir`, `PlankBridge`, `FarMountains` and other parts for more mountain pictures.
+- **`CarpetBump`** (course looks, lesson 5.2): one prompt with five jobs and three results; every repair breaks another one (one at a time), then a bump in a carpet comes up somewhere else. `expect: {broken: [names]}`.
+- **`NewsOffice`** (course looks, lesson 5.2): a newspaper office at dark with a clock: one person under six jobs, then five desks, then five small pattern drawings and a walk along them.
+- **`DeskChain`** (course looks, lesson 5.2): two desks, a belt and a gate; half a page goes back and only a complete one passes.
+- **`LetterSort`** (course looks, lesson 5.2): a front desk sends letters (sports, weather, complaint) through the door of their kind; one door can have a smaller model with fewer coins. `expect: {sorted: [per door]}`.
+- **`SameTime`** (course looks, lesson 5.2): three desks with three clocks, parts snap into one page, then one question to all three and a counted vote. `expect: {vote: [yes, all]}`.
+- **`ChiefDesk`** (course looks, lesson 5.2): a storm, a chief who decides the tasks only now, three workers, one answer.
+- **`EditorLoop`** (course looks, lesson 5.2): a page goes to a strict editor and back; the notes must get fewer and end at 0; a list says what "good" means. `expect: {notes: [per round]}`.
+- **`PromptCut`** (course looks, lesson 5.2): threads from one sentence to five jobs, a repair that breaks another job, then the prompt is cut and lands on five desks.
+- **`DeskCode`** (course looks, lesson 5.2): up to five lines of code over the desks they stand for; `plain` = a check without a model; one desk is repaired, the others stay.
+- **`PressRoom`** (course looks, lesson 5.2): midnight, a running press, two front pages, the chief falls asleep.
+- **`newsThings.tsx`** (lesson 5.2): `NewsRoom`, `NewsDesk`, `WallClock`, `NewsPage`, `PromptSheet`, `RoomDoor`, `PressMachine`, `Sleeper` and other parts for more office pictures. In every desk component `claude_at` puts Claude on the chairs and `then` changes a name. Hanging lamps only right of x = 900: the chapter title is on the left.
 - Drawings for these in `cookThings.tsx` (`Cook`, can turn into Claude; `KitchenWall`, `Oven`, `Counter`, `Mixer`, `KnifeBoard`, `Crate`, `FishArt`, `BackDoor`, `Jar`, `RecipeBook`, `StepsPage`, `ReportSheet`, `SoupBowl`, `StockPot`, `SkillFolder`). **`CodePanel`** `pics.place` also takes `skillfolder`, `skillwhen`, `skillsteps`, `skillresult`.
 - Drawings for these in `cakeThings.tsx` (`Baker`, can turn into Claude; `TallCake`, `VanillaCake`, `CakeSlice`, `OrderNote`, `Children`, `PartyTable`). Cakes are grey, cream and violet on purpose: brown looks like Claude's orange, red like a failure.
 - `CodePanel` `pics` also: `nothing`, `findskey`, `dials`, `nokey`. In code: `Safe` has `inside` (what lies in the open safe), `Clerk` has `asleep` (Claude's eyes closed).
