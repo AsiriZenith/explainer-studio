@@ -1,7 +1,7 @@
 # Night report: finals of module 2, "Messages API" (2026-12-25)
 
 **Lessons 2.2 to 2.8 are final (v1), and module 2 is joined with all eight lessons: 43:22.** No push, no upload, nothing of yours deleted.
-**Joined video:** `D:\my-works\video-lab\explainer-episodes\ai\claude-course\_full-course\final\claude-developer-m02-v2.mp4` (captions in `youtube\` beside it). The old `m02-v1` is unchanged.
+**Joined video:** `D:\my-works\video-lab\explainer-episodes\ai\claude-course\_full-course\final\claude-developer-m02-v2.mp4` (captions in `youtube\` beside it). The old `m02-v1` is unchanged. Each lesson: `<lesson>\renders\final\<lesson>-v1.mp4`, captions in `renders\final\youtube\captions-v1.en.srt`.
 
 | Lesson | Length | Starts at | Loudness | Peak |
 |---|---|---|---|---|
@@ -14,8 +14,6 @@
 | `claude-course-02-07-where-claude-ends` | 4:59 | 33:14 | −14.1 LUFS | −1.3 dB |
 | `claude-course-02-08-settings-secrets-ci` | 5:09 | 38:13 | −14.1 LUFS | −1.2 dB |
 | Module 2 | 43:22 | | −14.1 LUFS | **+0.2 dB** |
-
-Each lesson: `<lesson>\renders\final\<lesson>-v1.mp4`, captions in `renders\final\youtube\captions-v1.en.srt`.
 
 **Checks**
 - Script, voice, storyboard and word times did not change (checksums). The sound of each final is identical to its draft, sample by sample.
