@@ -49,6 +49,8 @@ import { washerProblems, fanProblems, tripProblems, waysProblems, lineProblems, 
 import { houseSwitchProblems, toolWallProblems, labelProblems, frontProblems, tripProblems2, answerProblems, tenProblems, mixupProblems, type SwitchHouseProps, type ToolWallProps, type LabelMakerProps, type FrontNamesProps, type OneTripProps, type AnswerDeskProps, type TenQuestionsProps, type HotelMixupProps } from '../custom/switchModel';
 import { webProblems, plugHouseProblems, namedProblems, pinsProblems, placesProblems, strangeProblems, rightsProblems, wallCrowdProblems, type AppWebProps, type PlugHouseProps, type NamedPlugProps, type ThreePinsProps, type TwoPlacesProps, type StrangeBoxProps, type RightsGateProps, type SwitchCrowdProps } from '../custom/plugModel';
 import { cookProblems, mondaysProblems, gapProblems, aloudProblems, shelfProblems, signsProblems, onePageProblems, type NewCookProps, type MondayReportsProps, type RecipeGapProps, type ReadAloudProps, type SkillShelfProps, type ThreeSignsProps, type OnePageProps } from '../custom/cookModel';
+import { mountainProblems, walkProblems, laidProblems, codeRouteProblems, rsignProblems, type MountainWaysProps, type LongWalkProps, type RailsLaidProps, type CodeRouteProps, type RouteSignsProps } from '../custom/mountainModel';
+import { monoWidth } from '../theme/textWidth';
 import { helpProblems, toolBeltProblems, replySplitProblems, ringProblems, shoeProblems, type HelpLineProps, type ToolBeltProps, type ReplySplitProps, type LoopRingProps, type ShoeWaitProps } from '../custom/toolModel';
 import { shopProblems, bankProblems, whoProblems, riskProblems, loopResultProblems, receiptProblems, type ShopRefundProps, type BankCounterProps, type WhoDoesProps, type OneInThousandProps, type ResultLoopProps, type ReceiptProofProps } from '../custom/bankModel';
 import { nextTokenProblems, type NextTokenProps } from '../custom/nextTokenModel';
@@ -80,7 +82,7 @@ const courseBand = (p: CourseBand, R: R, fail: Fail, who: string) => ({
   tags: resolveTags(p.tags.map(({ accent, ...t }) => ({ ...t, ...(accent !== undefined ? { accent: { word: accent, tone: 'teal' as const } } : {}) })), R, fail, who),
   chips: common({ pills: [], chips: p.chips }, (a, l) => R(a, `${who} ${l}`)).chips,
 });
-/** lessons 2.6 to 4.4: every anchor in the props becomes a frame, and snake_case becomes camelCase. Anchors stand under `at`, `until`, `…_at` and the names below; a list of anchors may stand there too. */
+/** lessons 2.6 to 5.1: every anchor in the props becomes a frame, and snake_case becomes camelCase. Anchors stand under `at`, `until`, `…_at` and the names below; a list of anchors may stand there too. */
 const FRAME_KEYS = new Set(['at', 'until', 'go', 'knock', 'tap', 'knocks', 'rounds', 'takes', 'tries', 'pulses', 'sends', 'asks', 'bots', 'mails', 'checks']);
 const isAnchor = (v: unknown): v is Anchor => typeof v === 'string' || (typeof v === 'object' && v !== null && 'phrase' in v);
 const framesOf = (v: unknown, r: (a: Anchor, l: string) => number, path: string, key = ''): unknown => {
@@ -1444,6 +1446,31 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
     case 'OnePage': {
       const out = { ...(framesOf(spec.props, (a, l) => R(a, `OnePage ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'OnePage') } as OnePageProps;
       for (const x of onePageProblems(out)) fail(`OnePage: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'MountainWays': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `MountainWays ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'MountainWays') } as MountainWaysProps;
+      for (const x of mountainProblems(out, spec.expect)) fail(`MountainWays: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'LongWalk': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `LongWalk ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'LongWalk') } as LongWalkProps;
+      for (const x of walkProblems(out, spec.expect)) fail(`LongWalk: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'RailsLaid': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `RailsLaid ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'RailsLaid') } as RailsLaidProps;
+      for (const x of laidProblems(out, spec.expect)) fail(`RailsLaid: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'CodeRoute': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `CodeRoute ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'CodeRoute'), lines: spec.props.code.replace(/\s+$/, '').split('\n') } as CodeRouteProps;
+      for (const x of codeRouteProblems(out, monoWidth, spec.expect)) fail(`CodeRoute: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'RouteSigns': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `RouteSigns ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'RouteSigns') } as RouteSignsProps;
+      for (const x of rsignProblems(out)) fail(`RouteSigns: ${x}`);
       return out as unknown as Record<string, unknown>;
     }
     case 'HelpLine': {
