@@ -55,6 +55,10 @@ export const isSwitchPic = (x: string): x is SwitchPicName => (SWITCH_PICS as re
 const PLUG_PICS = ['servername', 'onelineabove', 'becomeslabel', 'writewithcare', 'addressin', 'theyconnect', 'nolooping'] as const;
 export type PlugPicName = (typeof PLUG_PICS)[number];
 export const isPlugPic = (x: string): x is PlugPicName => (PLUG_PICS as readonly string[]).includes(x);
+/** a SKILL.md: its folder, name and when, its steps, the page that comes out (lesson 4.4), drawn in cookThings.tsx */
+const SKILL_PICS = ['skillfolder', 'skillwhen', 'skillsteps', 'skillresult'] as const;
+export type SkillPicName = (typeof SKILL_PICS)[number];
+export const isSkillPic = (x: string): x is SkillPicName => (SKILL_PICS as readonly string[]).includes(x);
 /** a big block that stays in the cache, and a question that changes (lesson 3.6), drawn in searchThings.tsx */
 const SEARCH_PICS = ['cachedblock', 'newquestion', 'cacheline'] as const;
 export type SearchPicName = (typeof SEARCH_PICS)[number];
@@ -70,7 +74,7 @@ export type CodePanelProps = {
   note: Array<{ at: number; line: number; text: string; until?: number }>;
   beside?: { custom: 'ReplyCards'; props: ReplyCardsProps };
   /** a picture right of the code, one at a time; the panel makes room for it */
-  pics?: Array<{ at: number; place: Exclude<Place, 'sign'> | PicArt | DoorPicName | BankPicName | KeyPicName | CakePicName | ExamplePicName | FormPicName | SessionPicName | GroundPicName | SearchPicName | ToolPicName | SwitchPicName | PlugPicName; text?: string }>;
+  pics?: Array<{ at: number; place: Exclude<Place, 'sign'> | PicArt | DoorPicName | BankPicName | KeyPicName | CakePicName | ExamplePicName | FormPicName | SessionPicName | GroundPicName | SearchPicName | ToolPicName | SwitchPicName | PlugPicName | SkillPicName; text?: string }>;
   tags: MemoryTag[]; chips: NameChip[];
 };
 

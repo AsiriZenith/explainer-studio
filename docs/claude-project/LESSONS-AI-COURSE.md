@@ -30,7 +30,7 @@ The rules for every lesson. They come from the pilot `claude-course-02-01-life-o
 - Letters in the folder are 36 px. Keep a letter under about 25 characters, so a ✓ or ✗ fits beside it. The build measures it.
 - Never show an old good result next to a new bad one. The old one turns grey with "last time" and loses its ✓.
 - Numbers need a unit ("60 tokens") and "toy numbers" when they are invented.
-- A tag has at most one accent word, and only that word is underlined. A tag without an accent word has no line.
+- A tag has at most one accent word, and only that word is underlined. A tag without an accent word has no line. `accent` counts from 0: the first word is 0 (lesson 4.4).
 - Text inside a `<g stroke=…>` takes that outline, also with `halo={false}`, and a small sign becomes unreadable. Put the text in its own `<g stroke="none">` (lesson 4.2).
 - A time in a new component's YAML must end in `_at` (`works_until_at`, not `worked_until`). Else the phrase stays text, the picture gets NaN: a stray sign at the top left, and "react-dom-client" lines in the stills log. The build does not see it (lesson 4.3).
 - A component must not have the word "night" in its code (a test reads it as a question about the look): call it "runs" (lesson 3.3).
