@@ -3,7 +3,7 @@ import React from 'react';
 import { useCurrentFrame } from 'remotion';
 import { EASE, FONT, ramp } from '../fixtures/Polish';
 import { usePalette } from '../theme/palette';
-import { BARS, barLayout, barWindows, keptSum, type BarListProps } from './barModel';
+import { barLayout, barSizes, barWindows, keptSum, type BarListProps } from './barModel';
 import { mixHex } from './color';
 import { Abs, Band } from './whiteShared';
 import type { CustomSceneProps } from './registry';
@@ -12,13 +12,13 @@ import type { CustomTimeline } from './timeline';
 export const timeline: CustomTimeline = (props) => barWindows(props as unknown as BarListProps);
 
 export const BarList: React.FC<CustomSceneProps> = ({ props }) => {
-  const p = props as unknown as BarListProps, f = useCurrentFrame(), c = usePalette(), l = barLayout(p);
+  const p = props as unknown as BarListProps, f = useCurrentFrame(), c = usePalette(), l = barLayout(p), BARS = barSizes(p);
   const newest = p.rows.reduce((n, r, i) => (r.at <= f ? i : n), -1), keep = p.keep ? ramp(f, p.keep.at, 18, EASE.out) : 0, sum = p.keep ? ramp(f, p.keep.textAt, 18, EASE.out) : 0;
   const kept = (p.keep?.rows ?? []).map((i) => l.rows[i - 1]), text: React.CSSProperties = { fontFamily: FONT.sans, whiteSpace: 'nowrap', lineHeight: `${BARS.h}px`, height: BARS.h };
   const y0 = kept.length ? Math.min(...kept.map((r) => r.y)) - BARS.h / 2 : 0, y1 = kept.length ? Math.max(...kept.map((r) => r.y)) + BARS.h / 2 : 0;
   return (
     <>
-      {p.title && <Abs x={BARS.barX} y={l.titleY} opacity={ramp(f, 0, 16, EASE.out)} style={{ ...text, fontSize: BARS.size, fontWeight: 600, color: c.ink2 }}>{p.title}</Abs>}
+      {p.title && <Abs x={p.large ? BARS.x : BARS.barX} y={l.titleY} opacity={ramp(f, 0, 16, EASE.out)} style={{ ...text, fontSize: BARS.size, fontWeight: 600, color: c.ink2 }}>{p.title}</Abs>}
       {l.rows.map((r, i) => {
         const k = ramp(f, r.at, 16, EASE.out), g = ramp(f, r.at + 2, 24, EASE.out), mine = p.keep?.rows.includes(i + 1), hot = keep > 0 ? (mine ? keep : 0) : i === newest ? 1 : 0, dim = keep > 0 && !mine ? 1 - 0.5 * keep : 1;
         return (
