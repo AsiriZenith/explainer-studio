@@ -31,6 +31,8 @@ The rules for every lesson. They come from the pilot `claude-course-02-01-life-o
 - Never show an old good result next to a new bad one. The old one turns grey with "last time" and loses its ✓.
 - Numbers need a unit ("60 tokens") and "toy numbers" when they are invented.
 - A tag has at most one accent word, and only that word is underlined. A tag without an accent word has no line.
+- A component must not have the word "night" in its code (a test reads it as a question about the look): call it "runs" (lesson 3.3).
+- An invoice, a customer or a price that comes back keeps its values in every scene. Another case gets another name (lesson 3.3).
 - Code: at most 14 lines; a short note beside the line that the voice explains. The note names the thing it means ("messages = the list from request 1"), because it stands at the end of the line.
 
 ## Voice
