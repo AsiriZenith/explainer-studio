@@ -36,6 +36,10 @@ export const isExamplePic = (x: string): x is ExamplePicName => (EXAMPLE_PICS as
 const FORM_PICS = ['classform', 'sendform', 'filled', 'realnumber', 'cutform', 'halfjson'] as const;
 export type FormPicName = (typeof FORM_PICS)[number];
 export const isFormPic = (x: string): x is FormPicName => (FORM_PICS as readonly string[]).includes(x);
+/** a long chat becomes a summary (lesson 3.4), drawn in sessionThings.tsx */
+const SESSION_PICS = ['asksummary', 'gotsummary', 'swaphistory'] as const;
+export type SessionPicName = (typeof SESSION_PICS)[number];
+export const isSessionPic = (x: string): x is SessionPicName => (SESSION_PICS as readonly string[]).includes(x);
 export const isPicArt = (x: string): x is PicArt => x === 'photo' || x === 'question' || x === 'both';
 export type CodePanelProps = {
   lines: string[]; lang: CodeLang; side: CodeSide;
@@ -46,7 +50,7 @@ export type CodePanelProps = {
   note: Array<{ at: number; line: number; text: string; until?: number }>;
   beside?: { custom: 'ReplyCards'; props: ReplyCardsProps };
   /** a picture right of the code, one at a time; the panel makes room for it */
-  pics?: Array<{ at: number; place: Exclude<Place, 'sign'> | PicArt | DoorPicName | BankPicName | KeyPicName | CakePicName | ExamplePicName | FormPicName; text?: string }>;
+  pics?: Array<{ at: number; place: Exclude<Place, 'sign'> | PicArt | DoorPicName | BankPicName | KeyPicName | CakePicName | ExamplePicName | FormPicName | SessionPicName; text?: string }>;
   tags: MemoryTag[]; chips: NameChip[];
 };
 
