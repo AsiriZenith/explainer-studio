@@ -6,7 +6,8 @@ import { replyWindows, type ReplyCardsProps } from './replyModel';
 import type { Place } from './taxiModel';
 import type { ActivityWindow } from './timeline';
 
-export type CodeLang = 'python' | 'json';
+/** `text` = a part of a prompt: tags in one colour, the words in another, no keywords */
+export type CodeLang = 'python' | 'json' | 'text';
 export type TokenKind = 'keyword' | 'string' | 'comment' | 'rest';
 export type CodeToken = { t: string; k: TokenKind };
 export type CodeSide = 'full' | 'left' | 'right';
@@ -27,6 +28,10 @@ export const isKeyPic = (x: string): x is KeyPicName => (KEY_PICS as readonly st
 const CAKE_PICS = ['boxes', 'opentag', 'closetag', 'role'] as const;
 export type CakePicName = (typeof CAKE_PICS)[number];
 export const isCakePic = (x: string): x is CakePicName => (CAKE_PICS as readonly string[]).includes(x);
+/** what examples show (lesson 3.2), drawn in exampleThings.tsx */
+const EXAMPLE_PICS = ['pair', 'quieturgent', 'loudnormal', 'health', 'ownbox'] as const;
+export type ExamplePicName = (typeof EXAMPLE_PICS)[number];
+export const isExamplePic = (x: string): x is ExamplePicName => (EXAMPLE_PICS as readonly string[]).includes(x);
 export const isPicArt = (x: string): x is PicArt => x === 'photo' || x === 'question' || x === 'both';
 export type CodePanelProps = {
   lines: string[]; lang: CodeLang; side: CodeSide;
@@ -37,7 +42,7 @@ export type CodePanelProps = {
   note: Array<{ at: number; line: number; text: string; until?: number }>;
   beside?: { custom: 'ReplyCards'; props: ReplyCardsProps };
   /** a picture right of the code, one at a time; the panel makes room for it */
-  pics?: Array<{ at: number; place: Exclude<Place, 'sign'> | PicArt | DoorPicName | BankPicName | KeyPicName | CakePicName; text?: string }>;
+  pics?: Array<{ at: number; place: Exclude<Place, 'sign'> | PicArt | DoorPicName | BankPicName | KeyPicName | CakePicName | ExamplePicName; text?: string }>;
   tags: MemoryTag[]; chips: NameChip[];
 };
 
@@ -48,6 +53,7 @@ const push = (out: CodeToken[], t: string, k: TokenKind) => { const l = out[out.
 /** four kinds only. JSON: a key counts as `keyword`, true / false / null too. */
 export const tokenizeLine = (line: string, lang: CodeLang): CodeToken[] => {
   const out: CodeToken[] = [];
+  if (lang === 'text') { line.split(/(<\/?[a-z_]+>)/).forEach((t) => push(out, t, /^<\/?[a-z_]+>$/.test(t) ? 'keyword' : 'string')); return out; }
   let i = 0;
   while (i < line.length) {
     const ch = line[i];

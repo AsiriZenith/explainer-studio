@@ -41,6 +41,7 @@ import { coatProblems, mosaicProblems, pageProblems, photoProblems, readProblems
 import { capProblems, codesProblems, courierProblems, crowdProblems, doorProblems, bucketProblems, outageProblems, timesProblems, type BakeryDoorProps, type ErrorBasketsProps, type LimitBucketsProps, type DoorCrowdProps, type RetryTimesProps, type SdkCourierProps, type MonthlyCapProps, type OutageDayProps } from '../custom/doorModel';
 import { leakProblems, houseProblems, albumProblems, lockProblems, boxProblems, sourceProblems, ciProblems, passProblems, calmProblems, type KeyLeakProps, type HouseKeyProps, type PhotoAlbumProps, type ChangeLockProps, type ThreeBoxesProps, type KeySourcesProps, type CiRobotProps, type RobotPassProps, type CalmFridayProps } from '../custom/keyModel';
 import { orderProblems, headProblems, dayProblems, twoProblems, lightProblems, wishProblems, mixProblems, longProblems, partyProblems, type CakeOrderProps, type StoryInHeadProps, type FirstDayProps, type TwoPromptsProps, type ReasonLightProps, type CakeWishProps, type MixedPapersProps, type LongFirstProps, type CakePartyProps } from '../custom/cakeModel';
+import { sortProblems, ripeProblems, fogProblems, pullProblems, loudProblems, cornerProblems, wrapProblems, type ClinicSortProps, type RipeApplesProps, type ToneFogProps, type ExamplePullProps, type LoudQuietProps, type FourCornersProps, type TagWrapProps } from '../custom/exampleModel';
 import { shopProblems, bankProblems, whoProblems, riskProblems, loopResultProblems, receiptProblems, type ShopRefundProps, type BankCounterProps, type WhoDoesProps, type OneInThousandProps, type ResultLoopProps, type ReceiptProofProps } from '../custom/bankModel';
 import { nextTokenProblems, type NextTokenProps } from '../custom/nextTokenModel';
 import { freeArea } from '../custom/whiteArea';
@@ -71,7 +72,7 @@ const courseBand = (p: CourseBand, R: R, fail: Fail, who: string) => ({
   tags: resolveTags(p.tags.map(({ accent, ...t }) => ({ ...t, ...(accent !== undefined ? { accent: { word: accent, tone: 'teal' as const } } : {}) })), R, fail, who),
   chips: common({ pills: [], chips: p.chips }, (a, l) => R(a, `${who} ${l}`)).chips,
 });
-/** lessons 2.6 to 3.1: every anchor in the props becomes a frame, and snake_case becomes camelCase. Anchors stand under `at`, `until`, `…_at` and the names below; a list of anchors may stand there too. */
+/** lessons 2.6 to 3.2: every anchor in the props becomes a frame, and snake_case becomes camelCase. Anchors stand under `at`, `until`, `…_at` and the names below; a list of anchors may stand there too. */
 const FRAME_KEYS = new Set(['at', 'until', 'go', 'knock', 'tap', 'knocks', 'rounds', 'takes', 'tries', 'pulses', 'sends', 'asks', 'bots', 'mails', 'checks']);
 const isAnchor = (v: unknown): v is Anchor => typeof v === 'string' || (typeof v === 'object' && v !== null && 'phrase' in v);
 const framesOf = (v: unknown, r: (a: Anchor, l: string) => number, path: string, key = ''): unknown => {
@@ -1135,6 +1136,41 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
     case 'CakeParty': {
       const out = { ...(framesOf(spec.props, (a, l) => R(a, `CakeParty ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'CakeParty') } as CakePartyProps;
       for (const x of partyProblems(out, spec.expect)) fail(`CakeParty: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ClinicSort': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `ClinicSort ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'ClinicSort') } as ClinicSortProps;
+      for (const x of sortProblems(out, spec.expect)) fail(`ClinicSort: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'RipeApples': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `RipeApples ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'RipeApples') } as RipeApplesProps;
+      for (const x of ripeProblems(out)) fail(`RipeApples: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ToneFog': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `ToneFog ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'ToneFog') } as ToneFogProps;
+      for (const x of fogProblems(out)) fail(`ToneFog: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ExamplePull': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `ExamplePull ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'ExamplePull') } as ExamplePullProps;
+      for (const x of pullProblems(out)) fail(`ExamplePull: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'LoudQuiet': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `LoudQuiet ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'LoudQuiet') } as LoudQuietProps;
+      for (const x of loudProblems(out, spec.expect)) fail(`LoudQuiet: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'FourCorners': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `FourCorners ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'FourCorners') } as FourCornersProps;
+      for (const x of cornerProblems(out, spec.expect)) fail(`FourCorners: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'TagWrap': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `TagWrap ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'TagWrap') } as TagWrapProps;
+      for (const x of wrapProblems(out)) fail(`TagWrap: ${x}`);
       return out as unknown as Record<string, unknown>;
     }
     case 'TwoLimits': {
