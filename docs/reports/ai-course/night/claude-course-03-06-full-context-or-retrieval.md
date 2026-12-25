@@ -15,6 +15,7 @@
 
 **Not sure**
 - I cannot listen. In the speech check only numbers were written differently ("two thousand and six" for 2,006).
+- The voice is fast in six scenes (words a minute; the check wants 120 to 180): S03 224, S13 204, S09 197, S08 184, S04 182, S05 181. I left it: S03 (0:41) is the one to listen to.
 - The numbers 5.7, 2.9 and 1.9 % and the 200,000 tokens come from the script; I did not open its sources.
 - For the first 3 seconds there is only a washing machine. The code is small on a phone. The picture stands still for about 12 s at the exam question.
 
