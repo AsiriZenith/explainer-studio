@@ -36,7 +36,7 @@ export const TraceCode: React.FC<CustomSceneProps> = ({ props }) => {
       <CodeSheet box={K} sizes={TCODE.sizes} lineH={TCODE.lineH} lines={p.lines} focus={p.focus} opacity={on(p.at)} />
       <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0 }}><SvgText x={K.x + 34} y={bottom + 46} size={TCODE.note} weight={650} anchor="start" fill={mixHex(cream, c.ink, 0.5)} opacity={inOut(f, p.note.at)}>{p.note.text}</SvgText>
         {/* twelve lines */}
-        {count > 0.01 && <g opacity={count} transform={`translate(${K.x + K.w - 176} ${lerp(K.y + 96, K.y + 82, count)}) scale(${(1 + 0.08 * hot(p.count.at, 26)).toFixed(3)})`}><rect x={-150} y={-46} width={300} height={92} rx={20} fill={c.activeSoft} stroke={c.activeHi} strokeWidth={6} /><SvgText x={0} y={3} size={44} weight={750} halo={false}>{p.count.text}</SvgText></g>}</svg>
+        {count > 0.01 && <g opacity={count} transform={`translate(${K.x + K.w - 176} ${lerp(K.y + 256, K.y + 242, count)}) scale(${(1 + 0.08 * hot(p.count.at, 26)).toFixed(3)})`}><rect x={-150} y={-46} width={300} height={92} rx={20} fill={c.activeSoft} stroke={c.activeHi} strokeWidth={6} /><SvgText x={0} y={3} size={44} weight={750} halo={false}>{p.count.text}</SvgText></g>}</svg>
       <Band tags={p.tags} chips={p.chips} f={f} />
     </>
   );

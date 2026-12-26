@@ -9,7 +9,7 @@ import { mixHex } from './color';
 import { ROUND, bump, inOut, lerp } from './flowShared';
 import { Badge, Bubble, Clerk } from './hotelThings';
 import { LENS, lensWindows, type TraceLensProps } from './traceModel';
-import { ParcelVan, TraceLine } from './traceThings';
+import { EmptyCrate, ParcelVan, TraceLine } from './traceThings';
 import { Band } from './whiteShared';
 import { SvgText } from './zonesShared';
 import type { CustomSceneProps } from './registry';
@@ -24,9 +24,9 @@ export const TraceLens: React.FC<CustomSceneProps> = ({ props }) => {
     <>
       <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0 }}>
         {/* the way through the four lines */}
-        <path d={`M ${L.x + 52} ${y(0) + 60} V ${y(3) + 60}`} stroke={c.structure} strokeWidth={8} opacity={0.6 * on(p.at)} {...ROUND} />
+        <path d={[0, 1, 2].map((i) => `M ${L.x + 52} ${y(i) + L.h + 4} V ${y(i + 1) - 4}`).join(' ')} stroke={c.structure} strokeWidth={8} opacity={0.6 * on(p.at)} {...ROUND} />
         {p.lines.map((l, i) => { const later = 14 * Math.max(0, i - 1), k = l.then ? on(p.fixAt + later) : 0, o = on(p.at + 4 * i) * 0.3 + 0.7 * on(l.at), mono = l.kind === 'call' || l.kind === 'result', bad = i === 1 ? wrong : 0, ok = l.then ? k : 0, t = k > 0.5 && l.then ? l.then : l.text, seen = f >= l.at; return <g key={i}><TraceLine x={L.x} y={y(i)} w={L.w} h={L.h} no={i + 1} kind={l.kind} opacity={o} hot={Math.max(hot(l.at, 60), i === 1 ? hot(p.firstAt, 90) : 0, i === 2 ? hot(p.emptyAt, 50) : 0)} bad={bad} ok={ok}>
-          {seen && <SvgText x={L.x + 196} y={y(i) + L.h / 2 + 2} size={L.size} weight={700} mono={mono} anchor="start" opacity={on(l.at) * (1 - 0.8 * (l.then ? bump(f, p.fixAt + later, 14) : 0))} halo={false}>{t}</SvgText>}</TraceLine><Badge x={L.x + L.w - 64} y={y(i) + L.h / 2} is={bad > 0.4 ? 'fail' : 'ok'} k={i === 0 ? on(l.at + 40) : i === 1 && bad > 0.4 ? bad : ok} r={38} /></g>; })}
+          {seen && <SvgText x={L.x + 196} y={y(i) + L.h / 2 + 2} size={L.size} weight={700} mono={mono} anchor="start" opacity={on(l.at) * (1 - 0.8 * (l.then ? bump(f, p.fixAt + later, 14) : 0))} halo={false}>{t}</SvgText>}</TraceLine><Badge x={L.x + L.w - 64} y={y(i) + L.h / 2} is={bad > 0.4 ? 'fail' : 'ok'} k={i === 0 ? on(l.at + 40) : i === 1 && bad > 0.4 ? bad : ok} r={38} />{i === 2 && <EmptyCrate x={L.x + L.w - 230} y={y(2) + L.h / 2 - 16} s={0.38} open={sm(p.emptyAt - 8, 20)} opacity={on(p.emptyAt - 10) * (1 - k)} />}</g>; })}
         {/* the van of the wrong road stops at line 2 */}
         <ParcelVan x={lerp(2160, L.x + L.w + 190, van)} y={y(1) + L.h + 4} s={0.78} dir={-1} turn={-700 * van} opacity={(van > 0 ? 1 : 0) * (1 - gone)} />
         {/* the agent, its guess, its prompt */}
