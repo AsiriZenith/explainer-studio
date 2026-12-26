@@ -79,6 +79,12 @@ def shot_size(episode):
     return (640, 640 * h // w) if w >= h else (640 * w // h, 640)
 
 
+def pace(wpm, words, holds, fps):
+    """words per minute as heard: silent holds (cue `none`, TASK-038) are pauses of the voice; a "Pause & think" hold is not"""
+    still = sum(h["frames"] for h in holds or [] if h.get("cue") == "none") / fps
+    return words / (words / wpm + still / 60) if wpm and words and still else wpm
+
+
 def main():
     args = sys.argv[1:]
     if not args:
@@ -212,7 +218,7 @@ def main():
         sid = s["id"]
         r = irow.get(sid, {})
         au = r.get("audio") if isinstance(r.get("audio"), dict) else None
-        wpm = au["wpm"] if au else None
+        wpm = pace(au["wpm"], r.get("words"), s.get("holds"), fps) if au else None
         if wpm and wpm > WPM_FLAG:
             wpm_flags.append(sid)
         rows.append({"id": sid, "title": s["title"], "ch": (s.get("chapter") or {}).get("no"), "sec": s["frames"] / fps, "start": s["start"] / fps,

@@ -63,6 +63,7 @@ import { nextTokenProblems, type NextTokenProps } from '../custom/nextTokenModel
 import { freeArea } from '../custom/whiteArea';
 import { examProblems, lessonProblems, type ExamCardProps } from '../custom/examModel';
 import { checkFolder, type FolderEvent } from '../folder';
+import type { HostStoryProps } from '../custom/hostModel';
 import type { Anchor, CustomSpec } from './schema';
 
 type R = (a: Anchor, label: string) => number;
@@ -404,6 +405,16 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
         chips: p.chips.map((x) => ({ text: x.text, at: r(x.at, `chip "${x.text}"`), until: r(x.until, `chip "${x.text}" until`) })),
       };
       for (const x of replicaProblems(buildReplica(out))) fail(x);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'HostStory': {
+      // the scenes of a short are one take: spec/oneTake.ts puts them on one timeline, then come the order and story checks
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `HostStory ${l}`), ex = spec.expect;
+      const out: Omit<HostStoryProps, 'take'> = {
+        events: p.events.map((e) => ({ ...e, at: r(e.at, `event ${e.kind}`), ...('until' in e ? { until: r(e.until, `event ${e.kind} until`) } : {}) })) as HostStoryProps['events'],
+        words: p.words.map((w) => ({ lines: w.lines, at: r(w.at, `words "${w.lines[0]}"`), until: r(w.until, `words "${w.lines[0]}" until`) })),
+        ...(ex ? { expect: Object.fromEntries(Object.entries(ex).filter(([, v]) => v).map(([k, v]) => [k, v!.map((c) => ({ ...c, at: r(c.at, `expect ${k}`) }))])) as HostStoryProps['expect'] } : {}),
+      };
       return out as unknown as Record<string, unknown>;
     }
     case 'DrawerStory': {

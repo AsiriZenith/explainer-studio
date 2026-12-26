@@ -29,6 +29,11 @@ class Stills(unittest.TestCase):
         self.assertEqual(review.shot_size({"width": 1920, "height": 1080}), (640, 360))
         self.assertEqual(review.shot_size({"width": 1080, "height": 1920}), (360, 640))
 
+    def test_silent_holds_count_as_pauses_of_the_voice(self):
+        self.assertAlmostEqual(review.pace(240, 10, [{"frames": 25, "cue": "none"}], 30), 180)
+        self.assertEqual(review.pace(240, 10, [{"frames": 90, "cue": "pause"}], 30), 240)      # Pause & think: not part of the pace
+        self.assertEqual((review.pace(150, 10, None, 30), review.pace(None, 0, [], 30)), (150, None))
+
     def test_mmss(self):
         self.assertEqual(review.mmss(75.4), "1:15")
 

@@ -13,13 +13,15 @@ import type { SimInput, SimNode, SimRequest, StateEvent } from '../network/types
 import type { Look } from '../theme/look';
 import { CORAL_FAILURE, COURSE_ONLY, WHITE_READY } from '../theme/palette';
 import { interWidth } from '../theme/textWidth';
-import { BASE_LAYOUT, chapterHue } from '../theme/tokens';
+import { TALL } from '../theme/tall';
+import { BASE_LAYOUT, CANVAS, chapterHue } from '../theme/tokens';
 import { MASK_WIPE_FRAMES, MASK_WIPE_HOLD_AFTER } from '../transitions/timing';
 import { CUSTOM_COMPONENTS } from '../custom/registry';
 import { validateDnsPhase, type DnsPhaseSpec } from '../network/dnsPhase';
 import { findPhraseSpan, normToken, parseAnchor, resolveAnchor, type AnchorCtx, type SceneWord, type SimFact } from './anchors';
 import { cacheStoryChecks, clockStoryChecks, replicaStoryChecks, resolveCustomProps, ringStoryChecks } from './custom';
 import { DEFAULT_EMPTY_STAGE_S, emptyStageWarnings, labelWarnings } from './lint';
+import { ONE_TAKE } from './oneTake';
 import { FEATURES, SIM_FEATURES, graphFeaturesUsed, pendingGraphFeatures } from './features';
 import { BASE_EDGE_PAIRS, BASE_NODES, baseNode } from './base';
 import { ChannelSchema, SceneSpecSchema, formatIssues, type Channel, type GraphSpec, type SceneSpec } from './schema';
@@ -197,6 +199,17 @@ export const lookProblems = (spec: SceneSpec, look: Look, spoken: boolean): stri
   return [...(spec.stage ? ['stage: is only for the course looks (`look: night` or `white`)'] : []), ...(COURSE_ONLY.has(name) ? [`${name} is drawn for the course looks only (\`look: night\` or \`white\`)`] : [])];
 };
 
+/** made for 1080 × 1920; everything else in the kit is drawn on a fixed 1920 × 1080 (TASK-038) */
+export const TALL_ONLY: ReadonlySet<string> = new Set(['HostStory']);
+export const sizeProblems = (spec: SceneSpec, tall: boolean, spoken: boolean): string[] => {
+  const name = spec.type === 'custom' ? spec.custom : spec.type === 'graph' ? 'NetworkGraph' : spec.type === 'intro' ? 'the channel intro' : 'ChapterTitle';
+  if (!tall) return TALL_ONLY.has(name) ? [`${name} is drawn for ${TALL.w} x ${TALL.h}, this video is wide`] : [];
+  return [
+    ...(TALL_ONLY.has(name) ? [] : [`${name} is drawn for ${CANVAS.width} x ${CANVAS.height}, a short needs a tall component (${[...TALL_ONLY].join(', ')})`]),
+    ...(spec.captions === 'on' && spoken ? ['a short has no burned-in captions: set `captions: off`'] : []),
+  ];
+};
+
 // ── the build ─────────────────────────────────────────────────────────────────────────────────────────────
 export const buildEpisode = (input: BuildInput): BuildResult => {
   const errors: string[] = [];
@@ -213,7 +226,8 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
   let introRes: ReturnType<typeof resolveIntro>;
   try { introRes = resolveIntro(channel.branding, ep.assets, fps); } catch (e) { return { ok: false, errors: [(e as Error).message], warnings }; }
   if (introRes.warning) warnings.push(introRes.warning);
-  const size = ep.size ?? { width: 1920, height: 1080 };
+  const size = ep.size ?? { width: 1920, height: 1080 }, tall = size.height > size.width;
+  if (!(size.width === CANVAS.width && size.height === CANVAS.height) && !(size.width === TALL.w && size.height === TALL.h)) return { ok: false, errors: [`episode.yaml size: ${size.width} x ${size.height} is not ${CANVAS.width} x ${CANVAS.height} or ${TALL.w} x ${TALL.h}`], warnings };
   const chapters = new Map(ep.chapters.map((c) => [Number(c.no), c.title]));
   const ids = input.options.scenes?.length ? input.options.scenes : input.script.map((s) => s.id);
   const slice = !!input.options.scenes?.length;
@@ -321,7 +335,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
       const intro = chNo != null && firstOfChapter.get(chNo) === id && spec.type !== 'intro';
       const demoteAt = intro ? chapterDemoteAt(chTitle, 0) : spec.label ? chapterDemoteAt(spec.label, 0) : undefined;
       const lessonCard = spec.type === 'custom' && spec.custom === 'LessonCard';
-      for (const m of lookProblems(spec, look, tm.words.length > 0)) fail(m);
+      for (const m of [...lookProblems(spec, look, tm.words.length > 0), ...sizeProblems(spec, tall, tm.words.length > 0)]) fail(m);
       const glow = course && (spec.stage ?? (lessonCard ? 'glow' : 'clean')) === 'glow';
       const hue = chapterHue(chNo != null ? chapterKey(chNo) : undefined, look);
 
@@ -430,6 +444,15 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
   for (const s of built) for (let i = 0; i < s.words.length; i++) {
     const w = s.words[i];
     spans.push({ startFrame: s.start + w.f, endFrame: s.start + (sceneWords.get(s.id)?.[i]?.fEnd ?? w.f) });
+  }
+  // 4a. one take (TASK-038): the scenes of such a component share one timeline, so the picture never stops at a cut
+  for (const [name, join] of Object.entries(ONE_TAKE)) {
+    const mine = built.filter((s) => s.custom?.component === name);
+    if (!mine.length) continue;
+    if (slice) { errors.push(`${name} is one take: build all scenes, without --scenes`); continue; }
+    const parts = mine.map((s) => ({ id: s.id, start: s.start, frames: s.frames, props: s.custom!.props })), take = join(parts, at);
+    errors.push(...take.problems);
+    mine.forEach((s, i) => { s.custom!.props = take.props(parts[i]); });
   }
   if (errors.length) return { ok: false, errors, warnings };
 

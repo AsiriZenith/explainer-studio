@@ -1550,7 +1550,47 @@ export const NextTokenPropsSchema = z.strictObject({
 export const NextTokenExpectSchema = z.strictObject({ request: z.array(z.strictObject({ text: z.string().min(1), at: A, is: z.boolean() })).optional() });
 export const LessonCardPropsSchema = z.strictObject({ title: z.string().min(1), module: z.strictObject({ no: z.number().int().min(0).max(99), name: z.string().min(1).max(40) }) });
 
+// ── HostStory (TASK-038): the tall picture of the shorts: guests on top, the host in the middle, waiters below. All scenes of the short are one take ──────
+export const HostEventSchema = z.discriminatedUnion('kind', [
+  /** the crowd walks in; many are in the picture at once */
+  z.strictObject({ kind: z.literal('open'), at: A, guests: z.number().int().min(10).max(100) }),
+  /** without a host: a guest runs to the one waiter every n frames */
+  z.strictObject({ kind: z.literal('rush'), at: A, every: z.number().min(2).max(60) }),
+  /** new guests fill the crowd up again, to `to` (default: as many as at the start) */
+  z.strictObject({ kind: z.literal('wave'), at: A, to: z.number().int().min(1).max(100).optional() }),
+  /** two more waiters; nobody is called until there is a host */
+  z.strictObject({ kind: z.literal('grow'), at: A }),
+  /** nobody knows where to go */
+  z.strictObject({ kind: z.literal('lost'), at: A }),
+  /** the host comes; a guest goes to the host every n frames */
+  z.strictObject({ kind: z.literal('host'), at: A, every: z.number().min(4).max(60) }),
+  /** the host is gone: lamp off, everybody stops */
+  z.strictObject({ kind: z.literal('dark'), at: A }),
+  /** waiter → server, guests → requests, host → load balancer; and back */
+  z.strictObject({ kind: z.literal('app'), at: A }),
+  z.strictObject({ kind: z.literal('restaurant'), at: A }),
+  /** the one server is overloaded (coral); only while orders are really lost */
+  z.strictObject({ kind: z.literal('hot'), at: A, until: A }),
+  /** the real name of the host lands in its box */
+  z.strictObject({ kind: z.literal('name'), at: A, text: z.string().min(1).max(16) }),
+  /** the closing words with the logo mark; the last frames then flow into the first ones */
+  z.strictObject({ kind: z.literal('end'), at: A, lines: z.tuple([z.string().min(1).max(14), z.string().min(1).max(12)]) }),
+]);
+export const HostStoryPropsSchema = z.strictObject({
+  events: z.array(HostEventSchema).default([]),
+  /** big words at the top, one or two lines, as large as the safe area allows */
+  words: z.array(z.strictObject({ lines: z.array(z.string().min(1).max(18)).min(1).max(2), at: A, until: A })).max(2).default([]),
+});
+/** guests: this many wait · one_waiter: no host yet, all served by the middle one, at least `lost` orders gone · even: the three have the same number (1 apart), at least `each` · closed: nobody new reaches a waiter */
+export const HostExpectSchema = z.strictObject({
+  guests: z.array(z.strictObject({ at: A, count: z.number().int().min(0) })).optional(),
+  one_waiter: z.array(z.strictObject({ at: A, lost: z.number().int().min(1) })).optional(),
+  even: z.array(z.strictObject({ at: A, each: z.number().int().min(1) })).optional(),
+  closed: z.array(z.strictObject({ at: A })).optional(),
+});
+
 export const CustomSpecSchema = z.discriminatedUnion('custom', [
+  custom('HostStory', HostStoryPropsSchema, { expect: HostExpectSchema.optional() }),
   custom('StepList', StepListPropsSchema),
   custom('CompareTable', CompareTablePropsSchema),
   custom('FlipCards', FlipCardsPropsSchema),
@@ -1785,7 +1825,7 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('LastWindow', LastWindowPropsSchema),
   custom('EventLine', EventLinePropsSchema, { expect: z.strictObject({ /** names of the boxes, in order */ order: z.array(z.string()).optional() }).optional() }),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes', 'RoutePlan', 'ScratchPaper', 'PaperPiles', 'EffortDial', 'BudgetBar', 'EffortStairs', 'VehicleStreet', 'VehicleFleet', 'PriceBars', 'ThreeCorners', 'RuleGate', 'TwoStarts', 'ModelTest', 'PromptBill', 'GradeDesk', 'CacheCoins', 'PromptMatch', 'CacheClock', 'UsageMeter', 'BatchTray', 'BatchMatch', 'HotelChat', 'FrontDesk', 'TurnLoop', 'WholeReply', 'SharedFolder', 'PageStacks', 'PageTrain', 'StreamChat', 'MatchRadio', 'TwoScreens', 'EventLine', 'TaxiRide', 'ContractStory', 'TwoLimits', 'PhotoApp', 'MosaicFloor', 'PictureTiles', 'ShrinkPicture', 'ReadTogether', 'ThreeRoads', 'PageLayers', 'CoatCheck', 'BakeryDoor', 'ErrorBaskets', 'LimitBuckets', 'DoorCrowd', 'RetryTimes', 'SdkCourier', 'MonthlyCap', 'OutageDay', 'ShopRefund', 'BankCounter', 'WhoDoes', 'OneInThousand', 'ResultLoop', 'ReceiptProof', 'KeyLeak', 'HouseKey', 'PhotoAlbum', 'ChangeLock', 'ThreeBoxes', 'KeySources', 'CiRobot', 'RobotPass', 'CalmFriday', 'CakeOrder', 'StoryInHead', 'FirstDay', 'TwoPrompts', 'ReasonLight', 'CakeWish', 'MixedPapers', 'LongFirst', 'CakeParty', 'ClinicSort', 'RipeApples', 'ToneFog', 'ExamplePull', 'LoudQuiet', 'FourCorners', 'TagWrap', 'InvoiceBelt', 'LetterOrForm', 'PoliteRuns', 'SchemaForm', 'EmptyBox', 'ShapeTruth', 'TotalCheck', 'KitchenPlan', 'ShiftNote', 'ChatFold', 'KeepList', 'WallBoard', 'TwoBoards', 'ClearAway', 'FreshStart', 'DogOffice', 'TwoGuides', 'FitWords', 'WayOut', 'QuotesFirst', 'CiteThreads', 'CiteLimits', 'WasherHelp', 'ThinCookbook', 'LibraryTrip', 'TwoWays', 'PageLine', 'WhenSearch', 'MeaningMap', 'CutPiece', 'HelpLine', 'ToolBelt', 'ReplySplit', 'LoopRing', 'ShoeWait', 'SwitchHouse', 'ToolWall', 'LabelMaker', 'FrontNames', 'OneTrip', 'AnswerDesk', 'TenQuestions', 'HotelMixup', 'AppWeb', 'PlugHouse', 'NamedPlug', 'ThreePins', 'TwoPlaces', 'StrangeBox', 'RightsGate', 'SwitchCrowd', 'NewCook', 'MondayReports', 'RecipeGap', 'ReadAloud', 'SkillShelf', 'ThreeSigns', 'OnePage', 'MountainWays', 'LongWalk', 'RailsLaid', 'CodeRoute', 'RouteSigns', 'CarpetBump', 'NewsOffice', 'DeskChain', 'LetterSort', 'SameTime', 'ChiefDesk', 'EditorLoop', 'PromptCut', 'DeskCode', 'PressRoom', 'HelperHotels', 'ShoppingNote', 'OwnDesk', 'BetterNote', 'CleanDesk', 'ThreeErrands', 'HelperCode', 'SaltTrip', 'WhenToSend', 'SeaHotel', 'LoopPile', 'VanSummer', 'VanNames', 'CamperInside', 'PileToCamper', 'CamperCode', 'ThreeRides', 'CamperSea', 'SadLetter', 'TwoCrossings', 'SignOrGate', 'StoryScale', 'HookCheck', 'HookHang', 'HookPosts', 'SideWay', 'GiftGate', 'LateShift', 'LighthouseStory', 'LogbookNames', 'LogbookPages', 'PageAsk', 'MemoryCode', 'StrangerInk', 'FolderFence', 'LastBeam', 'RoomsFree', 'ParcelMap', 'TraceNames', 'TraceLens', 'TraceCode', 'TraceLock', 'TraceClimb', 'TraceSigns', 'LastWindow'] as const;
+export const CUSTOM_NAMES = ['HostStory', 'StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes', 'RoutePlan', 'ScratchPaper', 'PaperPiles', 'EffortDial', 'BudgetBar', 'EffortStairs', 'VehicleStreet', 'VehicleFleet', 'PriceBars', 'ThreeCorners', 'RuleGate', 'TwoStarts', 'ModelTest', 'PromptBill', 'GradeDesk', 'CacheCoins', 'PromptMatch', 'CacheClock', 'UsageMeter', 'BatchTray', 'BatchMatch', 'HotelChat', 'FrontDesk', 'TurnLoop', 'WholeReply', 'SharedFolder', 'PageStacks', 'PageTrain', 'StreamChat', 'MatchRadio', 'TwoScreens', 'EventLine', 'TaxiRide', 'ContractStory', 'TwoLimits', 'PhotoApp', 'MosaicFloor', 'PictureTiles', 'ShrinkPicture', 'ReadTogether', 'ThreeRoads', 'PageLayers', 'CoatCheck', 'BakeryDoor', 'ErrorBaskets', 'LimitBuckets', 'DoorCrowd', 'RetryTimes', 'SdkCourier', 'MonthlyCap', 'OutageDay', 'ShopRefund', 'BankCounter', 'WhoDoes', 'OneInThousand', 'ResultLoop', 'ReceiptProof', 'KeyLeak', 'HouseKey', 'PhotoAlbum', 'ChangeLock', 'ThreeBoxes', 'KeySources', 'CiRobot', 'RobotPass', 'CalmFriday', 'CakeOrder', 'StoryInHead', 'FirstDay', 'TwoPrompts', 'ReasonLight', 'CakeWish', 'MixedPapers', 'LongFirst', 'CakeParty', 'ClinicSort', 'RipeApples', 'ToneFog', 'ExamplePull', 'LoudQuiet', 'FourCorners', 'TagWrap', 'InvoiceBelt', 'LetterOrForm', 'PoliteRuns', 'SchemaForm', 'EmptyBox', 'ShapeTruth', 'TotalCheck', 'KitchenPlan', 'ShiftNote', 'ChatFold', 'KeepList', 'WallBoard', 'TwoBoards', 'ClearAway', 'FreshStart', 'DogOffice', 'TwoGuides', 'FitWords', 'WayOut', 'QuotesFirst', 'CiteThreads', 'CiteLimits', 'WasherHelp', 'ThinCookbook', 'LibraryTrip', 'TwoWays', 'PageLine', 'WhenSearch', 'MeaningMap', 'CutPiece', 'HelpLine', 'ToolBelt', 'ReplySplit', 'LoopRing', 'ShoeWait', 'SwitchHouse', 'ToolWall', 'LabelMaker', 'FrontNames', 'OneTrip', 'AnswerDesk', 'TenQuestions', 'HotelMixup', 'AppWeb', 'PlugHouse', 'NamedPlug', 'ThreePins', 'TwoPlaces', 'StrangeBox', 'RightsGate', 'SwitchCrowd', 'NewCook', 'MondayReports', 'RecipeGap', 'ReadAloud', 'SkillShelf', 'ThreeSigns', 'OnePage', 'MountainWays', 'LongWalk', 'RailsLaid', 'CodeRoute', 'RouteSigns', 'CarpetBump', 'NewsOffice', 'DeskChain', 'LetterSort', 'SameTime', 'ChiefDesk', 'EditorLoop', 'PromptCut', 'DeskCode', 'PressRoom', 'HelperHotels', 'ShoppingNote', 'OwnDesk', 'BetterNote', 'CleanDesk', 'ThreeErrands', 'HelperCode', 'SaltTrip', 'WhenToSend', 'SeaHotel', 'LoopPile', 'VanSummer', 'VanNames', 'CamperInside', 'PileToCamper', 'CamperCode', 'ThreeRides', 'CamperSea', 'SadLetter', 'TwoCrossings', 'SignOrGate', 'StoryScale', 'HookCheck', 'HookHang', 'HookPosts', 'SideWay', 'GiftGate', 'LateShift', 'LighthouseStory', 'LogbookNames', 'LogbookPages', 'PageAsk', 'MemoryCode', 'StrangerInk', 'FolderFence', 'LastBeam', 'RoomsFree', 'ParcelMap', 'TraceNames', 'TraceLens', 'TraceCode', 'TraceLock', 'TraceClimb', 'TraceSigns', 'LastWindow'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });

@@ -68,7 +68,9 @@ def vo_offsets(ep, subset, audio_path, fps):
     for s in subset:
         if s["vo"]:
             at = (pos + s["vo"]["at"]) / fps
-            ref = decode(os.path.join(ep, "build", "audio", f"{s['id']}.wav"), 0, 6.0)
+            # with a hold inside the scene only the voice before the first hold is where the file has it (TASK-038: holds may be shorter than the search window)
+            seg = s["vo"].get("segments")
+            ref = decode(os.path.join(ep, "build", "audio", f"{s['id']}.wav"), 0, min(6.0, seg[0]["frames"] / fps) if seg else 6.0)
             pad = 0.5
             mix = decode(audio_path, at - pad, 6.0 + 2 * pad)
             nfft = 1 << (len(mix) + len(ref) - 1).bit_length()
