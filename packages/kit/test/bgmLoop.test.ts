@@ -20,6 +20,12 @@ describe('planBgmLoop', () => {
     expect(plan[plan.length - 2].from + plan[plan.length - 2].frames).toBeLessThan(total);
     expect(last.fadeOut).toBe(0);
   });
+  it('start: a short begins in the body of the track (TASK-038)', () => {
+    expect(planBgmLoop(1560, 994, undefined, 375, 480)).toEqual([{ from: 0, frames: 994, fadeIn: 0, fadeOut: 0, offset: 480 }]);
+    const two = planBgmLoop(1560, 1300, undefined, 375, 480);
+    expect(two[0]).toMatchObject({ from: 0, frames: 1080, offset: 480 });
+    expect(two[1]).toMatchObject({ from: 1080 - BGM_CROSSFADE_FRAMES, offset: 375 });
+  });
   it('loopStart: the intro plays once, later copies start in the body and still cover the episode', () => {
     const dur = 2600, ls = 300, total = 9000;
     const plan = planBgmLoop(dur, total, BGM_CROSSFADE_FRAMES, ls);

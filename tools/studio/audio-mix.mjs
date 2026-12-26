@@ -105,7 +105,7 @@ export async function mixEpisode(episode, { outDir, stems = true } = {}) {
   const bgm = new Float32Array(N * 2);
   const track = decode(path.join(kitPublic, data.bgm.src));
   const kf = A.buildDuckingKeyframes(data.voSpans);
-  for (const seg of A.planBgmLoop(data.bgm.durationFrames ?? 0, total, undefined, data.bgm.loopStartFrames ?? 0)) {
+  for (const seg of A.planBgmLoop(data.bgm.durationFrames ?? 0, total, undefined, data.bgm.loopStartFrames ?? 0, data.bgm.startFrames ?? 0)) {
     const last = Math.min(seg.from + seg.frames, total);
     const g = new Float64Array(last - seg.from + 2); // per-frame gain, one extra for the interpolation
     for (let k = 0; k < g.length; k++) g[k] = A.bedVolume(seg.from + k, total, kf, A.BED) * A.segmentGain(seg, k);

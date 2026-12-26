@@ -5,13 +5,16 @@ not product promos. Upstream shot recipes live in the git submodule `vendor/vide
 
 **Code in git, content outside git.** This repo is the engine. Episode content (briefs, scripts, audio, storyboards,
 generated data, renders) lives in the episodes folder `D:\my-works\video-lab\explainer-episodes\` (default `../explainer-episodes`,
-override with env `EXPLAINER_EPISODES_DIR`), one folder per category: `system-design\epNN-slug\` and `ai\claude-course\claude-course-MM-LL-slug\`.
+override with env `EXPLAINER_EPISODES_DIR`), one folder per category: `system-design\epNN-slug\`, `ai\claude-course\claude-course-MM-LL-slug\` and `shorts\short-NN-slug\`.
 Commands take only the id; the folder rule is in `tools/lib/episodes_dir.py` / `tools/lib/episode-place.mjs`. Never commit
 episode content, audio or video (only `packages/kit/public/audio/` assets are tracked).
 
 Layout: `packages/kit/` (shared components, tests) · `packages/studio/` (the ONE Remotion project; renders any episode via
 `EPISODE=<id>`, staged by `tools/studio/stage.mjs`) · `tools/` (episode-agnostic pipeline; `tools/legacy-ep01/` = EP01's scripts) ·
 `docs/` (process, tasks, reports) · `trials/` · `vendor/video-shotcraft/`.
+
+**Branch `shorts`: this branch is for shorts only** (vertical videos, `shorts\short-NN-slug\`, TASK-038). Full episodes and course lessons are made on
+`master`: run `git switch master` first. Never merge, rebase or cherry-pick between the two, never commit on `master` from a shorts task, never push.
 
 Before doing anything, read `docs/README.md`, then `docs/WORKFLOW.md`, then
 `docs/reports/**/REPORT-*-feedback.md` (approved decisions — newest wins), then the TASK file

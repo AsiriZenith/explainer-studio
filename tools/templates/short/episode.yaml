@@ -18,4 +18,4 @@ voice:
   sentence_pause: 0.3
   pause_per_sentence: true
   clause_pause: 0.1
-bgm: { track: audio/bgm/calm-lofi-ambient.mp3, loop_start: 12.5, loop_end: 52 }   # the same bed as the episodes
+bgm: { track: audio/bgm/calm-lofi-ambient.mp3, start: 16, loop_start: 12.5, loop_end: 52 }   # the same bed as the episodes; start: without its quiet first 15 s

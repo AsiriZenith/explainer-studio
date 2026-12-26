@@ -21,7 +21,7 @@ export type HostStoryProps = { take: { start: number; total: number }; events: A
 export const CX = TALL.w / 2;
 export const HEAD = { top: SAFE.y0 + 20, bottom: 404, max: 128, step: 1.06 } as const;
 /** the crowd: feet of the front row, distance of rows and columns; first a dense crowd, with the host tidy columns further up */
-export const CROWD = { front: 1018, tidy: 742, row: 56, col: 92, guest: 72 } as const;
+export const CROWD = { front: 1018, tidy: 742, row: 56, col: 86, guest: 72 } as const;
 export const HOST = { x: CX, top: 836, bottom: 984, bar: { w: 800, h: 136 } } as const;
 export const WAITERS = { x: [CX - 300, CX, CX + 300], top: 1286, feet: 1458, name: 1500, dots: 1548 } as const;
 /** where a guest meets a waiter (feet) */
@@ -56,6 +56,8 @@ const crowdSpot = (p: Pick<HostStoryProps, 'events'>, s: HostSim, g: Guest, f: n
   const row = g.ahead.reduce((n, t) => n + 1 - ramp(f, t, 16, EASE.smooth), 0), tidy = ramp(f, s.hostAt, 26, EASE.smooth), loose = 1 - tidy, L = lookAt(p, 'lost');
   const n = g.ahead.length, sway = 3 * Math.sin(f / 11 + 6.3 * chance(g.id, 5)) * loose;
   let x = CX + (g.col - (COLS - 1) / 2) * CROWD.col + loose * ((n % 2 ? 0.26 : -0.26) * CROWD.col + 22 * (chance(g.id, 1) - 0.5)) + sway, y = mix(CROWD.front, CROWD.tidy, tidy) - row * CROWD.row + loose * 16 * (chance(g.id, 2) - 0.5);
+  // nobody is called (new waiters, no host yet) or the host is gone: the people who wait get restless
+  y -= 7 * (ramp(f, s.growAt, 14, EASE.smooth) * loose + ramp(f, s.darkAt + 16, 20, EASE.smooth)) * Math.abs(Math.sin(f / 7 + 6.3 * chance(g.id, 9)));
   if (L) { // nobody knows where to go: everybody turns left and right, some of the front row try a few steps
     const k = ramp(f, L.at, 14, EASE.out) * loose, t = f - L.at, ph = 6.3 * chance(g.id, 6), front = Math.max(0, 1 - row);
     x += k * ((14 + 74 * front) * Math.sin(t / 10 + ph)); y += k * front * (g.col % 3 === 1 ? 96 : 40) * (0.5 - 0.5 * Math.cos(t / 13 + ph));

@@ -1,6 +1,6 @@
 # TASK-038: vertical shorts in the engine + first short `short-01-one-waiter` → draft, then final
 
-Status: todo. Report: `docs/reports/shorts/REPORT-038.md` (final part: `REPORT-038-final.md`)
+Status: draft ready (sections 1 to 4 done), waiting for Asiri. Report: `docs/reports/shorts/REPORT-038.md` (final part: `REPORT-038-final.md`)
 **By starting this task Asiri approves the script in `docs/tasks/shorts/TASK-038-script.md`.**
 Read first: `CLAUDE.md`, `docs/README.md`, `docs/WORKFLOW.md`, `docs/claude-project/LESSONS-EP05.md` (newest rules), `LESSONS-EP04.md`, `docs/claude-project/ENGINE-CAPABILITIES.md`, and the script file.
 Run with `.venv\Scripts\python tools/studio.py …`. No other Claude Code session or render may be running.

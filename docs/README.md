@@ -21,7 +21,7 @@ explainer-studio/                       (git: engine only)
 │   ├── STORYBOARD-PLAYBOOK.md          # how Claude proposes a storyboard (spec, anchors, rules, gate) — TASK-008
 │   ├── claude-project/                 # knowledge pack for the claude.ai Project "UncodeDev" (TASK-018): instructions, context, capabilities, lessons, kickoff, upload list
 │   ├── tasks/episode-N/                # TASK-XXX.md — one executable spec per step (per episode folder)
-│   └── reports/episode-N/              # REPORT-XXX.md — Claude Code's output per task (+ -feedback.md decisions); reports/README.md = template
+│   └── reports/episode-N/              # REPORT-XXX.md — Claude Code's output per task (+ -feedback.md decisions); reports/README.md = template; shorts: tasks/shorts/, reports/shorts/
 ├── packages/
 │   ├── kit/                            # shared components: theme, fonts, timing, NetworkGraph …; tests + test/fixtures
 │   └── studio/                         # ONE Remotion project; EPISODE=<id>; SceneRenderer reads build/scenes.json
@@ -31,6 +31,7 @@ explainer-studio/                       (git: engine only)
 D:\my-works\video-lab\explainer-episodes\   (NOT git; env EXPLAINER_EPISODES_DIR; default ../explainer-episodes)
 ├── _channel/                           # banner, profile picture, watermark
 ├── ai/claude-course/                   # claude-course-MM-LL-slug/ (lessons, same inside as an episode) + _full-course/ (course.yaml, final/, queue-log.md)
+├── shorts/                             # short-NN-slug/ (vertical shorts, same inside as an episode, no chapters; made on branch `shorts` only)
 └── system-design/ep01-load-balancer/   # … to ep05-database-sharding/
     ├── episode.yaml                    # id, title, series, chapters, voice note, fps, size
     ├── BRIEF.md                        # human-written: topic, audience, goals, outline
@@ -152,6 +153,7 @@ next task. One task per session is fine — everything needed is in the files, n
 | TASK-A03 | Dark course look `look: night`, 36 px letters, `studio stills`, `studio queue`, lesson template, pilot final v1 in the dark look, LESSONS-AI-COURSE | REPORT-A03 (`docs/reports/ai-course/`) | You watch the final | **final ready** (awaiting your review) |
 | TASK-A04 | Module 0, two lessons (`claude-course-00-01-start-here`, `claude-course-00-02-what-a-model-does`) to draft in one run; `studio clean-lesson`; `CarStory`, `RoadMap`, `NextToken`, `BarList`, `FactCard`, `LibraryStory` | REPORT-A04 (`docs/reports/ai-course/`) | You watch both finals | **finals ready** (v1, 4:56 and 5:29; module 0 joined, 10:24; not uploaded) |
 | TASK-037 | One engine folder again (`ai-course` merged into `master`), category folders in `explainer-episodes`, lesson names `claude-course-MM-LL-slug`, cleanup | REPORT-037 (`docs/reports/pipeline/`) | You read the report, push `master`, choose from the cleanup list | **done** (awaiting your review) |
+| TASK-038 | First vertical short `short-01-one-waiter` (1080 × 1920, 33 s, "One waiter, 100 guests"), branch `shorts`: `short-NN-slug` ids + template, tall stills / QA / review / export, safe area in `packages/kit/src/theme/tall.ts`, `HostStory` (one take over all scenes) | REPORT-038 (`docs/reports/shorts/`) | You watch the draft | **draft ready** (awaiting your OK) |
 | EP05 | Database Sharding (`ep05-database-sharding`), "Your Database Is Full. Now What?". Tasks/reports in `docs/tasks/episode-5/` and `docs/reports/episode-5/`. Status: **v1 exported (9:46), ready to upload Tue Dec 29, 8:30 PM SL** once the guides repo is pushed and the thumbnails are made | — | — | final |
 | EP04 | Database Replication (`ep04-database-replication`, 9:30), "What Happens When Your Database Dies?". Tasks/reports in `docs/tasks/episode-4/` and `docs/reports/episode-4/`. Status: **v2 exported (9:30, S03 without the PDF line and episode references), ready to upload Sun Dec 27, 8:30 PM SL** once the guides repo is pushed and the thumbnails are made | — | — | ready to upload (v2) |
 | EP03 | Caching Strategies (`ep03-caching`, ≈ 8 min). Tasks/reports in `docs/tasks/episode-3/` and `docs/reports/episode-3/`. TASK-030 = Gate A (scripts + CacheFlow preview); next TASK-031 = Gate B (full voice, storyboard, draft), TASK-032 = Gate C (final). TASK-034 = v2 remake (one fridge story; `FridgeStory`). Status: **v2 exported (9:15), ready to upload Fri Dec 25, 8:30 PM SL** as a new video | — | — | ready to upload (v2) |

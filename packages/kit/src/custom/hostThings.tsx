@@ -11,10 +11,10 @@ import { SvgText } from './zonesShared';
 
 const TONES = [0, 0.16, 0.32, 0.5, 0.64];
 /** a guest, feet at (x, y): a round head and a round body, no face. app = 1: a request (a small app window) */
-export const GuestShape: React.FC<{ x: number; y: number; tone: number; app: number; bob?: number; /** a lost request: grey, coral while the server is overloaded */ lost?: boolean; hot?: number; scale?: number; opacity?: number }> = ({ x, y, tone, app, bob = 0, lost = false, hot = 0, scale = 1, opacity = 1 }) => {
+export const GuestShape: React.FC<{ x: number; y: number; tone: number; app: number; bob?: number; /** a lost or stopped request: grey, coral while the server is overloaded */ lost?: boolean; hot?: number; scale?: number; opacity?: number }> = ({ x, y, tone, app, bob = 0, lost = false, hot = 0, scale = 1, opacity = 1 }) => {
   const c = usePalette();
   if (opacity <= 0.01 || scale <= 0.01) return null;
-  const body = mixHex(c.ink, c.structure, TONES[tone % TONES.length]), a = 1 - app, edge = lost ? mixHex(c.ink3, c.fail, hot) : c.active;
+  const body = lost && hot === 0 && app > 0.5 ? c.ink3 : mixHex(c.ink, c.structure, TONES[tone % TONES.length]), a = 1 - app, edge = lost ? mixHex(c.ink3, c.fail, hot) : c.active;
   return (
     <g opacity={opacity} transform={`translate(${x.toFixed(1)} ${(y - bob).toFixed(1)}) scale(${scale.toFixed(3)})`}>
       {a > 0.02 && <g opacity={Math.min(1, a * 1.6)} transform={`translate(0 ${-34 * app}) scale(${(0.35 + 0.65 * a).toFixed(3)})`} stroke={c.bg[2]} strokeWidth={5}>
@@ -40,10 +40,10 @@ export const Slip: React.FC<{ x: number; y: number; rot: number; opacity?: numbe
 export const WaiterServer: React.FC<{ i: number; k: number; app: number; hot: number; ok: number; load: number; busy: number; f: number; names: [string, string]; dots: number }> = ({ i, k, app, hot, ok, load, busy, f, names, dots }) => {
   const c = usePalette();
   if (k <= 0.01) return null;
-  const x = WAITERS.x[i], y = WAITERS.feet, a = 1 - app, edge = mixHex(mixHex(c.structure, c.active, ok), c.fail, hot), shake = hot * 4 * Math.sin(f * 1.9), swap = Math.abs(1 - 2 * app);
+  const x = WAITERS.x[i], full = Math.min(1, load / 4), y = WAITERS.feet - (1 - app) * (2.5 + 3 * full) * (1 + Math.sin(f / (full > 0.9 ? 2.6 : 7) + i * 2)), a = 1 - app, edge = mixHex(mixHex(c.structure, c.active, ok), c.fail, hot), shake = hot * 4 * Math.sin(f * 1.9) + (1 - app) * (full > 0.9 ? 4 * Math.sin(f / 2.1) : 0), swap = Math.abs(1 - 2 * app);
   return (
     <g opacity={Math.min(1, k * 1.5)}>
-      <ellipse cx={x} cy={y + 4} rx={118} ry={17} fill={mixHex(c.bg[1], edge, 0.28)} />
+      <ellipse cx={x} cy={WAITERS.feet + 4} rx={118} ry={17} fill={mixHex(c.bg[1], edge, 0.28)} />
       <g transform={`translate(${(x + shake).toFixed(1)} ${y}) scale(${(0.7 + 0.3 * k).toFixed(3)})`}>
         {a > 0.02 && <g opacity={Math.min(1, a * 1.5)} transform={`scale(${(0.8 + 0.2 * a).toFixed(3)} ${(0.6 + 0.4 * a).toFixed(3)})`} stroke={c.bg[2]} strokeWidth={5} {...ROUND}>
           {/* the raised tray on the right hand */}
@@ -85,7 +85,9 @@ export const HostBox: React.FC<{ f: number; at: number; app: number; on: number;
         <circle r={22} fill={mixHex(c.bg[2], glow, on)} stroke={mixHex(c.fail, c.ink, on)} strokeWidth={5} />{off > 0.5 && <Cross x={0} y={0} s={0.72} w={6} />}
       </g>
       <SvgText x={50} y={-HOST.bar.h / 2 + 2} size={size} weight={800} fill={mixHex(c.ink, c.ink2, off)} opacity={name * app} halo={false}>{names[1]}</SvgText>
-      <SvgText x={-118} y={-38} size={52} weight={700} anchor="end" fill={c.ink} opacity={a * ramp(f, at + 14, 14, EASE.out)}>{names[0]}</SvgText>
+      {/* the old name stays in the box until the new one comes */}
+      <SvgText x={50} y={-HOST.bar.h / 2 + 2 - 20 * name} size={size} weight={800} fill={c.ink2} opacity={(1 - name) * Math.max(0, app * 2 - 1)} halo={false}>{names[0]}</SvgText>
+      <SvgText x={-118} y={-38} size={52} weight={700} anchor="end" fill={c.ink} opacity={Math.max(0, a * 2 - 1) * ramp(f, at + 14, 14, EASE.out)}>{names[0]}</SvgText>
     </g>
   );
 };

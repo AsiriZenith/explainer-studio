@@ -58,7 +58,7 @@ export type BuildInput = {
   episode: {
     id: string; title: string; series?: string; channel?: unknown; /** `classic` (default, EP01), `crisp` (TASK-024), `vivid` (TASK-031), `night` (TASK-A03, the AI course) or `white` (TASK-A01, not used any more) */ look?: Look; fps?: number; size?: { width: number; height: number };
     chapters: Array<{ no: number | string; title: string }>;
-    bgm?: { track?: string; durationS?: number; loop_start?: number; loop_end?: number };
+    bgm?: { track?: string; durationS?: number; /** TASK-038: seconds into the track where the video begins (shorts skip the quiet intro) */ start?: number; loop_start?: number; loop_end?: number };
     /** build lints (warnings only): empty_stage_s = longest silent-stage stretch during narration, default 3.0 */
     lint?: { empty_stage_s?: number };
     /** TASK-032: brand clips found on disk (intro clip, outro loop) */
@@ -152,7 +152,7 @@ export type ScenesJson = {
   slice: boolean;
   totalFrames: number;
   /** bed file (relative to the public dir) + its length in frames (0 = unknown → played once); looped with a crossfade when shorter than the episode */
-  bgm: { src: string; durationFrames: number; loopStartFrames?: number };
+  bgm: { src: string; durationFrames: number; loopStartFrames?: number; startFrames?: number };
   /** narration spans in absolute frames, already merged across gaps < 2 s (BgmBed duck envelope input) */
   voSpans: NarrationSpan[];
   scenes: BuiltScene[];
@@ -467,7 +467,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
     channel,
     ...(ep.look !== undefined && ep.look !== 'classic' ? { look: ep.look } : {}),
     slice, totalFrames: at,
-    bgm: { src: ep.bgm?.track ?? 'audio/bgm/g-eazy-nba-type.mp3', durationFrames: Math.round((ep.bgm?.loop_end !== undefined ? Math.min(ep.bgm.loop_end, ep.bgm.durationS ?? ep.bgm.loop_end) : (ep.bgm?.durationS ?? 0)) * fps), loopStartFrames: Math.round((ep.bgm?.loop_start ?? 0) * fps) },
+    bgm: { src: ep.bgm?.track ?? 'audio/bgm/g-eazy-nba-type.mp3', durationFrames: Math.round((ep.bgm?.loop_end !== undefined ? Math.min(ep.bgm.loop_end, ep.bgm.durationS ?? ep.bgm.loop_end) : (ep.bgm?.durationS ?? 0)) * fps), loopStartFrames: Math.round((ep.bgm?.loop_start ?? 0) * fps), ...(ep.bgm?.start ? { startFrames: Math.round(ep.bgm.start * fps) } : {}) },
     voSpans: mergeVoSpans(spans), scenes: built,
   };
   return { ok: true, errors, warnings, pending: pendingAll, scenes, timeline: timelineMd(scenes, log, input, estFrames, runtimeText, pendingAll) };

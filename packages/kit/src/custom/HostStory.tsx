@@ -45,7 +45,7 @@ const Picture: React.FC<{ p: HostStoryProps; s: HostSim; f: number }> = ({ p, s,
   const held = s.guests.filter((g) => g.via === 'waiter' && g.outcome === 'served' && g.arrive! <= f), load = Math.max(0, Math.min(TIMES.capacity, held.length - Math.floor(Math.max(0, f - (held[0]?.arrive ?? f)) / TIMES.service)));
   const spots = s.guests.map((g) => ({ g, q: spotOf(p, s, g, f) })).filter((x) => x.q).sort((a, b) => a.q!.y - b.q!.y);
   const drawGuest = ({ g, q }: (typeof spots)[number]) => {
-    const lag = 12 * chance(g.id, 7), walks = q!.step > 0 && f <= s.darkAt, lost = g.outcome === 'lost' && f >= g.arrive!;
+    const lag = 12 * chance(g.id, 7), walks = q!.step > 0 && f <= s.darkAt, lost = (g.outcome === 'lost' && f >= g.arrive!) || (f > s.darkAt + 6 && g.calledAt !== undefined);
     return <GuestShape key={g.id} x={q!.x} y={q!.y} tone={g.id * 7 + (g.id >> 2)} app={appness(p, f, lag)} bob={walks ? 6 * Math.abs(Math.sin(q!.step / 3.2 + g.id)) * (1 - app) * (q!.where === 'line' ? 0.5 : 1) : 0} lost={lost} hot={hot} scale={q!.scale} opacity={q!.opacity} />;
   };
   const behind = spots.filter((x) => x.q!.where !== 'line' && x.q!.where !== 'out'), front = spots.filter((x) => x.q!.where === 'line' || x.q!.where === 'out'), marks = lostE ? ramp(f, lostE.at, 10, EASE.out) * (1 - ramp(f, s.hostAt - 6, 10, EASE.out)) : 0;
@@ -61,7 +61,7 @@ const Picture: React.FC<{ p: HostStoryProps; s: HostSim; f: number }> = ({ p, s,
         {[0, 1, 2].map((i) => <WaiterServer key={i} i={i} k={i === FIRST ? 1 : ramp(f, s.growAt + (i ? 7 : 0), 16, EASE.overshoot)} app={app} hot={i === FIRST ? hot : 0} ok={ok} load={i === FIRST && f < s.growAt + 60 ? load : 0} busy={i === FIRST ? Math.max(hot, 0.2, 0.55 * ok) : 0.55 * ok} f={f} names={['Waiter', 'Server']} dots={n.since[i]} />)}
         {front.filter((x) => x.q!.where === 'out').map(drawGuest)}
         {/* the orders nobody could take: they slip off the tray and fall */}
-        {s.guests.map((g) => { const u = f - (g.arrive ?? Infinity), a = 1 - app; return g.outcome === 'lost' && u >= 0 && u < 44 && a > 0.02 ? <Slip key={g.id} x={CX + 86 + g.side * (3 + 4.4 * chance(g.id, 8)) * u} y={WAITERS.top + 20 - 9 * u + 0.62 * u * u} rot={g.side * (8 + 5 * u)} opacity={Math.min(1, u / 3) * a} scale={1.12} /> : null; })}
+        {s.guests.map((g) => { const u = f - (g.arrive ?? Infinity), a = 1 - app; return g.outcome === 'lost' && appness(p, g.arrive!) < 0.3 && u >= 0 && u < 44 && a > 0.02 ? <Slip key={g.id} x={CX + 86 + g.side * (4.5 + 4.5 * chance(g.id, 8)) * u} y={WAITERS.top + 20 - 9 * u + 0.62 * u * u} rot={g.side * (8 + 5 * u)} opacity={Math.min(1, u / 3) * a} scale={1.12} /> : null; })}
         {Number.isFinite(s.hostAt) && <HostBox f={f} at={s.hostAt + 12} app={app} on={on} ok={ok} name={nameE ? ramp(f, nameE.at, 12, EASE.out) : 0} names={['Host', nameE?.text ?? '']} />}
         {marks > 0.01 && ([[232, 1096], [404, 1172], [676, 1172], [846, 1096]] as const).map(([x, y], i) => { const k = ramp(f, lostE!.at + 3 + i * 4, 12, EASE.overshoot); return <g key={i} transform={`translate(${x} ${(y - 10 * Math.sin((f - lostE!.at) / 9 + i)).toFixed(1)}) scale(${(0.5 + 0.5 * k).toFixed(3)}) rotate(${[-10, 7, -6, 10][i]})`}><SvgText x={0} y={0} size={112} weight={800} fill={c.activeHi} opacity={marks * Math.min(1, k)}>?</SvgText></g>; })}
         {p.words.map((w, i) => <Words key={i} w={w} f={f} />)}

@@ -130,6 +130,6 @@ export const EpisodeView: React.FC<{ data: ScenesJson } & EpisodeViewProps> = ({
       ))}
     </Series>
     <Bug data={data} offset={0} />
-    {(stem === 'all' || stem === 'bgm') && <BgmBed src={data.bgm.src} total={data.totalFrames} spans={data.voSpans} durationFrames={data.bgm.durationFrames} loopStartFrames={data.bgm.loopStartFrames ?? 0} />}
+    {(stem === 'all' || stem === 'bgm') && <BgmBed src={data.bgm.src} total={data.totalFrames} spans={data.voSpans} durationFrames={data.bgm.durationFrames} loopStartFrames={data.bgm.loopStartFrames ?? 0} startFrames={data.bgm.startFrames ?? 0} />}
   </LookProvider>
 );

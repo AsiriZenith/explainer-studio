@@ -43,7 +43,8 @@ export function simulateHost(events: HostEvent[], total: number): HostSim {
 
   // everything that happens, in order of time
   const rush = events.filter((e): e is Extract<HostEvent, { kind: 'rush' }> => e.kind === 'rush').sort((a, b) => a.at - b.at), steps: Array<{ t: number; kind: 'wave' | 'rush' | 'host'; to?: number }> = events.filter((e): e is Extract<HostEvent, { kind: 'wave' }> => e.kind === 'wave').map((e) => ({ t: e.at, kind: 'wave' as const, to: e.to }));
-  rush.forEach((r, i) => { const until = Math.min(rush[i + 1]?.at ?? Infinity, growAt, hostAt, total); for (let t = r.at; t < until; t += r.every) steps.push({ t, kind: 'rush' }); });
+  rush.forEach((r, i) => { const until = Math.min(rush[i + 1]?.at ?? Infinity, growAt - TIMES.run, hostAt, total);   // nobody is on the way when the new waiters come
+    for (let t = r.at; t < until; t += r.every) steps.push({ t, kind: 'rush' }); });
   if (host) for (let t = host.at + TIMES.settle; t < Math.min(darkAt, total); t += host.every) steps.push({ t, kind: 'host' });
   steps.sort((a, b) => a.t - b.t);
   let turn = 0, sent = 0, lost = 0;
