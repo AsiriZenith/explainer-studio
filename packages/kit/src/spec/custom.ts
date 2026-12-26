@@ -52,6 +52,7 @@ import { cookProblems, mondaysProblems, gapProblems, aloudProblems, shelfProblem
 import { mountainProblems, walkProblems, laidProblems, codeRouteProblems, rsignProblems, type MountainWaysProps, type LongWalkProps, type RailsLaidProps, type CodeRouteProps, type RouteSignsProps } from '../custom/mountainModel';
 import { bumpProblems, officeProblems as newsOfficeProblems, chainProblems, sortProblems as newsSortProblems, sameProblems, chiefProblems, editorProblems, cutProblems as newsCutProblems, dcodeProblems, pressProblems, type CarpetBumpProps, type NewsOfficeProps, type DeskChainProps, type LetterSortProps, type SameTimeProps, type ChiefDeskProps, type EditorLoopProps, type PromptCutProps, type DeskCodeProps, type PressRoomProps } from '../custom/newsModel';
 import { hotelsProblems, noteProblems, ownDeskProblems, betterProblems, cleanProblems, errandsProblems, hcodeProblems, saltProblems, whenProblems as whenSendProblems, seaProblems, type HelperHotelsProps, type ShoppingNoteProps, type OwnDeskProps, type BetterNoteProps, type CleanDeskProps, type ThreeErrandsProps, type HelperCodeProps, type SaltTripProps, type WhenToSendProps, type SeaHotelProps } from '../custom/errandModel';
+import { loopPileProblems, summerProblems, namesProblems as vanNamesProblems, insideProblems, solveProblems, ccodeProblems, ridesProblems, campProblems, type LoopPileProps, type VanSummerProps, type VanNamesProps, type CamperInsideProps, type PileToCamperProps, type CamperCodeProps, type ThreeRidesProps, type CamperSeaProps } from '../custom/vanModel';
 import { monoWidth } from '../theme/textWidth';
 import { helpProblems, toolBeltProblems, replySplitProblems, ringProblems, shoeProblems, type HelpLineProps, type ToolBeltProps, type ReplySplitProps, type LoopRingProps, type ShoeWaitProps } from '../custom/toolModel';
 import { shopProblems, bankProblems, whoProblems, riskProblems, loopResultProblems, receiptProblems, type ShopRefundProps, type BankCounterProps, type WhoDoesProps, type OneInThousandProps, type ResultLoopProps, type ReceiptProofProps } from '../custom/bankModel';
@@ -84,7 +85,7 @@ const courseBand = (p: CourseBand, R: R, fail: Fail, who: string) => ({
   tags: resolveTags(p.tags.map(({ accent, ...t }) => ({ ...t, ...(accent !== undefined ? { accent: { word: accent, tone: 'teal' as const } } : {}) })), R, fail, who),
   chips: common({ pills: [], chips: p.chips }, (a, l) => R(a, `${who} ${l}`)).chips,
 });
-/** lessons 2.6 to 5.3: every anchor in the props becomes a frame, and snake_case becomes camelCase. Anchors stand under `at`, `until`, `…_at` and the names below; a list of anchors may stand there too. */
+/** lessons 2.6 to 5.4: every anchor in the props becomes a frame, and snake_case becomes camelCase. Anchors stand under `at`, `until`, `…_at` and the names below; a list of anchors may stand there too. */
 const FRAME_KEYS = new Set(['at', 'until', 'go', 'knock', 'tap', 'knocks', 'rounds', 'takes', 'tries', 'pulses', 'sends', 'asks', 'bots', 'mails', 'checks']);
 const isAnchor = (v: unknown): v is Anchor => typeof v === 'string' || (typeof v === 'object' && v !== null && 'phrase' in v);
 const framesOf = (v: unknown, r: (a: Anchor, l: string) => number, path: string, key = ''): unknown => {
@@ -1573,6 +1574,46 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
     case 'SeaHotel': {
       const out = { ...(framesOf(spec.props, (a, l) => R(a, `SeaHotel ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'SeaHotel') } as SeaHotelProps;
       for (const x of seaProblems(out)) fail(`SeaHotel: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'LoopPile': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `LoopPile ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'LoopPile') } as LoopPileProps;
+      for (const x of loopPileProblems(out, spec.expect)) fail(`LoopPile: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'VanSummer': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `VanSummer ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'VanSummer') } as VanSummerProps;
+      for (const x of summerProblems(out)) fail(`VanSummer: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'VanNames': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `VanNames ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'VanNames') } as VanNamesProps;
+      for (const x of vanNamesProblems(out)) fail(`VanNames: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'CamperInside': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `CamperInside ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'CamperInside') } as CamperInsideProps;
+      for (const x of insideProblems(out)) fail(`CamperInside: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'PileToCamper': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `PileToCamper ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'PileToCamper') } as PileToCamperProps;
+      for (const x of solveProblems(out, spec.expect)) fail(`PileToCamper: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'CamperCode': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `CamperCode ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'CamperCode'), lines: spec.props.code.replace(/\s+$/, '').split('\n') } as CamperCodeProps;
+      for (const x of ccodeProblems(out, monoWidth)) fail(`CamperCode: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ThreeRides': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `ThreeRides ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'ThreeRides') } as ThreeRidesProps;
+      for (const x of ridesProblems(out)) fail(`ThreeRides: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'CamperSea': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `CamperSea ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'CamperSea') } as CamperSeaProps;
+      for (const x of campProblems(out)) fail(`CamperSea: ${x}`);
       return out as unknown as Record<string, unknown>;
     }
     case 'HelpLine': {
