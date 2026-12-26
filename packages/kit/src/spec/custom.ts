@@ -53,6 +53,7 @@ import { mountainProblems, walkProblems, laidProblems, codeRouteProblems, rsignP
 import { bumpProblems, officeProblems as newsOfficeProblems, chainProblems, sortProblems as newsSortProblems, sameProblems, chiefProblems, editorProblems, cutProblems as newsCutProblems, dcodeProblems, pressProblems, type CarpetBumpProps, type NewsOfficeProps, type DeskChainProps, type LetterSortProps, type SameTimeProps, type ChiefDeskProps, type EditorLoopProps, type PromptCutProps, type DeskCodeProps, type PressRoomProps } from '../custom/newsModel';
 import { hotelsProblems, noteProblems, ownDeskProblems, betterProblems, cleanProblems, errandsProblems, hcodeProblems, saltProblems, whenProblems as whenSendProblems, seaProblems, type HelperHotelsProps, type ShoppingNoteProps, type OwnDeskProps, type BetterNoteProps, type CleanDeskProps, type ThreeErrandsProps, type HelperCodeProps, type SaltTripProps, type WhenToSendProps, type SeaHotelProps } from '../custom/errandModel';
 import { loopPileProblems, summerProblems, namesProblems as vanNamesProblems, insideProblems, solveProblems, ccodeProblems, ridesProblems, campProblems, type LoopPileProps, type VanSummerProps, type VanNamesProps, type CamperInsideProps, type PileToCamperProps, type CamperCodeProps, type ThreeRidesProps, type CamperSeaProps } from '../custom/vanModel';
+import { sadProblems, crossingsProblems, namesProblems as crossNamesProblems, scaleProblems, checkProblems as hookCheckProblems, hangProblems, postsProblems, sideProblems as sideWayProblems, giftProblems, type SadLetterProps, type TwoCrossingsProps, type SignOrGateProps, type StoryScaleProps, type HookCheckProps, type HookHangProps, type HookPostsProps, type SideWayProps, type GiftGateProps } from '../custom/crossModel';
 import { monoWidth } from '../theme/textWidth';
 import { helpProblems, toolBeltProblems, replySplitProblems, ringProblems, shoeProblems, type HelpLineProps, type ToolBeltProps, type ReplySplitProps, type LoopRingProps, type ShoeWaitProps } from '../custom/toolModel';
 import { shopProblems, bankProblems, whoProblems, riskProblems, loopResultProblems, receiptProblems, type ShopRefundProps, type BankCounterProps, type WhoDoesProps, type OneInThousandProps, type ResultLoopProps, type ReceiptProofProps } from '../custom/bankModel';
@@ -1614,6 +1615,51 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
     case 'CamperSea': {
       const out = { ...(framesOf(spec.props, (a, l) => R(a, `CamperSea ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'CamperSea') } as CamperSeaProps;
       for (const x of campProblems(out)) fail(`CamperSea: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'SadLetter': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `SadLetter ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'SadLetter') } as SadLetterProps;
+      for (const x of sadProblems(out)) fail(`SadLetter: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'TwoCrossings': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `TwoCrossings ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'TwoCrossings') } as TwoCrossingsProps;
+      for (const x of crossingsProblems(out)) fail(`TwoCrossings: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'SignOrGate': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `SignOrGate ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'SignOrGate') } as SignOrGateProps;
+      for (const x of crossNamesProblems(out)) fail(`SignOrGate: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'StoryScale': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `StoryScale ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'StoryScale') } as StoryScaleProps;
+      for (const x of scaleProblems(out)) fail(`StoryScale: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'HookCheck': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `HookCheck ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'HookCheck'), lines: spec.props.code.replace(/\s+$/, '').split('\n') } as HookCheckProps;
+      for (const x of hookCheckProblems(out)) fail(`HookCheck: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'HookHang': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `HookHang ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'HookHang'), lines: spec.props.code.replace(/\s+$/, '').split('\n') } as HookHangProps;
+      for (const x of hangProblems(out)) fail(`HookHang: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'HookPosts': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `HookPosts ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'HookPosts') } as HookPostsProps;
+      for (const x of postsProblems(out)) fail(`HookPosts: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'SideWay': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `SideWay ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'SideWay') } as SideWayProps;
+      for (const x of sideWayProblems(out)) fail(`SideWay: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'GiftGate': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `GiftGate ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'GiftGate') } as GiftGateProps;
+      for (const x of giftProblems(out)) fail(`GiftGate: ${x}`);
       return out as unknown as Record<string, unknown>;
     }
     case 'HelpLine': {
