@@ -50,7 +50,7 @@ Series look (dark "abyss" stage, grain, vignette, per-chapter hue `CHAPTER_HUES`
 `id`, `title`, `series`, `language`, `fps` (30), `size` (1920×1080), `target_minutes`, `chapters[{no, title}]` (quote `"no"`), 
 `look: classic | crisp | vivid | night | white`, `voice{tool: kokoro|manual, voice: af_heart, speed, lang, sentence_pause, clause_pause, pause_per_sentence, drop_closing_quotes}`,
 `channel{name, handle, tagline, branding{intro: sting|card|classic, outro_logo, bug{enabled, corner, size_px, opacity, hide_during}}}`,
-`bgm{track, loop_start, loop_end}`, `lint{empty_stage_s}` (default 3.0). Scene front matter: `id, title, chapter, audio: none, say:, asr:`.
+`bgm{track, start, loop_start, loop_end}`, `lint{empty_stage_s}` (default 3.0). Scene front matter: `id, title, chapter, audio: none, say:, asr:`.
 
 ## Free PDF guide, guides site, thumbnails (TASK-025)
 - The guide is **written in Claude chat** (beginner level, one everyday analogy, tiny hand-checkable numbers) as `<episode>/companion/<slug>-guide.md` + `companion/images/*.svg`; Claude Code only builds and publishes it.
@@ -121,6 +121,17 @@ Series look (dark "abyss" stage, grain, vignette, per-chapter hue `CHAPTER_HUES`
   - `expect`: `on[{item, shard, at}]`, `orders[{at, loads}]`, `touched[{event, shards}]`, `total[{event, sum}]`, `moved[{event, items, each?}]`, `keeps_folder{customers}`, `credit[{at, amounts}]`, `atomic[{event}]`, `dark[{at, shards}]`.
 - **`DrawerStory`** (`type: custom`, `custom: DrawerStory`): paper receipts in drawers, in the same slots as the shards. Beats: `hook` (one database becomes three, one is overloaded, a drawer glows in), `one` (a drawer fills up, a line, two copies; `note` appears at its own word), `split` (receipts deal out, Drawer → Shard, two rates), `months` (every new receipt says Dec), `path` (one database → replicas → shards + a tool), `grid` (480 pieces, 32 × 15 → 96 × 5). `expect`: `old`, `fresh[{at, drawers}]`, `pieces`.
 - `custom/shardShared.tsx`: slots, receipt, folder, customer, load bar and drawer shared by both. Tags of these two components may have 46 characters (40 elsewhere).
+
+## Vertical shorts (TASK-038, branch `shorts` only)
+- **Id `short-NN-slug`** → `<episodes>\shorts\…`; `studio new short-02-slug` makes the folder (1080 × 1920, `look: crisp`, no chapters, no intro, no outro). Same commands as an episode: `stills`, `make --until draft|final`, `review`, `export` (no chapters file, end screen or Subscribe check). Rules: `LESSONS-SHORTS.md`.
+- **Size:** only 1920 × 1080 and 1080 × 1920 build. A short takes only tall components (today: `HostStory`) and `captions: off`; an episode takes no tall one.
+- **Safe area and text sizes:** `packages/kit/src/theme/tall.ts` (top 120, bottom 320, left 60, right 120 px; words ≥ 64 px, names ≥ 44 px).
+- **One take** (`spec/oneTake.ts`): all scenes of the short share one timeline, so the picture never stops at a cut. Word anchors, voice, sounds and `expect:` stay per scene. `build --scenes` is refused.
+- **`HostStory`** (`type: custom`, `custom: HostStory`): guests on top, host in the middle, waiters below. `packages/kit/src/host/simulate.ts` decides who goes where.
+  - `events[{kind, at, …}]`: `open{guests}` (the crowd walks in, already moving at frame 0), `rush{every}` (to the one waiter, who holds 4 orders; the rest is lost), `wave{to?}` (new guests), `grow` (two more waiters), `lost` (nobody knows where to go), `host{every}` (everybody meets the host, then waiter 1, 2, 3, 1 …), `dark` (light off, all lines stop), `app` / `restaurant` (names and shapes change, same places), `hot{until}` (coral, only while orders are lost), `name{text}` (the host's real name), `end{lines[2]}` (closing words with the logo mark, then back to the first picture).
+  - `words[{lines[≤ 2], at, until}]`: the big words, one at a time, as large as the safe area allows; the build refuses words under 64 px or over the crowd.
+  - `expect`: `guests[{at, count}]`, `one_waiter[{at, lost}]`, `even[{at, each}]`, `closed[{at}]`.
+- **`bgm.start`** (seconds, any video): where the music begins in its file. **Holds with `cue: none`** count as pauses in the pace on the review page.
 
 ## The AI course (TASK-A01 to A04, `look: night`)
 - **`look: night`** (TASK-A03; the look of the course, the default of `studio new ai-…`): the crisp stage and colours plus a little orange. **Teal = active now. Blue = structure. Orange = Claude and nothing else** (its box, its replies, the `text` chip, the line and one soft corner glow on the title card). **Rose `#ff4d7a` = failure**, with ✗ and a dashed edge. **Light teal = right / finished**, with ✓. Chapter hue: sky `#2fb8e6` in every module; the series teal in scenes without `chapter:` (hook, recap). Colours: `NIGHT`, `NIGHT_CODE` in `theme/tokens.ts`; components read roles (`claude`, `claudeSoft`, `fail`, `code` …) with `usePalette()` and never ask which look it is.
