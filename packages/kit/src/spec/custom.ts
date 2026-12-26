@@ -54,6 +54,7 @@ import { bumpProblems, officeProblems as newsOfficeProblems, chainProblems, sort
 import { hotelsProblems, noteProblems, ownDeskProblems, betterProblems, cleanProblems, errandsProblems, hcodeProblems, saltProblems, whenProblems as whenSendProblems, seaProblems, type HelperHotelsProps, type ShoppingNoteProps, type OwnDeskProps, type BetterNoteProps, type CleanDeskProps, type ThreeErrandsProps, type HelperCodeProps, type SaltTripProps, type WhenToSendProps, type SeaHotelProps } from '../custom/errandModel';
 import { loopPileProblems, summerProblems, namesProblems as vanNamesProblems, insideProblems, solveProblems, ccodeProblems, ridesProblems, campProblems, type LoopPileProps, type VanSummerProps, type VanNamesProps, type CamperInsideProps, type PileToCamperProps, type CamperCodeProps, type ThreeRidesProps, type CamperSeaProps } from '../custom/vanModel';
 import { sadProblems, crossingsProblems, namesProblems as crossNamesProblems, scaleProblems, checkProblems as hookCheckProblems, hangProblems, postsProblems, sideProblems as sideWayProblems, giftProblems, type SadLetterProps, type TwoCrossingsProps, type SignOrGateProps, type StoryScaleProps, type HookCheckProps, type HookHangProps, type HookPostsProps, type SideWayProps, type GiftGateProps } from '../custom/crossModel';
+import { shiftProblems as lightShiftProblems, storyProblems as lightStoryProblems, namedProblems as lightNamedProblems, pagesProblems as lightPagesProblems, askProblems as lightAskProblems, memoryProblems as lightMemoryProblems, inkProblems as lightInkProblems, fenceProblems as lightFenceProblems, fifthProblems as lightFifthProblems, type LateShiftProps, type LighthouseStoryProps, type LogbookNamesProps, type LogbookPagesProps, type PageAskProps, type MemoryCodeProps, type StrangerInkProps, type FolderFenceProps, type LastBeamProps } from '../custom/lightModel';
 import { monoWidth } from '../theme/textWidth';
 import { helpProblems, toolBeltProblems, replySplitProblems, ringProblems, shoeProblems, type HelpLineProps, type ToolBeltProps, type ReplySplitProps, type LoopRingProps, type ShoeWaitProps } from '../custom/toolModel';
 import { shopProblems, bankProblems, whoProblems, riskProblems, loopResultProblems, receiptProblems, type ShopRefundProps, type BankCounterProps, type WhoDoesProps, type OneInThousandProps, type ResultLoopProps, type ReceiptProofProps } from '../custom/bankModel';
@@ -1660,6 +1661,51 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
     case 'GiftGate': {
       const out = { ...(framesOf(spec.props, (a, l) => R(a, `GiftGate ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'GiftGate') } as GiftGateProps;
       for (const x of giftProblems(out)) fail(`GiftGate: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'LateShift': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `LateShift ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'LateShift') } as LateShiftProps;
+      for (const x of lightShiftProblems(out)) fail(`LateShift: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'LighthouseStory': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `LighthouseStory ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'LighthouseStory') } as LighthouseStoryProps;
+      for (const x of lightStoryProblems(out)) fail(`LighthouseStory: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'LogbookNames': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `LogbookNames ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'LogbookNames') } as LogbookNamesProps;
+      for (const x of lightNamedProblems(out)) fail(`LogbookNames: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'LogbookPages': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `LogbookPages ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'LogbookPages') } as LogbookPagesProps;
+      for (const x of lightPagesProblems(out)) fail(`LogbookPages: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'PageAsk': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `PageAsk ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'PageAsk') } as PageAskProps;
+      for (const x of lightAskProblems(out)) fail(`PageAsk: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'MemoryCode': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `MemoryCode ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'MemoryCode'), lines: spec.props.code.replace(/\s+$/, '').split('\n') } as MemoryCodeProps;
+      for (const x of lightMemoryProblems(out)) fail(`MemoryCode: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'StrangerInk': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `StrangerInk ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'StrangerInk') } as StrangerInkProps;
+      for (const x of lightInkProblems(out)) fail(`StrangerInk: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'FolderFence': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `FolderFence ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'FolderFence') } as FolderFenceProps;
+      for (const x of lightFenceProblems(out)) fail(`FolderFence: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'LastBeam': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `LastBeam ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'LastBeam') } as LastBeamProps;
+      for (const x of lightFifthProblems(out)) fail(`LastBeam: ${x}`);
       return out as unknown as Record<string, unknown>;
     }
     case 'HelpLine': {

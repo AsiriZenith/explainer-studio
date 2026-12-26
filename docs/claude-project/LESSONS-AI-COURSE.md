@@ -33,7 +33,7 @@ The rules for every lesson. They come from the pilot `claude-course-02-01-life-o
 - A tag has at most one accent word, and only that word is underlined. A tag without an accent word has no line. `accent` counts from 0: the first word is 0 (lesson 4.4).
 - Text inside a `<g stroke=…>` takes that outline, also with `halo={false}`, and a small sign becomes unreadable. Put the text in its own `<g stroke="none">` (lesson 4.2).
 - A time in a new component's YAML must end in `_at` (`works_until_at`, not `worked_until`). Else the phrase stays text, the picture gets NaN: a stray sign at the top left, and "react-dom-client" lines in the stills log. The build does not see it (lesson 4.3).
-- A component must not have the word "night" in its code (a test reads it as a question about the look): call it "runs" (lesson 3.3).
+- A component must not have the word "night" in its code (a test reads it as a question about the look): call it "runs" (lesson 3.3). The same for the name of the component: `NightShift` had to become `LateShift` (lesson 5.6).
 - An anchor takes the first place where its words are spoken. "The main agent" jumped back to "what the main agent reads"; add the next word ("The main agent decides"). The build does not warn (lesson 5.3).
 - The voice says "read" as "red" in some sentences ("It has to read large files"). Before `make`, phonemize every sentence with "read" (`kokoro_onnx.tokenizer.Tokenizer().phonemize`) and fix it in `lexicon.yaml` with the next word: `"to read large": "to reed large"` (lesson 5.4).
 - An invoice, a customer or a price that comes back keeps its values in every scene. Another case gets another name (lesson 3.3).
