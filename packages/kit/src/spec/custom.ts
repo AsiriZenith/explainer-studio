@@ -55,6 +55,7 @@ import { hotelsProblems, noteProblems, ownDeskProblems, betterProblems, cleanPro
 import { loopPileProblems, summerProblems, namesProblems as vanNamesProblems, insideProblems, solveProblems, ccodeProblems, ridesProblems, campProblems, type LoopPileProps, type VanSummerProps, type VanNamesProps, type CamperInsideProps, type PileToCamperProps, type CamperCodeProps, type ThreeRidesProps, type CamperSeaProps } from '../custom/vanModel';
 import { sadProblems, crossingsProblems, namesProblems as crossNamesProblems, scaleProblems, checkProblems as hookCheckProblems, hangProblems, postsProblems, sideProblems as sideWayProblems, giftProblems, type SadLetterProps, type TwoCrossingsProps, type SignOrGateProps, type StoryScaleProps, type HookCheckProps, type HookHangProps, type HookPostsProps, type SideWayProps, type GiftGateProps } from '../custom/crossModel';
 import { shiftProblems as lightShiftProblems, storyProblems as lightStoryProblems, namedProblems as lightNamedProblems, pagesProblems as lightPagesProblems, askProblems as lightAskProblems, memoryProblems as lightMemoryProblems, inkProblems as lightInkProblems, fenceProblems as lightFenceProblems, fifthProblems as lightFifthProblems, type LateShiftProps, type LighthouseStoryProps, type LogbookNamesProps, type LogbookPagesProps, type PageAskProps, type MemoryCodeProps, type StrangerInkProps, type FolderFenceProps, type LastBeamProps } from '../custom/lightModel';
+import { freeProblems as traceFreeProblems, parcelProblems as traceParcelProblems, traceNamesProblems as traceTraceNamesProblems, lensProblems as traceLensProblems, traceCodeProblems as traceTraceCodeProblems, traceLockProblems as traceTraceLockProblems, climbProblems as traceClimbProblems, signsProblems as traceSignsProblems, lastWindowProblems as traceLastWindowProblems, type RoomsFreeProps, type ParcelMapProps, type TraceNamesProps, type TraceLensProps, type TraceCodeProps, type TraceLockProps, type TraceClimbProps, type TraceSignsProps, type LastWindowProps } from '../custom/traceModel';
 import { monoWidth } from '../theme/textWidth';
 import { helpProblems, toolBeltProblems, replySplitProblems, ringProblems, shoeProblems, type HelpLineProps, type ToolBeltProps, type ReplySplitProps, type LoopRingProps, type ShoeWaitProps } from '../custom/toolModel';
 import { shopProblems, bankProblems, whoProblems, riskProblems, loopResultProblems, receiptProblems, type ShopRefundProps, type BankCounterProps, type WhoDoesProps, type OneInThousandProps, type ResultLoopProps, type ReceiptProofProps } from '../custom/bankModel';
@@ -1706,6 +1707,51 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
     case 'LastBeam': {
       const out = { ...(framesOf(spec.props, (a, l) => R(a, `LastBeam ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'LastBeam') } as LastBeamProps;
       for (const x of lightFifthProblems(out)) fail(`LastBeam: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'RoomsFree': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `RoomsFree ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'RoomsFree') } as RoomsFreeProps;
+      for (const x of traceFreeProblems(out)) fail(`RoomsFree: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ParcelMap': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `ParcelMap ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'ParcelMap') } as ParcelMapProps;
+      for (const x of traceParcelProblems(out)) fail(`ParcelMap: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'TraceNames': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `TraceNames ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'TraceNames') } as TraceNamesProps;
+      for (const x of traceTraceNamesProblems(out)) fail(`TraceNames: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'TraceLens': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `TraceLens ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'TraceLens') } as TraceLensProps;
+      for (const x of traceLensProblems(out)) fail(`TraceLens: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'TraceCode': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `TraceCode ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'TraceCode'), lines: spec.props.code.replace(/\s+$/, '').split('\n') } as TraceCodeProps;
+      for (const x of traceTraceCodeProblems(out)) fail(`TraceCode: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'TraceLock': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `TraceLock ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'TraceLock') } as TraceLockProps;
+      for (const x of traceTraceLockProblems(out)) fail(`TraceLock: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'TraceClimb': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `TraceClimb ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'TraceClimb') } as TraceClimbProps;
+      for (const x of traceClimbProblems(out)) fail(`TraceClimb: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'TraceSigns': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `TraceSigns ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'TraceSigns') } as TraceSignsProps;
+      for (const x of traceSignsProblems(out)) fail(`TraceSigns: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'LastWindow': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `LastWindow ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'LastWindow') } as LastWindowProps;
+      for (const x of traceLastWindowProblems(out)) fail(`LastWindow: ${x}`);
       return out as unknown as Record<string, unknown>;
     }
     case 'HelpLine': {

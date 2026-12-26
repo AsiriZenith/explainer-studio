@@ -1,0 +1,39 @@
+# Night queue: one job per line, from top to bottom. Read again after every job.
+# lesson id                      (or: name | prompt | file that must exist at the end)
+claude-course-01-01-tokens-and-cost
+claude-course-01-02-context-window
+claude-course-01-03-thinking-and-effort
+claude-course-01-04-choosing-a-model
+claude-course-01-05-caching-and-batches
+finals-module-0 | Read docs/tasks/ai-course/night/TASK-NIGHT-FINALS-M00.md and do it. | ai/claude-course/claude-course-00-02-what-a-model-does/renders/final/claude-course-00-02-what-a-model-does-v1.mp4
+claude-course-02-02-conversations-that-remember
+claude-course-02-03-streaming
+claude-course-02-04-ways-a-reply-can-stop
+claude-course-02-05-images-pdfs-files
+fix-summary-1.2-2.2 | Read docs/tasks/ai-course/night/TASK-NIGHT-FIX-SUMMARY.md and do it. | ai/claude-course/claude-course-02-02-conversations-that-remember/renders/claude-course-02-02-conversations-that-remember-draft.mp4
+claude-course-02-06-errors-limits-retries
+claude-course-02-07-where-claude-ends
+claude-course-02-08-settings-secrets-ci
+finals-module-1 | Read docs/tasks/ai-course/night/TASK-NIGHT-FINALS-M01.md and do it. | ai/claude-course/_full-course/final/claude-developer-m01-v1.mp4
+claude-course-03-01-clear-prompts
+claude-course-03-02-teaching-with-examples
+claude-course-03-03-structured-output
+claude-course-03-04-long-sessions
+claude-course-03-05-grounding-and-citations
+claude-course-03-06-full-context-or-retrieval
+finals-module-2 | Read docs/tasks/ai-course/night/TASK-NIGHT-FINALS-M02.md and do it. | ai/claude-course/_full-course/final/claude-developer-m02-v2.mp4
+finals-module-3 | Read docs/tasks/ai-course/night/TASK-NIGHT-FINALS-M03.md and do it. | ai/claude-course/_full-course/final/claude-developer-m03-v1.mp4
+claude-course-04-01-tool-loop
+claude-course-04-02-good-tool
+claude-course-04-03-mcp-servers
+claude-course-04-04-tool-skill-mcp
+claude-course-05-01-workflow-or-agent
+claude-course-05-02-five-patterns
+claude-course-05-03-subagents
+claude-course-05-04-agent-sdk
+claude-course-05-05-hooks
+claude-course-05-06-agent-memory
+claude-course-05-07-reading-a-trace
+claude-course-06-01-claude-md-and-permissions
+claude-course-06-02-skills
+claude-course-06-03-hooks-and-plugins
