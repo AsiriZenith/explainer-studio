@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """studio.py - episode scaffold, intake and forced alignment (TASK-007). Python 3.12.
 
-  python tools/studio.py new <epNN-slug | claude-course-MM-LL-slug>                          (claude-course-... = a lesson of the AI course: module, lesson, topic)
+  python tools/studio.py new <epNN-slug | claude-course-MM-LL-slug | short-NN-slug>          (claude-course-... = a lesson of the AI course: module, lesson, topic; short-... = a vertical short, 1080 x 1920)
   python tools/studio.py course <course id> [--module 2]                                     (TASK-A01: finished lessons -> one video, .srt, chapters)
   python tools/studio.py voice  <episode> [--scenes S04,S08] [--force] [--preview | --audition]   (TASK-013: Kokoro narration + speech check)
   python tools/studio.py intake <episode> [--allow-missing-audio]
@@ -42,7 +42,7 @@ def _clean_tmp():
 
 atexit.register(_clean_tmp)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
-from episodes_dir import EPISODE_ID, ID_HELP, LESSON_ID, episode_copies, episode_dir, episode_home  # noqa: E402
+from episodes_dir import EPISODE_ID, ID_HELP, LESSON_ID, SHORT_ID, episode_copies, episode_dir, episode_home  # noqa: E402
 from textnorm import norm_tokens  # noqa: E402
 
 import yaml  # noqa: E402
@@ -86,20 +86,20 @@ def need_tool(name):
 
 # ---------------------------------------------------------------- new
 def cmd_new(a):
-    ep, lesson = EPISODE_ID.match(a.episode), LESSON_ID.match(a.episode)
-    if not ep and not lesson:
+    ep, lesson, short = EPISODE_ID.match(a.episode), LESSON_ID.match(a.episode), SHORT_ID.match(a.episode)
+    if not (ep or lesson or short):
         raise SystemExit(f"Bad id {a.episode}: {ID_HELP}")
     d = episode_home(a.episode)
     there = [d] if os.path.exists(d) else episode_copies(a.episode)
     if there:
         raise SystemExit(f"Already exists: {there[0]}")
-    slug = (ep or lesson).groups()[-1]
-    # episodes: "Database Sharding" (as before); lessons: "One request"
+    slug = (ep or lesson or short).groups()[-1]
+    # episodes: "Database Sharding" (as before); lessons and shorts: "One request"
     fill = {"id": a.episode, "title": slug.replace("-", " ").title() if ep else slug.replace("-", " ").capitalize()}
     if lesson:
         fill.update(module=lesson.group(1), module_no=str(int(lesson.group(1))), lesson_no=str(int(lesson.group(2))))
-    base = TEMPLATES if ep else os.path.join(TEMPLATES, "lesson")
-    rels = ["episode.yaml", "BRIEF.md", "script/S01-hook.md"] if ep else ["episode.yaml", "BRIEF.md", "lexicon.yaml", "script/S01-hook.md", "script/S02-title.md", "storyboard/S02-title.md"]
+    base = TEMPLATES if ep else os.path.join(TEMPLATES, "lesson" if lesson else "short")
+    rels = ["episode.yaml", "BRIEF.md", "script/S01-hook.md"] if ep else ["episode.yaml", "script/S01-hook.md", "storyboard/S01-hook.md"] if short else ["episode.yaml", "BRIEF.md", "lexicon.yaml", "script/S01-hook.md", "script/S02-title.md", "storyboard/S02-title.md"]
     for rel in rels:
         txt = open(os.path.join(base, rel), encoding="utf-8").read()
         for k, v in fill.items():
@@ -108,7 +108,7 @@ def cmd_new(a):
     os.makedirs(os.path.join(d, "audio", "source"), exist_ok=True)
     print(f"Created {d}")
     print("  " + "  ".join(rels) + "  audio/")
-    print("Next: fill BRIEF.md + episode.yaml, write script/SNN-slug.md, then `studio.py voice` (or drop audio/SNN.wav) and `studio.py intake`.")
+    print(f"Next: fill {'episode.yaml' if short else 'BRIEF.md + episode.yaml'}, write script/SNN-slug.md, then `studio.py voice` (or drop audio/SNN.wav) and `studio.py intake`.")
 
 
 # ---------------------------------------------------------------- script parsing
@@ -141,7 +141,7 @@ def load_episode(ed):
     if ep.get("id") != base:
         errors.append(f"episode.yaml: id '{ep.get('id')}' does not match folder name '{base}'")
     for k in ("title", "chapters"):
-        if not ep.get(k):
+        if not ep.get(k) and not (k == "chapters" and SHORT_ID.match(base)):     # a short has no chapters
             errors.append(f"episode.yaml: '{k}' is missing")
     chapters = {}
     for c in ep.get("chapters") or []:
@@ -1144,7 +1144,7 @@ def main():
                                 env={**os.environ, "PYTHONUTF8": "1"}).returncode)
     ap = argparse.ArgumentParser(description="Explainer episode tooling")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("new", help="scaffold a new episode folder")
+    p = sub.add_parser("new", help="scaffold a new episode, lesson or short folder")
     p.add_argument("episode")
     p.set_defaults(fn=cmd_new)
     p = sub.add_parser("intake", help="validate script/audio, convert audio, measure")
@@ -1183,7 +1183,7 @@ def main():
     p = sub.add_parser("render", help="chunked, cached render (tools/studio/render.mjs): renders/scenes/SNN.mp4 + audio master + QA")
     p.add_argument("episode")
     p.add_argument("--scenes", help="render/concat only these scenes, e.g. S03,S07")
-    p.add_argument("--draft", action="store_true", help="full size (1920x1080), cheaper encode (CRF 24, veryfast): judge layout and sharpness (TASK-029)")
+    p.add_argument("--draft", action="store_true", help="full size, cheaper encode (CRF 24, veryfast): judge layout and sharpness (TASK-029)")
     p.add_argument("--quick", action="store_true", help="the old half-size preview (960x540, CRF 30); own cache (renders/scenes-quick)")
     p.add_argument("--audio-engine", choices=["ffmpeg", "remotion"], help="audio master: ffmpeg = direct mixer (default, seconds), remotion = the old Remotion audio render (minutes)")
     p.add_argument("--concurrency", help="Remotion frame-render concurrency per chunk (default 4, env STUDIO_CONCURRENCY)")

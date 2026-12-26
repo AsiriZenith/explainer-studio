@@ -17,7 +17,8 @@ export const beatsOf = (v, key = '') => typeof v === 'number' ? (/(^at$|At$)/.te
 /** a still SETTLE frames after each group of beats (beats closer than GAP frames are one group), plus the last frame but one */
 export const SETTLE = 28, GAP = 30;
 export const framesOf = (scene) => {
-  const last = scene.frames - 2, beats = scene.custom ? [...new Set(beatsOf(scene.custom.props))].filter((x) => x >= 0 && x < scene.frames).sort((a, b) => a - b) : [];
+  // a one-take component (TASK-038) counts its frames from the start of the video: `take.start` = where this scene begins
+  const last = scene.frames - 2, from = scene.custom?.props.take?.start ?? 0, beats = scene.custom ? [...new Set(beatsOf(scene.custom.props).map((x) => x - from))].filter((x) => x >= 0 && x < scene.frames).sort((a, b) => a - b) : [];
   const out = beats.length ? beats.filter((x, i) => i === beats.length - 1 || beats[i + 1] - x > GAP).map((x) => Math.min(last, x + SETTLE)) : [0.25, 0.6].map((k) => Math.floor(last * k));
   for (const h of scene.holds ?? []) out.push(Math.min(last, h.at + Math.floor(h.frames / 2)));
   return [...new Set([...out, last])].sort((a, b) => a - b);

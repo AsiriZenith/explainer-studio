@@ -1,0 +1,21 @@
+# Manifest of a vertical short (YouTube Shorts and TikTok, one file for both). Content lives here, outside git; code lives in explainer-studio.
+id: {{id}}
+title: {{title}}
+series: Shorts
+language: English            # English (United States), US spelling
+fps: 30
+look: crisp
+size: { width: 1080, height: 1920 }
+# A short has no intro scene, no outro scene, no chapters and no guide. Aim for 30 to 45 s and one idea.
+# Captions are OFF in every scene spec (`captions: off`); only a few big words are on screen.
+# Safe area (packages/kit/src/theme/tall.ts): nothing important in the top 120, bottom 320, left 60 and right 120 px.
+channel: { name: UncodeDev, handle: "@uncodedev" }
+voice:
+  tool: kokoro
+  voice: af_heart
+  speed: 1.0
+  lang: en-us
+  sentence_pause: 0.3
+  pause_per_sentence: true
+  clause_pause: 0.1
+bgm: { track: audio/bgm/calm-lofi-ambient.mp3, loop_start: 12.5, loop_end: 52 }   # the same bed as the episodes

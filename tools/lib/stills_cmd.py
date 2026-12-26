@@ -6,12 +6,12 @@ from PIL import Image, ImageDraw
 STILL = re.compile(r"^(S\d{2})-(\d{4,})\.png$")
 
 
-def sheets(files, starts, out_dir, prefix, cols, per_sheet, width):
+def sheets(files, starts, out_dir, prefix, cols, per_sheet, width, size=(1920, 1080)):
     """contact sheets of `files` (sorted). Every picture has its scene, frame and time in the video above it, never on it. -> list of paths"""
     for f in os.listdir(out_dir):
         if re.fullmatch(prefix + r"-\d{2}\.jpg", f):
             os.remove(os.path.join(out_dir, f))
-    out, h, gap, head = [], width * 9 // 16, 10, 22
+    out, h, gap, head = [], width * size[1] // size[0], 10, 22
     for s in range(0, len(files), per_sheet):
         part = files[s:s + per_sheet]
         rows = -(-len(part) // cols)
@@ -45,6 +45,8 @@ def run(studio, a):
     d = os.path.join(review, "all-scenes")
     files = sorted((os.path.join(d, f) for f in os.listdir(d) if (m := STILL.match(f)) and m.group(1) in order), key=lambda p: (order[os.path.basename(p)[:3]], p))
     starts = {s["id"]: s["start"] for s in data["scenes"]}
-    big = sheets(files, starts, review, "sheet", 2, 6, 960)
-    small = sheets(files, starts, review, "phone", 4, 12, 400)
+    size = (data["episode"]["width"], data["episode"]["height"])
+    tall = size[1] > size[0]        # a vertical short: half size on the sheets, and 360 px wide on the phone sheets
+    big = sheets(files, starts, review, "sheet", *((4, 8, 540) if tall else (2, 6, 960)), size)
+    small = sheets(files, starts, review, "phone", *((5, 10, 360) if tall else (4, 12, 400)), size)
     print(f"{len(files)} stills on {len(big)} sheets (sheet-NN.jpg) and {len(small)} phone-size sheets (phone-NN.jpg) in {review}")

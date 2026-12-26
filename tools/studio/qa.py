@@ -175,8 +175,9 @@ def main():
             shots.setdefault(s["chapter"]["no"] if s["chapter"] else "00", []).append((s["id"], f, lab, dst))
     for no, items in sorted(shots.items()):
         title = next((s["chapter"]["title"] for s in subset if s["chapter"] and s["chapter"]["no"] == no), "intro")
-        cols, tw = 3, 560
-        th = tw * 9 // 16
+        w, h = sc["episode"].get("width", 1920), sc["episode"].get("height", 1080)
+        cols, tw = (6, 300) if h > w else (3, 560)      # a vertical short: narrow pictures, more in a row
+        th = tw * h // w
         rows = (len(items) + cols - 1) // cols
         sheet = Image.new("RGB", (cols * tw, rows * (th + 26)), (12, 14, 18))
         d = ImageDraw.Draw(sheet)

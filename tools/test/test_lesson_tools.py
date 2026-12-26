@@ -114,6 +114,13 @@ class Stills(Base):
         self.assertEqual([os.path.basename(p) for p in got], ["sheet-01.jpg", "sheet-02.jpg"])
         self.assertFalse(os.path.exists(os.path.join(self.root, "sheet-09.jpg")))
         self.assertEqual(Image.open(got[0]).size, (222, 268))
+        tall = S.sheets(files, {"S01": 0, "S02": 300}, self.root, "phone", 4, 8, 90, (1080, 1920))      # a vertical short
+        self.assertEqual(Image.open(tall[0]).size, (4 * 100 + 10, 2 * (160 + 32) + 10))
+
+    def test_frames_of_a_one_take_scene(self):
+        js = "const m = await import(process.argv[1]); console.log(JSON.stringify(m.framesOf({ frames: 100, custom: { props: { take: { start: 200, total: 400 }, events: [{ at: 10 }, { at: 210 }, { at: 250 }, { at: 350 }] } } })));"
+        r = subprocess.run(["node", "--input-type=module", "-e", js, "file:///" + os.path.join(REPO, "tools", "studio", "stills.mjs").replace("\\", "/")], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(json.loads(r.stdout), [38, 78, 98], r.stderr)
 
     def test_frames(self):
         js = "const m = await import(process.argv[1]); const s = { frames: 300, custom: { props: { a: [{ at: 10 }, { at: 30, until: 90 }], cutAt: 120, size: 200, back: -5 } }, holds: [{ at: 200, frames: 40 }] };" \

@@ -73,6 +73,12 @@ def pick_stills(stills, n=4):
     return [stills[i] for i in idx]
 
 
+def shot_size(episode):
+    """size of a still on the page: 640 px on its long side, wide or tall like the video"""
+    w, h = episode.get("width", 1920), episode.get("height", 1080)
+    return (640, 640 * h // w) if w >= h else (640 * w // h, 640)
+
+
 def main():
     args = sys.argv[1:]
     if not args:
@@ -145,7 +151,7 @@ def main():
         out = []
         for fno, lab, p in pick_stills(sorted(lst), 4):
             dst = f"stills/{sid}-f{fno:04d}-{lab}.jpg"
-            Image.open(p).convert("RGB").resize((640, 360), Image.LANCZOS).save(os.path.join(rdir, dst), quality=84)
+            Image.open(p).convert("RGB").resize(shot_size(sc["episode"]), Image.LANCZOS).save(os.path.join(rdir, dst), quality=84)
             out.append((fno, lab, dst))
         shots[sid] = out
 
@@ -238,7 +244,7 @@ details{margin:6px 0}summary{cursor:pointer;color:#8b97a8}pre{white-space:pre-wr
              stat("QA", '<span class=ok>pass</span>' if last and not qa_fail and last.get("qa") == "ok" else ('<span class=bad>FAILED</span>' if qa_fail else '<span class=dim>not run</span>')) + "</div>")
     P.append("<div>Video: " + (f'<a href="{E(mp4_uri)}">{E(mp4)}</a>' if mp4_uri else '<span class=dim>none yet (this is a plan/preview page)</span>') + "</div>")
     if mode in ("draft", "quick") and last:
-        P.append(f"<div class=dim>Draft is {'half' if mode == 'quick' else 'full'} size ({'960×540' if mode == 'quick' else '1920×1080'}); lower-quality encode.</div>")
+        P.append(f"<div class=dim>Draft is {'half' if mode == 'quick' else 'full'} size ({'×'.join(str(sc['episode'].get(k, d) // (2 if mode == 'quick' else 1)) for k, d in (('width', 1920), ('height', 1080)))}); lower-quality encode.</div>")
     if last and len(rendered) < len(rows_all := sc["scenes"]):
         P.append(f"<div class=warn>Partial render: only {E(', '.join(sorted(rendered)))} (the clip above); stills of the other scenes come from earlier renders.</div>")
     if last and last.get("rendered") is not None:

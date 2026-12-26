@@ -3,15 +3,18 @@
 //   <id>-vN.mp4 (H.264 High, 1080p30, AAC 192k; N auto-increments, nothing is overwritten) · youtube/captions-vN.en.srt (NOT next to the mp4) · chapters.txt ·
 //   thumbnail-*.png (3 candidates) · manifest.json
 // Runs the (cached) render first, then refuses when the build was a --draft build (unless --allow-draft, recorded in the manifest),
-// when QA failed, or when the encode is not what YouTube wants.
+// when QA failed, or when the encode is not what YouTube wants. The size must be the one in episode.yaml: 1920x1080, or 1080x1920 for a short.
+// A short (short-NN-slug, TASK-038) has no outro card, no chapters and no end screen: those steps are skipped and the log says so.
 //   node tools/studio/export.mjs <episode> [--allow-draft]
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isShort } from '../lib/episode-place.mjs';
 import { REPO } from '../lib/episodes-dir.mjs';
 import { cleanRepoTmp, useRepoTmp } from '../lib/tmp.mjs';
+import { sizeProblem } from '../lib/video-size.mjs';
 import { render, run } from './render.mjs';
 import { checkOutroFrame } from './outro-check.mjs';
 
@@ -68,13 +71,16 @@ export async function exportEpisode(episode, { allowDraft = false } = {}) {
   const au = probe.streams.find((s) => s.codec_type === 'audio');
   const problems = [];
   if (v.codec_name !== 'h264' || v.profile !== 'High') problems.push(`video is ${v.codec_name}/${v.profile}, need h264/High`);
-  if (v.width !== 1920 || v.height !== 1080) problems.push(`size ${v.width}x${v.height}, need 1920x1080`);
+  const wrongSize = sizeProblem(v, data.episode);
+  if (wrongSize) problems.push(wrongSize);
   if (v.r_frame_rate !== `${fps}/1`) problems.push(`frame rate ${v.r_frame_rate}`);
   if (au.codec_name !== 'aac' || Math.abs(+au.bit_rate - 192000) > 12000) problems.push(`audio ${au.codec_name} ${au.bit_rate}`);
   if (problems.length) throw new Error(`encode check failed: ${problems.join('; ')}`);
   // TASK-031: the last frame must still show Like · Share · Subscribe (the pill row was clipped once; saved to renders/review/ for the user)
   let outroCheck = null;
-  if (data.scenes.some((s) => s.custom?.component === 'Outro')) {
+  const short = isShort(id);
+  if (short) console.log('short: outro last-frame check, chapters and end screen skipped (a short has none of them)');
+  else if (data.scenes.some((s) => s.custom?.component === 'Outro')) {
     const reviewDir = path.join(ep, 'renders', 'review');
     fs.mkdirSync(reviewDir, { recursive: true });
     outroCheck = checkOutroFrame(r.out, { save: path.join(reviewDir, `${base}-lastframe.png`) });
@@ -102,17 +108,17 @@ export async function exportEpisode(episode, { allowDraft = false } = {}) {
 
   // chapters.txt (YouTube: first 0:00, ≥3 chapters, each ≥10 s)
   const chap = [];
-  for (const s of data.scenes) {
+  if (!short) for (const s of data.scenes) {
     const key = s.chapter ? s.chapter.no : null;
     if (key !== null && !chap.find((c) => c.no === key)) chap.push({ no: key, title: s.chapter.title, at: s.start / fps });
   }
-  if (!chap.length || chap[0].at > 0) chap.unshift({ no: '00', title: 'Intro', at: 0 });
+  if (!short && (!chap.length || chap[0].at > 0)) chap.unshift({ no: '00', title: 'Intro', at: 0 });
   const total = data.totalFrames / fps;
   const warnings = [];
   chap.forEach((c, i) => { c.len = (chap[i + 1]?.at ?? total) - c.at; if (c.len < 10) warnings.push(`chapter "${c.title}" is ${c.len.toFixed(1)} s (< 10 s)`); });
-  if (chap.length < 3 && !id.startsWith('claude-course-')) warnings.push( // a course lesson is one chapter of the joined course
+  if (!short && chap.length < 3 && !id.startsWith('claude-course-')) warnings.push( // a course lesson is one chapter of the joined course
     `only ${chap.length} chapter(s): YouTube needs at least 3`);
-  fs.writeFileSync(path.join(finalDir, 'chapters.txt'), chap.map((c) => `${ytTime(c.at)} ${c.title}`).join('\n') + '\n');
+  if (!short) fs.writeFileSync(path.join(finalDir, 'chapters.txt'), chap.map((c) => `${ytTime(c.at)} ${c.title}`).join('\n') + '\n');
 
   // thumbnails: intro card + two key-text moments, cut from the full-res chunks
   const picks = [];
@@ -141,7 +147,7 @@ export async function exportEpisode(episode, { allowDraft = false } = {}) {
   const dirty = git(['status', '--porcelain', '--', 'packages', 'tools']).length > 0;
   const am = r.audioMeta;
   const manifest = {
-    episode: id, version: n, files: { video: `${base}.mp4`, srt: `youtube/${srtName}`, chapters: 'chapters.txt', thumbnails: thumbs },
+    episode: id, version: n, files: { video: `${base}.mp4`, srt: `youtube/${srtName}`, chapters: short ? null : 'chapters.txt', thumbnails: thumbs },
     createdBy: 'tools/studio/export.mjs', draftBuild: !!meta.draft, scenes: data.scenes.map((s) => s.id), totalFrames: data.totalFrames, durationS: +(data.totalFrames / fps).toFixed(3),
     engine: { gitCommit: git(['rev-parse', 'HEAD']), workingTreeDirty: dirty, kitHash: ver.kit, studioHash: ver.studio, remotion: JSON.parse(fs.readFileSync(path.join(REPO, 'packages', 'studio', 'package.json'), 'utf8')).dependencies?.remotion },
     renderSettings: { fps, size: `${data.episode.width}x${data.episode.height}`, video: 'h264 High, crf 18, yuv420p (per-scene chunks, stream-copy concat)', audio: 'aac 192k, 48 kHz', loudnorm: { targetLufs: am.targetLufs, targetTp: am.targetTp, measured: { in: am.in, out: am.out, gainDb: am.gainDb, type: am.type } }, bgm: data.bgm.src },

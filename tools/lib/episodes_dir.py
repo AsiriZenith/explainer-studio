@@ -3,6 +3,7 @@
   episodes root :  env EXPLAINER_EPISODES_DIR, else <repo>/../explainer-episodes
   epNN-slug                 :  <root>/system-design/epNN-slug
   claude-course-MM-LL-slug  :  <root>/ai/claude-course/claude-course-MM-LL-slug
+  short-NN-slug             :  <root>/shorts/short-NN-slug      (TASK-038: vertical shorts, 1080 x 1920)
   a course                  :  course_dir("claude-developer") = <root>/ai/claude-course/_full-course
 
 Legacy EP01 scripts also honour EXPLAINER_EPISODE_DIR (one episode's full path); regen.py sets it from --episode-dir so
@@ -15,11 +16,12 @@ REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 EPISODE_ID = re.compile(r"^ep\d{2,}-([a-z0-9]+(?:-[a-z0-9]+)*)$")
 LESSON_ID = re.compile(r"^claude-course-(\d{2})-(\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)$")   # AI course: module, lesson, topic
-PLACES = [(("system-design",), EPISODE_ID), (("ai", "claude-course"), LESSON_ID)]
-LOOK = [(), ("system-design",), ("ai",), ("ai", "claude-course")]      # an episode must not be in any of these, unless PLACES says so (() = the old top level)
+SHORT_ID = re.compile(r"^short-(\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)$")   # vertical short: number, topic
+PLACES = [(("system-design",), EPISODE_ID), (("ai", "claude-course"), LESSON_ID), (("shorts",), SHORT_ID)]
+LOOK = [(), ("system-design",), ("ai",), ("ai", "claude-course"), ("shorts",)]      # an episode must not be in any of these, unless PLACES says so (() = the old top level)
 COURSES = {"claude-developer": ("ai", "claude-course", "_full-course")}
-ID_HELP = ("an id looks like ep02-caching (epNN-slug) or claude-course-02-01-life-of-one-request "
-           "(claude-course-MM-LL-slug: module, lesson, topic), lowercase, hyphens.")
+ID_HELP = ("an id looks like ep02-caching (epNN-slug), claude-course-02-01-life-of-one-request "
+           "(claude-course-MM-LL-slug: module, lesson, topic) or short-01-one-waiter (short-NN-slug), lowercase, hyphens.")
 
 
 def episodes_root():

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // `studio render` (TASK-009): chunked, cached render of a built episode (build/scenes.json).
 //   node tools/studio/render.mjs <episode> [--scenes S03,S07] [--draft | --quick] [--force] [--no-qa] [--explain-cache] [--dry-run] [--audio-engine ffmpeg|remotion] [--concurrency N]
-//   --draft  full size (1920x1080), cheaper encode (CRF 24, x264 veryfast): judgeable for layout AND sharpness (TASK-029). Chunks in renders/scenes-draft/
-//   --quick  the old half-size preview (960x540, CRF 30). Chunks in renders/scenes-quick/ (its own cache)
+//   --draft  full size (1920x1080, shorts 1080x1920), cheaper encode (CRF 24, x264 veryfast): judgeable for layout AND sharpness (TASK-029). Chunks in renders/scenes-draft/
+//   --quick  the old half-size preview (CRF 30). Chunks in renders/scenes-quick/ (its own cache)
 //
 // Pipeline
 //   1. stage → bundle (only when something has to be rendered)

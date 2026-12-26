@@ -25,6 +25,10 @@ class Stills(unittest.TestCase):
         self.assertEqual((got[0], got[-1]), (0, 8))
         self.assertEqual(review.pick_stills([1, 2], 4), [1, 2])
 
+    def test_a_tall_video_has_tall_stills(self):
+        self.assertEqual(review.shot_size({"width": 1920, "height": 1080}), (640, 360))
+        self.assertEqual(review.shot_size({"width": 1080, "height": 1920}), (360, 640))
+
     def test_mmss(self):
         self.assertEqual(review.mmss(75.4), "1:15")
 
