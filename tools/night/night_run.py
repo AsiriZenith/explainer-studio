@@ -31,6 +31,15 @@ def say(text):
     print(f"[{dt.datetime.now():%H:%M}] {text}", flush=True)
 
 
+def branch():
+    """the git branch of the studio folder; course jobs commit to it, so it has to be master (the short videos use their own branch)"""
+    try:
+        head = open(os.path.join(REPO, ".git", "HEAD"), encoding="utf-8").read().strip()
+    except OSError:
+        return "master"         # no plain .git folder: nothing to check
+    return head.removeprefix("ref: refs/heads/")
+
+
 def online():
     """any answer from the server, also an error page, means that the connection works"""
     try:
@@ -264,6 +273,11 @@ def main():
     ap.add_argument("--until", default="10:40", help="HH:MM, no new lesson after this time; the current one is finished. \"stop\" = no end time, until STOP-NIGHT.cmd")
     ap.add_argument("--again", action="store_true", help="used by START-NIGHT.cmd: go on only if the last run broke off by itself")
     a = ap.parse_args()
+    if branch() != "master":
+        if a.again:
+            return
+        raise SystemExit(f"Not started: explainer-studio is on the branch \"{branch()}\", the course is built on master.\n"
+                         "Finish and commit the work on that branch first, then run  git switch master  and start again.")
     os.makedirs(WORK, exist_ok=True)
     lock = only_one()   # noqa: F841  (held until the end)
     claude = shutil.which("claude")
@@ -308,6 +322,8 @@ def main():
                 why = "all jobs are finished"
             elif os.path.exists(STOP):
                 why = "stopped by you"
+            elif branch() != "master":
+                why = f"the folder is on the branch {branch()}, not on master"
             elif time.time() > deadline - LAST_START_MIN * 60:
                 why = "end time reached"
             elif shutil.disk_usage(EPISODES).free < MIN_FREE_GB * 1e9:
