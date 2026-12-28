@@ -13,7 +13,7 @@ import type { SimInput, SimNode, SimRequest, StateEvent } from '../network/types
 import type { Look } from '../theme/look';
 import { CORAL_FAILURE, COURSE_ONLY, WHITE_READY } from '../theme/palette';
 import { interWidth } from '../theme/textWidth';
-import { BASE_LAYOUT, chapterHue } from '../theme/tokens';
+import { BASE_LAYOUT, chapterHue, navyChapterHue } from '../theme/tokens';
 import { MASK_WIPE_FRAMES, MASK_WIPE_HOLD_AFTER } from '../transitions/timing';
 import { CUSTOM_COMPONENTS } from '../custom/registry';
 import { validateDnsPhase, type DnsPhaseSpec } from '../network/dnsPhase';
@@ -107,8 +107,8 @@ export type BuiltScene = {
   type: SceneSpec['type'];
   chapter: { no: string; title: string; intro: boolean; demoteAt?: number } | null;
   hue: string;
-  /** course looks: written only for a `glow` stage */
-  stage?: 'glow';
+  /** written only for a `glow` stage (course looks) and a `navy` stage (crisp) */
+  stage?: 'glow' | 'navy';
   start: number;
   frames: number;
   lead: number;
@@ -188,6 +188,7 @@ const stepListProblems = (p: { mode: string; items: Array<{ title: string; gist?
 export const lookProblems = (spec: SceneSpec, look: Look, spoken: boolean): string[] => {
   const name = spec.type === 'custom' ? spec.custom : spec.type === 'graph' ? 'NetworkGraph' : spec.type === 'intro' ? 'the channel intro' : 'ChapterTitle';
   const glow = spec.stage === 'glow' && name !== 'LessonCard' && name !== 'ChapterTitle' ? [`stage: glow is only for title cards, not for ${name}`] : [];
+  if (spec.stage === 'navy') return look === 'crisp' && !COURSE_ONLY.has(name) ? [] : [`stage: navy is only for \`look: crisp\`, and not for course components (${name})`];
   if (look === 'night') return [...(CORAL_FAILURE.has(name) ? [`${name} draws failures in coral, which looks like Claude's orange in \`look: night\`: give it the palette's failure colour first (theme/palette.ts CORAL_FAILURE)`] : []), ...glow];
   if (look === 'white') return [
     ...(name !== 'ChapterTitle' && !WHITE_READY.has(name) ? [`${name} has no white look yet`] : []),
@@ -323,7 +324,8 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
       const lessonCard = spec.type === 'custom' && spec.custom === 'LessonCard';
       for (const m of lookProblems(spec, look, tm.words.length > 0)) fail(m);
       const glow = course && (spec.stage ?? (lessonCard ? 'glow' : 'clean')) === 'glow';
-      const hue = chapterHue(chNo != null ? chapterKey(chNo) : undefined, look);
+      const navy = spec.stage === 'navy', hueNo = chNo != null ? chapterKey(chNo) : undefined;
+      const hue = navy ? navyChapterHue(hueNo) : chapterHue(hueNo, look);
 
       const wipe = typeof spec.transition_out === 'object' ? spec.transition_out : null;
       const defaultWipeAt = tm.frames - MASK_WIPE_FRAMES - MASK_WIPE_HOLD_AFTER;
@@ -348,7 +350,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
         id, title: sc.title, type: spec.type,
         // a LessonCard IS the title card: no chapter title on top of it, and the scenes after it carry the settled label
         chapter: chNo != null && !lessonCard ? { no: chapterKey(chNo), title: chTitle, intro, ...(demoteAt !== undefined ? { demoteAt } : {}) } : null,
-        hue, ...(glow ? { stage: 'glow' as const } : {}), start: 0, frames: tm.frames, lead: tm.lead, tail: tm.tail,
+        hue, ...(glow ? { stage: 'glow' as const } : navy ? { stage: 'navy' as const } : {}), start: 0, frames: tm.frames, lead: tm.lead, tail: tm.tail,
         transitionIn: spec.transition_in,
         transitionOut: wipe ? { type: 'mask-wipe', at: wipeAt, target: wipe.target } : { type: spec.transition_out as 'cut' | 'crossfade' },
         vo: tm.vo, captions: spec.captions === 'on' && tm.words.length > 0, karaoke: spec.karaoke,

@@ -2,10 +2,11 @@
 // Draw ONE per frame (shared base): stacking two doubles the grain and vignette (Look.tsx Stage note).
 // `hue` = chapter tint (WORKFLOW "Chapter tint"): recolours ONLY the background glow (key light + a slight bg wash).
 import React from 'react';
-import { AbsoluteFill } from 'remotion';
+import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { LOOKS, Stage } from '../fixtures/Look';
 import { FONT } from '../fixtures/Polish';
-import { COLORS, NIGHT, SERIES_HUE, VIVID, WHITE } from '../theme/tokens';
+import { COLORS, NAVY, NIGHT, SERIES_HUE, VIVID, WHITE } from '../theme/tokens';
+import { StagePaletteProvider, navyPalette } from '../theme/palette';
 import { SceneHueProvider, useCrisp, useLook, useVivid, type StageVariant } from '../theme/look';
 
 const hex = (h: string) => {
@@ -74,10 +75,29 @@ const WhiteStage: React.FC<{ variant: StageVariant; children?: React.ReactNode }
 /** `look: night` (TASK-A03): one soft orange light in the top right corner, on the title card only, over the crisp stage */
 const NIGHT_GLOW = `radial-gradient(circle 760px at 100% 0%, rgba(${NIGHT.glow},0.30) 0%, rgba(${NIGHT.glow},0.10) 50%, rgba(${NIGHT.glow},0) 100%)`;
 
-export const SeriesStage: React.FC<{ hue?: string; /** course looks only */ variant?: StageVariant; children?: React.ReactNode }> = ({ hue = SERIES_HUE, variant = 'clean', children }) => {
+/** `stage: navy` (TASK-039, EP06): near-black navy, one weak purple light top right, one weak green light bottom left; both drift very slowly. The fixed dither lies UNDER the
+ *  picture (no grain on text) and only keeps the dark gradient from breaking into rings after compression. */
+const NavyStage: React.FC<{ hue: string; children?: React.ReactNode }> = ({ hue, children }) => {
+  const f = useCurrentFrame(), a = Math.sin(f / 260), b = Math.cos(f / 310), palette = React.useMemo(() => navyPalette(hue), [hue]);
+  return (
+    <AbsoluteFill style={{ background: NAVY.bg[2], fontFamily: FONT.sans, overflow: 'hidden' }}>
+      <AbsoluteFill style={{ background: `radial-gradient(ellipse 80% 80% at 50% 42%, ${NAVY.bg[0]} 0%, ${NAVY.bg[1]} 48%, ${NAVY.bg[2]} 100%)` }} />
+      <AbsoluteFill style={{ background: `radial-gradient(ellipse 720px 500px at ${1500 + 46 * a}px ${250 + 26 * b}px, ${alphaHex('#6a3dff', 0.24)} 0%, ${alphaHex('#6a3dff', 0)} 100%)` }} />
+      <AbsoluteFill style={{ background: `radial-gradient(ellipse 720px 440px at ${350 - 40 * b}px ${900 - 24 * a}px, ${alphaHex('#1fb89a', 0.18)} 0%, ${alphaHex('#1fb89a', 0)} 100%)` }} />
+      <svg width="100%" height="100%" style={{ position: 'absolute', inset: 0 }}>
+        <filter id="navy-dither" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves={2} seed={11} /><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0.05 0 0 0 -0.014" /></filter>
+        <rect width="100%" height="100%" filter="url(#navy-dither)" />
+      </svg>
+      <StagePaletteProvider value={palette}>{children}</StagePaletteProvider>
+    </AbsoluteFill>
+  );
+};
+
+export const SeriesStage: React.FC<{ hue?: string; /** course looks: clean | glow; crisp: navy */ variant?: StageVariant; children?: React.ReactNode }> = ({ hue = SERIES_HUE, variant = 'clean', children }) => {
   const episodeLook = useLook(), white = episodeLook === 'white', night = episodeLook === 'night';
   const vivid = useVivid();
   const crisp = useCrisp();
+  if (variant === 'navy') return <NavyStage hue={hue}>{children}</NavyStage>;
   if (white) return <WhiteStage variant={variant}>{children}</WhiteStage>;
   if (vivid) return <AbsoluteFill style={{ background: VIVID.bgBottom, fontFamily: FONT.sans, overflow: 'hidden' }}><VividBase /><SceneHueProvider hue={hue}>{children}</SceneHueProvider></AbsoluteFill>;
   const st = STAGE_LOOK[crisp ? 'crisp' : 'classic'];

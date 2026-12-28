@@ -32,6 +32,8 @@ import { audioKey, coverageWarnings, diffParts, sceneKey } from './cache-keys.mj
 
 export const TARGET_LUFS = -14;
 export const TARGET_TP = -1.5;
+/** the AAC encode adds about 0.2 dB to the true peak: the master stays this much below the target */
+const AAC_MARGIN = 0.25;
 /** TASK-029: draft = FULL size (judge layout and sharpness) with a cheaper encode; quick = the old half-size preview. */
 export const SETTINGS = {
   final: { scale: 1, crf: 18, label: 'final' },
@@ -99,7 +101,7 @@ const ffprobeJson = (p) => JSON.parse(run('ffprobe', ['-v', 'error', '-show_stre
 
 /** ebur128 summary of a file: { I, TP } (TP = true peak dBTP). */
 export const measureLoudness = (p) => {
-  const r = run('ffmpeg', ['-hide_banner', '-nostats', '-i', p, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { allowFail: true });
+  const r = run('ffmpeg', ['-hide_banner', '-nostats', '-i', p, '-af', 'ebur128=peak=true:framelog=quiet', '-f', 'null', '-'], { allowFail: true });
   const sum = r.stderr.split('Summary:').pop();
   const num = (re) => { const m = sum.match(re); return m ? parseFloat(m[1]) : null; };
   return { I: num(/I:\s+(-?[\d.]+) LUFS/), LRA: num(/LRA:\s+(-?[\d.]+) LU/), TP: num(/Peak:\s+(-?[\d.]+) dBFS/) };
@@ -110,7 +112,8 @@ export const measureLoudness = (p) => {
  * Two passes with ffmpeg loudnorm (measure, then apply with linear=true = ONE constant gain, so VO/BGM/SFX keep their relative levels).
  * When the needed gain would push the true peak over the ceiling (speech has a high peak-to-loudness ratio, so +8 dB is typical),
  * loudnorm itself would switch to its dynamic mode and squash the mix. Then we use the same constant gain and catch only the
- * overshooting peaks with a limiter (ceiling −2 dBFS sample peak ⇒ ≤ −1.5 dBTP), iterating once if the limiter cost loudness.
+ * overshooting peaks with a limiter, iterating while the loudness is off or the measured true peak is above the target. TASK-039: the limiter runs at 4× the
+ * sample rate, because at 48 kHz it does not see the peaks between two samples (EP06 came out at −1.1 dBTP, with a ceiling of −2 dBFS).
  */
 export const normalise = (src, dst) => {
   const base = `I=${TARGET_LUFS}:TP=${TARGET_TP}:LRA=50`;
@@ -123,13 +126,15 @@ export const normalise = (src, dst) => {
   let type = m2.normalization_type;
   let gain = TARGET_LUFS - inI;
   if (type !== 'linear') {
-    const ceiling = Math.pow(10, (TARGET_TP - 0.5) / 20);
+    let ceilingDb = TARGET_TP - AAC_MARGIN - 0.1;
     for (let i = 0; i < 4; i++) {
-      run('ffmpeg', ['-hide_banner', '-nostats', '-y', '-i', src, '-af', `volume=${gain.toFixed(3)}dB,alimiter=limit=${ceiling.toFixed(4)}:attack=5:release=60:level=disabled`, '-ar', '48000', '-c:a', 'pcm_s16le', dst]);
+      const ceiling = Math.pow(10, ceilingDb / 20);
+      run('ffmpeg', ['-hide_banner', '-nostats', '-y', '-i', src, '-af', `volume=${gain.toFixed(3)}dB,aresample=192000,alimiter=limit=${ceiling.toFixed(4)}:attack=5:release=60:level=disabled,aresample=48000`, '-ar', '48000', '-c:a', 'pcm_s16le', dst]);
       const m = measureLoudness(dst);
-      const miss = TARGET_LUFS - m.I;
-      if (Math.abs(miss) <= 0.15) break;
-      gain += miss;
+      const miss = TARGET_LUFS - m.I, over = m.TP - (TARGET_TP - AAC_MARGIN);
+      if (Math.abs(miss) <= 0.15 && over <= 0.001) break;
+      if (Math.abs(miss) > 0.15) gain += miss;
+      if (over > 0.001) ceilingDb -= over + 0.05;
     }
     type = 'gain+limiter';
   }

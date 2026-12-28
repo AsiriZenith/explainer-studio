@@ -55,5 +55,32 @@ class MixerTimeline(unittest.TestCase):
             shutil.rmtree(root, ignore_errors=True)
 
 
+class LoudnessMaster(unittest.TestCase):
+    def test_peaks_between_samples_stay_under_the_target(self):
+        """TASK-039: at 12 kHz and 45 degrees every sample sits 3 dB below the real peak; a limiter at 48 kHz does not see it"""
+        os.makedirs(TMP, exist_ok=True)
+        root = tempfile.mkdtemp(dir=TMP)
+        try:
+            sr = 48000
+            t = np.arange(sr * 8) / sr
+            x = 0.08 * np.sin(2 * np.pi * 440 * t)
+            for s in range(1, 8):   # a short loud burst every second
+                k = slice(s * sr, s * sr + 960)
+                x[k] += 0.6 * np.sin(2 * np.pi * 12000 * t[k] + np.pi / 4)
+            src, dst = os.path.join(root, "a.wav"), os.path.join(root, "b.wav")
+            with wave.open(src, "wb") as w:
+                w.setnchannels(2); w.setsampwidth(2); w.setframerate(sr); w.writeframes(np.repeat((x * 32767).astype("<i2"), 2).tobytes())
+            url = "file:///" + os.path.join(REPO, "tools", "studio", "render.mjs").replace(os.sep, "/")
+            js = f"import({json.dumps(url)}).then((m) => console.log(JSON.stringify(m.normalise({json.dumps(src)}, {json.dumps(dst)}))))"
+            r = subprocess.run(["node", "-e", js], capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(r.returncode, 0, r.stderr[-800:])
+            n = json.loads(r.stdout.strip().splitlines()[-1])
+            self.assertEqual(n["type"], "gain+limiter")
+            self.assertLessEqual(n["out"]["TP"], -1.7)
+            self.assertAlmostEqual(n["out"]["I"], -14, delta=0.5)
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -11,7 +11,12 @@ import { checkCountOff, type CountOffProps } from '../custom/countOffModel';
 import { notebookProblems, type NotebookStoryProps } from '../custom/notebookModel';
 import { buildReplica, replicaProblems, type ReplicaFlowProps } from '../custom/replicaModel';
 import { checkDrawers, drawerProblems, type DrawerStoryProps } from '../custom/drawerModel';
+import { bandProblems } from '../custom/flowShared';
 import { buildShards, shardProblems, type ShardFlowProps } from '../custom/shardModel';
+import { gridProblems, gridReach, type ServerGridProps } from '../custom/ServerGrid';
+import { pizzaProblems, type PizzaCallProps } from '../custom/pizzaModel';
+import { buildServices, serviceProblems, skewAt, type ServiceMapProps } from '../custom/serviceModel';
+import { checkServices, secs, type ServiceExpect } from '../services';
 import { checkShards, type ShardEvent, type ShardExpect } from '../sharding';
 import { checkReplication, type NodeId, type RepEvent, type RepExpect } from '../replication';
 import { codeProblems, parseLines, type CodePanelProps } from '../custom/codeModel';
@@ -418,6 +423,27 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
       if (p.grid) { const g = p.grid; out.grid = { name: g.name, at: r(g.at, 'grid at'), piecesAt: r(g.pieces_at, 'grid pieces_at'), from: { databases: g.from.databases, each: g.from.each, year: g.from.year, at: r(g.from.at, 'grid from'), eachAt: r(g.from.each_at, 'grid from each') }, to: { databases: g.to.databases, each: g.to.each, year: g.to.year, at: r(g.to.at, 'grid to'), eachAt: r(g.to.each_at, 'grid to each'), yearAt: r(g.to.year_at, 'grid to year') }, sameAt: r(g.same_at, 'grid same_at') }; }
       for (const x of drawerProblems(out)) fail(x);
       if (spec.expect) for (const x of checkDrawers(out, { ...(spec.expect.old ? { old: spec.expect.old } : {}), ...(spec.expect.pieces !== undefined ? { pieces: spec.expect.pieces } : {}), ...(spec.expect.fresh ? { fresh: spec.expect.fresh.map((c) => ({ drawers: c.drawers, at: r(c.at, 'expect fresh') })) } : {}) })) fail(x);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'PizzaCall': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `PizzaCall ${l}`);
+      const out = { ...(framesOf(p, r, '') as object), ...common(p, r), tags: resolveTags(p.tags, R, fail, 'PizzaCall') } as PizzaCallProps;
+      for (const m of [...pizzaProblems(out), ...bandProblems('PizzaCall', out.tags, out.chips)]) fail(`PizzaCall: ${m}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ServiceMap': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `ServiceMap ${l}`), raw = framesOf(p, r, '') as Omit<ServiceMapProps, 'pills' | 'tags' | 'chips'>;
+      const out: ServiceMapProps = { ...raw, ...common(p, r), tags: resolveTags(p.tags, R, fail, 'ServiceMap'), ...(raw.clocks ? { clocks: { ...raw.clocks, lines: raw.clocks.lines.map((l) => ({ ...l, true: secs(l.true as unknown as string) })) } } : {}) };
+      const built = buildServices(out);
+      for (const m of serviceProblems(out)) fail(`ServiceMap: ${m}`);
+      if (spec.expect) for (const m of checkServices(built.sim, framesOf(spec.expect, (a, l) => R(a, `ServiceMap expect ${l}`), '') as ServiceExpect, { rows: built.rows, ...(out.clocks ? { log: { lines: out.clocks.lines, skewAt: (f) => skewAt(out, f) } } : {}) })) fail(`ServiceMap: ${m}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ServerGrid': {
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `ServerGrid ${l}`);
+      const out = { ...(framesOf(p, r, '') as object), ...common(p, r), tags: resolveTags(p.tags, R, fail, 'ServerGrid') } as ServerGridProps;
+      for (const m of gridProblems(out)) fail(`ServerGrid: ${m}`);
+      for (const c of spec.expect?.reached ?? []) { const n = gridReach(out, r(c.at, 'expect')); if (n !== c.machines) fail(`ServerGrid: STORY CHECK failed: ${n} machines have the change, expected ${c.machines}`); }
       return out as unknown as Record<string, unknown>;
     }
     case 'ShardFlow': {

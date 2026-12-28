@@ -1,8 +1,9 @@
 // usePalette() (TASK-A01): the colours of the episode's look, named by ROLE. The old looks get exactly today's values (COLORS), `white` gets the WHITE table.
 // `night` (TASK-A03) = the old dark values with its own Claude, failure and surface colours. A component that draws for the course reads its colours here and never from
 // COLORS, and it never asks which look it is in: what differs is a role in this table. The build guard reads the lists at the end of this file.
+import React, { createContext, useContext } from 'react';
 import { useLook, type Look } from './look';
-import { COLORS, NIGHT, NIGHT_CODE, WHITE, WHITE_CODE } from './tokens';
+import { COLORS, NAVY, NIGHT, NIGHT_CODE, WHITE, WHITE_CODE } from './tokens';
 
 export type Palette = {
   white: boolean;
@@ -53,7 +54,15 @@ const LIGHT: Palette = {
   user: WHITE.soft, tick: WHITE.ok, plainTag: true, centredList: true,
 };
 export const paletteOf = (look: Look): Palette => (look === 'white' ? LIGHT : look === 'night' ? NIGHTLY : DARK);
-export const usePalette = (): Palette => paletteOf(useLook());
+/** `stage: navy` (TASK-039): the crisp roles in EP06's colours; the chapter label takes the chapter's hue. Cards, lists, tags and chips read it through usePalette(). */
+export const navyPalette = (hue: string): Palette => ({
+  ...DARK, bg: NAVY.bg, ink: NAVY.ink, ink2: NAVY.ink2, ink3: NAVY.ink3, active: NAVY.ok, activeText: hue, activeHi: NAVY.ok, activeSoft: '#12324a', structure: NAVY.blue, ok: NAVY.ok, fail: NAVY.fail,
+  surface: NAVY.surface, surface2: NAVY.surface2, shadow: '#010308', soft: NAVY.surface2, tick: NAVY.ok,
+});
+/** set by a stage that brings its own colours; without it the episode's look decides, as always */
+const StagePalette = createContext<Palette | undefined>(undefined);
+export const StagePaletteProvider: React.FC<{ value: Palette; children?: React.ReactNode }> = ({ value, children }) => React.createElement(StagePalette.Provider, { value }, children);
+export const usePalette = (): Palette => { const own = useContext(StagePalette), look = useLook(); return own ?? paletteOf(look); };
 
 /** custom components that have a white look. The build stops a `look: white` episode that uses anything else: it must never render teal on white. */
 export const WHITE_READY: ReadonlySet<string> = new Set(['StepList', 'FlipCards', 'CompareTable', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes', 'RoutePlan', 'ScratchPaper', 'PaperPiles', 'EffortDial', 'BudgetBar', 'EffortStairs', 'VehicleStreet', 'VehicleFleet', 'PriceBars', 'ThreeCorners', 'RuleGate', 'TwoStarts', 'ModelTest', 'PromptBill', 'GradeDesk', 'CacheCoins', 'PromptMatch', 'CacheClock', 'UsageMeter', 'BatchTray', 'BatchMatch', 'HotelChat', 'FrontDesk', 'TurnLoop', 'WholeReply', 'SharedFolder', 'PageStacks', 'PageTrain', 'StreamChat', 'MatchRadio', 'TwoScreens', 'EventLine', 'TaxiRide', 'ContractStory', 'TwoLimits', 'PhotoApp', 'MosaicFloor', 'PictureTiles', 'ShrinkPicture', 'ReadTogether', 'ThreeRoads', 'PageLayers', 'CoatCheck', 'BakeryDoor', 'ErrorBaskets', 'LimitBuckets', 'DoorCrowd', 'RetryTimes', 'SdkCourier', 'MonthlyCap', 'OutageDay', 'ShopRefund', 'BankCounter', 'WhoDoes', 'OneInThousand', 'ResultLoop', 'ReceiptProof', 'KeyLeak', 'HouseKey', 'PhotoAlbum', 'ChangeLock', 'ThreeBoxes', 'KeySources', 'CiRobot', 'RobotPass', 'CalmFriday', 'CakeOrder', 'StoryInHead', 'FirstDay', 'TwoPrompts', 'ReasonLight', 'CakeWish', 'MixedPapers', 'LongFirst', 'CakeParty', 'ClinicSort', 'RipeApples', 'ToneFog', 'ExamplePull', 'LoudQuiet', 'FourCorners', 'TagWrap', 'InvoiceBelt', 'LetterOrForm', 'PoliteRuns', 'SchemaForm', 'EmptyBox', 'ShapeTruth', 'TotalCheck', 'KitchenPlan', 'ShiftNote', 'ChatFold', 'KeepList', 'WallBoard', 'TwoBoards', 'ClearAway', 'FreshStart', 'DogOffice', 'TwoGuides', 'FitWords', 'WayOut', 'QuotesFirst', 'CiteThreads', 'CiteLimits', 'WasherHelp', 'ThinCookbook', 'LibraryTrip', 'TwoWays', 'PageLine', 'WhenSearch', 'MeaningMap', 'CutPiece', 'HelpLine', 'ToolBelt', 'ReplySplit', 'LoopRing', 'ShoeWait', 'SwitchHouse', 'ToolWall', 'LabelMaker', 'FrontNames', 'OneTrip', 'AnswerDesk', 'TenQuestions', 'HotelMixup', 'AppWeb', 'PlugHouse', 'NamedPlug', 'ThreePins', 'TwoPlaces', 'StrangeBox', 'RightsGate', 'SwitchCrowd', 'NewCook', 'MondayReports', 'RecipeGap', 'ReadAloud', 'SkillShelf', 'ThreeSigns', 'OnePage', 'MountainWays', 'LongWalk', 'RailsLaid', 'CodeRoute', 'RouteSigns', 'CarpetBump', 'NewsOffice', 'DeskChain', 'LetterSort', 'SameTime', 'ChiefDesk', 'EditorLoop', 'PromptCut', 'DeskCode', 'PressRoom', 'HelperHotels', 'ShoppingNote', 'OwnDesk', 'BetterNote', 'CleanDesk', 'ThreeErrands', 'HelperCode', 'SaltTrip', 'WhenToSend', 'SeaHotel', 'LoopPile', 'VanSummer', 'VanNames', 'CamperInside', 'PileToCamper', 'CamperCode', 'ThreeRides', 'CamperSea', 'SadLetter', 'TwoCrossings', 'SignOrGate', 'StoryScale', 'HookCheck', 'HookHang', 'HookPosts', 'SideWay', 'GiftGate', 'LateShift', 'LighthouseStory', 'LogbookNames', 'LogbookPages', 'PageAsk', 'MemoryCode', 'StrangerInk', 'FolderFence', 'LastBeam', 'RoomsFree', 'ParcelMap', 'TraceNames', 'TraceLens', 'TraceCode', 'TraceLock', 'TraceClimb', 'TraceSigns', 'LastWindow', 'RulesScroll', 'SitterKitchen', 'SitterNames', 'ScrollCut', 'KeyLists', 'DenyFirst', 'RuleShelves', 'SitterModes', 'CatSeven']);

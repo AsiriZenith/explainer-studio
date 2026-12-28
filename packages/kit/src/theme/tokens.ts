@@ -78,6 +78,9 @@ export const CHAPTER_HUES: Record<string, string> = {
   '05': '#cfae4a', // L4 vs L7 — muted gold
   '06': '#cf6bd6', // Redundancy — orchid (TASK-012: was cyan #25c2cf, too close to 02's sky #2fb8e6)
   '07': '#5a8cff', // Interview — blue
+  '08': '#2cc4d6', // TASK-039 (EP06 has ten chapters) — aqua
+  '09': '#a884f5', // lavender
+  '10': '#4aa8ff', // azure
 };
 /** `look: crisp` (TASK-024): ch.05's muted gold looked muddy on the darker base; a clearer hue of the same (yellow-gold) family. Others unchanged. */
 export const CRISP_CHAPTER_HUES: Record<string, string> = { '05': '#e2c43c' };
@@ -94,6 +97,14 @@ export const VIVID_CHAPTER_HUES: Record<string, string> = {
 };
 /** the vivid colour of each part of the cache picture (TASK-031): App = brand violet family, Cache = teal, Database = sky blue */
 export const VIVID = { app: '#8a73ff', cache: '#2ee6c8', db: '#46b6ff', value: '#ffe36e', hit: '#5ff5da', bgTop: '#0f1a58', bgBottom: '#060b2c', glowViolet: '#563bfe' } as const;
+/** `stage: navy` (TASK-039, EP06): near-black navy with one soft purple and one soft green light. Service colours: blue, purple, green, cyan; meaning colours: mint = OK,
+ *  amber = slow or waiting, coral = a real failure. ch.05's yellow would look like amber here, so it is a blue-violet on this stage. */
+export const NAVY = {
+  bg: ['#0d1c3c', '#08101f', '#04070d'] as [string, string, string], ink: '#f2f6ff', ink2: '#aebbd6', ink3: '#5f7096', surface: '#0a1526', surface2: '#101f38',
+  blue: '#3b9dff', purple: '#9b7bff', green: '#2fd08a', cyan: '#22d3ee', yellow: '#ffd166', ok: '#5ff0b4', okLine: '#1fb89a', wait: '#ffc247', fail: '#ff6b5e', failSoft: '#ffa198', failFill: '#2a0f16',
+} as const;
+export const NAVY_CHAPTER_HUES: Record<string, string> = { '01': '#7f8ff0', '05': '#8a93ff' };
+export const navyChapterHue = (no?: string): string => (no !== undefined ? NAVY_CHAPTER_HUES[no] ?? CHAPTER_HUES[no] : undefined) ?? NAVY.blue;
 export const chapterHue = (no?: string, look: 'classic' | 'crisp' | 'vivid' | 'white' | 'night' = 'classic'): string => look === 'white' ? WHITE.orange : look === 'night' ? (no !== undefined ? NIGHT.hue : SERIES_HUE) : (no !== undefined ? (look === 'vivid' ? VIVID_CHAPTER_HUES[no] : look === 'crisp' ? CRISP_CHAPTER_HUES[no] : undefined) ?? CHAPTER_HUES[no] : undefined) ?? SERIES_HUE;
 /** `look: white` (TASK-A01, the AI course): white stage, ink text, ONE accent. Orange = Claude and whatever is active now, never a failure.
  *  Crimson = failure only (always with ✗ and a dashed edge). Green = correct / finished (always with ✓). No chapter hues: every module is orange.

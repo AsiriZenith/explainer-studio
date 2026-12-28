@@ -75,8 +75,8 @@ const commonShape = {
   caption_fix: z.record(z.string(), z.string()).default({}),
   /** section label for a scene that has no chapter (e.g. "Recap"): the title rises and demotes to the top-left label like a chapter title */
   label: z.string().min(1).optional(),
-  /** course looks only (TASK-A01): `glow` = soft orange light, for title cards; everything else is `clean`. LessonCard is `glow` by itself. */
-  stage: z.enum(['clean', 'glow']).optional(),
+  /** course looks only (TASK-A01): `glow` = soft orange light, for title cards; everything else is `clean`. LessonCard is `glow` by itself. `crisp` only (TASK-039): `navy`. */
+  stage: z.enum(['clean', 'glow', 'navy']).optional(),
 };
 
 // ── channel branding (TASK-016) ───────────────────────────────────────────────────────────────────────────
@@ -643,6 +643,94 @@ export const ShardFlowPropsSchema = z.strictObject({
   pills: z.array(CountPill).max(2).default([]),
   tags: z.array(ShardTag).max(3).default([]),
   chips: z.array(NameChipSpec).max(3).default([]),
+});
+
+// ── PizzaCall + ServiceMap + ServerGrid (TASK-039): EP06's phone call, its one fixed box map and the grid of machines ─────────────────────────
+const SvcId = z.enum(['order', 'payment', 'restaurant', 'delivery']);
+const PlaceId = z.enum(['phone', 'order', 'payment', 'restaurant', 'delivery']);
+const SayToneS = z.enum(['ok', 'wait', 'fail', 'idle']);
+const PizzaScreenS = z.enum(['order', 'pick', 'spin', 'timeout', 'paid', 'call', 'dead']);
+const Short = (n: number) => z.string().min(1).max(n);
+const BeatText = (n: number) => z.strictObject({ at: AnchorSchema, text: Short(n) });
+const ScreensS = z.array(z.strictObject({ at: AnchorSchema, screen: PizzaScreenS })).min(1);
+const pizzaShape = {
+  at: AnchorSchema.default('scene_start'), until: AnchorSchema.optional(),
+  phone: z.strictObject({ at: AnchorSchema.default('scene_start'), big: z.boolean().default(false), slide_at: AnchorSchema.optional(), pick_at: AnchorSchema.optional(), screens: ScreensS, taps_at: z.array(AnchorSchema).default([]), looks_at: z.array(AnchorSchema).default([]) }).optional(),
+  notices_look_at: z.array(AnchorSchema).default([]),
+  notices: z.array(BeatText(18)).max(2).default([]), oks: z.array(BeatText(28)).max(3).default([]),
+  shop: z.strictObject({
+    at: AnchorSchema.default('scene_start'), title: Short(20).default('Pizza shop'), centre: z.boolean().default(false), dark_at: AnchorSchema.optional(),
+    stations: z.array(z.strictObject({ item: z.enum(['phone', 'card', 'oven', 'driver']), at: AnchorSchema, look_at: AnchorSchema.optional(), broken_at: AnchorSchema.optional() })).max(4).default([]),
+    list: z.strictObject({ at: AnchorSchema, rows: z.array(z.number().int().min(1)).min(1).max(4), hit: z.number().int(), hit_at: AnchorSchema }).optional(),
+    rooms: z.strictObject({ at: AnchorSchema, counter_at: AnchorSchema, ask_at: AnchorSchema.optional(), kitchen_at: AnchorSchema, news_at: AnchorSchema.optional() }).optional(),
+    holds: z.strictObject({ at: AnchorSchema, count: z.number().int().min(1).max(6).default(6), every: z.number().int().min(1).default(5) }).optional(),
+  }).optional(),
+  call: z.strictObject({ at: AnchorSchema, says: z.array(z.strictObject({ at: AnchorSchema, text: Short(16), icon: z.enum(['slice', 'card', 'receipt', 'check', 'handset', 'cross']).optional(), back: z.boolean().optional() })).default([]), breaks_at: AnchorSchema.optional() }).optional(),
+  maybes: z.array(z.strictObject({ at: AnchorSchema, text: Short(26), knows: z.boolean(), out: z.strictObject({ at: AnchorSchema, text: Short(24), pizzas: z.number().int().min(0).max(2) }).optional() })).max(2).default([]),
+};
+const bandShape = { pills: z.array(CountPill).max(2).default([]), tags: z.array(MemoryTag).default([]), chips: z.array(NameChipSpec).default([]) };
+/** PizzaCall: phone, call line, pizza shop (custom/pizzaModel.ts) */
+export const PizzaCallPropsSchema = z.strictObject({ ...pizzaShape, ...bandShape });
+/** the events are explained in services/simulate.ts */
+const ServiceEventSchema = z.discriminatedUnion('kind', [
+  repEvent('send', { from: PlaceId, to: PlaceId, text: Short(18), as: z.enum(['request', 'answer', 'news']).optional(), key: Short(8).optional(), pay: z.number().int().min(1).optional(), lost: z.boolean().optional(), where: z.number().min(0.2).max(0.8).optional(), land_at: AnchorSchema.optional(), label: Short(20).optional(), until: AnchorSchema.optional() }),
+  repEvent('order', { n: z.number().int().min(1), hop: z.number().int().min(12).optional() }),
+  repEvent('wait', { service: SvcId, until: AnchorSchema }),
+  repEvent('crash', { service: SvcId }), repEvent('slow', { service: SvcId }), repEvent('recover', { service: SvcId }),
+  repEvent('traffic', { rps: z.number().int().min(0), servers: z.number().int().min(1).max(5), safe: z.number().int().min(1) }),
+  repEvent('server_down', { server: z.number().int().min(1).max(5) }),
+  repEvent('pile', { every: z.number().int().min(2), count: z.number().int().min(1).max(20), slots: z.number().int().min(1).max(10) }),
+  repEvent('release', { count: z.number().int().min(1).max(10), every: z.number().int().min(1).optional() }),
+  repEvent('learn', { service: SvcId, version: z.number().int().min(0) }),
+  repEvent('reset', { to: RingId.optional(), text: Short(24).optional() }),
+]);
+const FateS = z.enum(['request_lost', 'down', 'answer_lost']);
+/** ServiceMap story checks (services/checks.ts) */
+export const ServiceExpectSchema = z.strictObject({
+  stories: z.array(z.strictObject({ fate: FateS, payment_knows: z.boolean(), work_done: z.boolean() })).optional(),
+  got: z.array(z.strictObject({ service: SvcId, at: AnchorSchema, is: z.boolean() })).optional(),
+  answered: z.array(z.strictObject({ place: PlaceId, at: AnchorSchema, is: z.boolean() })).optional(),
+  charged: z.array(z.strictObject({ at: AnchorSchema, total: z.number().int().min(0), records: z.number().int().min(0) })).optional(),
+  running: z.array(z.strictObject({ at: AnchorSchema, services: z.array(SvcId) })).optional(),
+  passed: z.array(z.strictObject({ at: AnchorSchema, orders: z.number().int().min(0) })).optional(),
+  loads: z.array(z.strictObject({ at: AnchorSchema, each: z.number().int(), servers: z.number().int(), sum: z.number().int() })).optional(),
+  held: z.array(z.strictObject({ at: AnchorSchema, slots: z.number().int().min(0), full: z.boolean() })).optional(),
+  versions: z.array(z.strictObject({ at: AnchorSchema, old: z.array(SvcId) })).optional(),
+  log: z.array(z.strictObject({ at: AnchorSchema, order: z.string(), payment: z.string(), first: SvcId })).optional(),
+});
+const DayTime = z.string().regex(/^\d{1,2}:\d{2}:\d{2}$/, 'a time like 10:00:05');
+const DotsS = z.strictObject({ service: SvcId, at: AnchorSchema, dots: z.number().int().min(1).max(10), text: Short(12) });
+export const ServiceMapPropsSchema = z.strictObject({
+  ...bandShape, at: AnchorSchema.default('scene_start'), boxes: z.array(SvcId).min(1).default(['order', 'payment', 'restaurant', 'delivery']),
+  phone: z.strictObject({ at: AnchorSchema.default('scene_start'), screens: ScreensS.default([{ at: 'scene_start', screen: 'order' }]), taps_at: z.array(AnchorSchema).default([]) }).optional(),
+  events: z.array(ServiceEventSchema).default([]),
+  status: z.strictObject({ mode: z.enum(['run', 'order', 'off']).default('run'), at: AnchorSchema.default('scene_start'), old: Short(18).default('pending'), new: Short(18).default('confirmed'), paid: Short(18).default('paid') }).default({ mode: 'run', at: 'scene_start', old: 'pending', new: 'confirmed', paid: 'paid' }),
+  says: z.array(z.strictObject({ service: SvcId, at: AnchorSchema, until: AnchorSchema.optional(), text: Short(22), tone: SayToneS })).default([]),
+  shops: z.array(z.strictObject(pizzaShape)).max(2).default([]),
+  mono: z.strictObject({ at: AnchorSchema, title: Short(20), blocks: z.array(z.strictObject({ service: SvcId, at: AnchorSchema })).length(4), busy: DotsS.optional(), quiet: DotsS.optional(), ship_at: AnchorSchema.optional(), split_at: AnchorSchema, data_at: AnchorSchema, one_at: AnchorSchema.optional(), one_gone_at: AnchorSchema.optional(), lines_at: AnchorSchema, calls_at: AnchorSchema.optional() }).optional(),
+  insets: z.array(z.strictObject({ at: AnchorSchema, until: AnchorSchema, kind: z.enum(['copy', 'crash']), text: Short(30) })).default([]),
+  code: z.strictObject({ at: AnchorSchema, until: AnchorSchema, run_at: AnchorSchema, text: Short(30) }).optional(),
+  rows: z.strictObject({ at: AnchorSchema, items: z.array(z.strictObject({ at: AnchorSchema, fate: FateS, title: Short(34) })).length(3), same_at: AnchorSchema }).optional(),
+  servers: z.strictObject({ at: AnchorSchema, until: AnchorSchema, safe_at: AnchorSchema }).optional(),
+  slots: z.strictObject({ at: AnchorSchema, until: AnchorSchema, per_row: z.number().int().min(1).max(5).default(5), full_at: AnchorSchema }).optional(),
+  maybes: z.strictObject({ until: AnchorSchema, items: z.array(z.strictObject({ at: AnchorSchema, text: Short(24), icon: z.enum(['lost', 'cross', 'wait', 'check']) })).length(4) }).optional(),
+  big: z.strictObject({ at: AnchorSchema, until: AnchorSchema.optional(), left: Short(14), right: Short(18), right_at: AnchorSchema }).optional(),
+  book: z.strictObject({ at: AnchorSchema, title: Short(24), right: z.number().int().min(1) }).optional(),
+  columns: z.strictObject({ at: AnchorSchema, items: z.array(z.strictObject({ at: AnchorSchema, title: Short(20), tone: z.enum(['wait', 'ok']), rows: z.array(z.strictObject({ at: AnchorSchema, text: Short(22), icon: z.enum(['receipt', 'search', 'wallet']) })).min(1).max(3) })).length(2) }).optional(),
+  clocks: z.strictObject({ at: AnchorSchema, until: AnchorSchema.optional(), lines: z.array(z.strictObject({ id: RingId, at: AnchorSchema, service: SvcId, text: Short(24), true: DayTime })).length(2), skew: z.partialRecord(SvcId, z.number()).default({}), fix: z.strictObject({ service: SvcId, at: AnchorSchema, by: z.number().int() }).optional(), log_at: AnchorSchema, log_gone_at: AnchorSchema, ntp: z.strictObject({ at: AnchorSchema, until: AnchorSchema, gap_at: AnchorSchema, gap: Short(34) }).optional() }).optional(),
+  steps: z.strictObject({ at: AnchorSchema, title: Short(34), items: z.array(z.strictObject({ at: AnchorSchema, service: SvcId, text: Short(12) })).length(3) }).optional(),
+  labels: z.array(z.strictObject({ at: AnchorSchema, until: AnchorSchema.optional(), text: Short(30), tone: SayToneS.default('idle'), place: z.enum(['top', 'order', 'phone', 'map']).default('top') })).default([]),
+  rings: z.array(z.strictObject({ at: AnchorSchema, service: SvcId })).default([]),
+  camera: z.array(z.strictObject({ at: AnchorSchema, focus: z.union([z.literal('all'), z.array(SvcId).min(1)]), zoom: z.number().min(1).max(1.35).default(1.2) })).default([]),
+});
+/** ServerGrid story checks: how many machines have the change at a moment */
+export const GridExpectSchema = z.strictObject({ reached: z.array(z.strictObject({ at: AnchorSchema, machines: z.number().int().min(0) })) });
+export const ServerGridPropsSchema = z.strictObject({
+  ...bandShape, at: AnchorSchema.default('scene_start'), cols: z.number().int().min(4).max(10), rows: z.number().int().min(2).max(6), name: Short(16), name_at: AnchorSchema,
+  rule: z.strictObject({ at: AnchorSchema, text: Short(22), hidden_at: AnchorSchema, hidden: Short(24) }), about: BeatText(34).optional(), notes: z.array(z.strictObject({ at: AnchorSchema, until: AnchorSchema, text: Short(30), tone: z.enum(['ok', 'idle']).default('idle') })).max(2).default([]),
+  wave: z.strictObject({ at: AnchorSchema, frames: z.number().int().min(10).max(90) }), busy: z.strictObject({ at: AnchorSchema, label: Short(8) }), errors_at: AnchorSchema,
+  facts: z.array(BeatText(28)).max(2).default([]), network: z.strictObject({ at: AnchorSchema, until: AnchorSchema, text: Short(28) }).optional(),
+  steps: z.strictObject({ at: AnchorSchema, items: z.array(z.strictObject({ at: AnchorSchema, count: z.number().int().min(1), text: Short(16) })).length(3), checks_at: z.array(AnchorSchema).length(2) }).optional(),
 });
 
 // ── the AI course (TASK-A01): looks `night` and `white` only ─────────────────────────────────────────────────────────────
@@ -1577,6 +1665,9 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('ReplicaFlow', ReplicaFlowPropsSchema, { expect: ReplicaExpectSchema.optional() }),
   custom('DrawerStory', DrawerStoryPropsSchema, { expect: DrawerExpectSchema.optional() }),
   custom('ShardFlow', ShardFlowPropsSchema, { expect: ShardExpectSchema.optional() }),
+  custom('PizzaCall', PizzaCallPropsSchema),
+  custom('ServiceMap', ServiceMapPropsSchema, { expect: ServiceExpectSchema.optional() }),
+  custom('ServerGrid', ServerGridPropsSchema, { expect: GridExpectSchema.optional() }),
   custom('CodePanel', CodePanelPropsSchema),
   custom('FolderStory', FolderStoryPropsSchema, { expect: FolderExpectSchema.optional() }),
   custom('ReplyCards', ReplyCardsPropsSchema),
@@ -1806,7 +1897,7 @@ export const CustomSpecSchema = z.discriminatedUnion('custom', [
   custom('CatSeven', CatSevenPropsSchema),
   custom('EventLine', EventLinePropsSchema, { expect: z.strictObject({ /** names of the boxes, in order */ order: z.array(z.string()).optional() }).optional() }),
 ]);
-export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes', 'RoutePlan', 'ScratchPaper', 'PaperPiles', 'EffortDial', 'BudgetBar', 'EffortStairs', 'VehicleStreet', 'VehicleFleet', 'PriceBars', 'ThreeCorners', 'RuleGate', 'TwoStarts', 'ModelTest', 'PromptBill', 'GradeDesk', 'CacheCoins', 'PromptMatch', 'CacheClock', 'UsageMeter', 'BatchTray', 'BatchMatch', 'HotelChat', 'FrontDesk', 'TurnLoop', 'WholeReply', 'SharedFolder', 'PageStacks', 'PageTrain', 'StreamChat', 'MatchRadio', 'TwoScreens', 'EventLine', 'TaxiRide', 'ContractStory', 'TwoLimits', 'PhotoApp', 'MosaicFloor', 'PictureTiles', 'ShrinkPicture', 'ReadTogether', 'ThreeRoads', 'PageLayers', 'CoatCheck', 'BakeryDoor', 'ErrorBaskets', 'LimitBuckets', 'DoorCrowd', 'RetryTimes', 'SdkCourier', 'MonthlyCap', 'OutageDay', 'ShopRefund', 'BankCounter', 'WhoDoes', 'OneInThousand', 'ResultLoop', 'ReceiptProof', 'KeyLeak', 'HouseKey', 'PhotoAlbum', 'ChangeLock', 'ThreeBoxes', 'KeySources', 'CiRobot', 'RobotPass', 'CalmFriday', 'CakeOrder', 'StoryInHead', 'FirstDay', 'TwoPrompts', 'ReasonLight', 'CakeWish', 'MixedPapers', 'LongFirst', 'CakeParty', 'ClinicSort', 'RipeApples', 'ToneFog', 'ExamplePull', 'LoudQuiet', 'FourCorners', 'TagWrap', 'InvoiceBelt', 'LetterOrForm', 'PoliteRuns', 'SchemaForm', 'EmptyBox', 'ShapeTruth', 'TotalCheck', 'KitchenPlan', 'ShiftNote', 'ChatFold', 'KeepList', 'WallBoard', 'TwoBoards', 'ClearAway', 'FreshStart', 'DogOffice', 'TwoGuides', 'FitWords', 'WayOut', 'QuotesFirst', 'CiteThreads', 'CiteLimits', 'WasherHelp', 'ThinCookbook', 'LibraryTrip', 'TwoWays', 'PageLine', 'WhenSearch', 'MeaningMap', 'CutPiece', 'HelpLine', 'ToolBelt', 'ReplySplit', 'LoopRing', 'ShoeWait', 'SwitchHouse', 'ToolWall', 'LabelMaker', 'FrontNames', 'OneTrip', 'AnswerDesk', 'TenQuestions', 'HotelMixup', 'AppWeb', 'PlugHouse', 'NamedPlug', 'ThreePins', 'TwoPlaces', 'StrangeBox', 'RightsGate', 'SwitchCrowd', 'NewCook', 'MondayReports', 'RecipeGap', 'ReadAloud', 'SkillShelf', 'ThreeSigns', 'OnePage', 'MountainWays', 'LongWalk', 'RailsLaid', 'CodeRoute', 'RouteSigns', 'CarpetBump', 'NewsOffice', 'DeskChain', 'LetterSort', 'SameTime', 'ChiefDesk', 'EditorLoop', 'PromptCut', 'DeskCode', 'PressRoom', 'HelperHotels', 'ShoppingNote', 'OwnDesk', 'BetterNote', 'CleanDesk', 'ThreeErrands', 'HelperCode', 'SaltTrip', 'WhenToSend', 'SeaHotel', 'LoopPile', 'VanSummer', 'VanNames', 'CamperInside', 'PileToCamper', 'CamperCode', 'ThreeRides', 'CamperSea', 'SadLetter', 'TwoCrossings', 'SignOrGate', 'StoryScale', 'HookCheck', 'HookHang', 'HookPosts', 'SideWay', 'GiftGate', 'LateShift', 'LighthouseStory', 'LogbookNames', 'LogbookPages', 'PageAsk', 'MemoryCode', 'StrangerInk', 'FolderFence', 'LastBeam', 'RoomsFree', 'ParcelMap', 'TraceNames', 'TraceLens', 'TraceCode', 'TraceLock', 'TraceClimb', 'TraceSigns', 'LastWindow', 'RulesScroll', 'SitterKitchen', 'SitterNames', 'ScrollCut', 'KeyLists', 'DenyFirst', 'RuleShelves', 'SitterModes', 'CatSeven'] as const;
+export const CUSTOM_NAMES = ['StepList', 'CompareTable', 'FlipCards', 'Outro', 'HashRing', 'HashZones', 'CacheFlow', 'HashClock', 'CountOff', 'FridgeStory', 'NotebookStory', 'ReplicaFlow', 'DrawerStory', 'ShardFlow', 'PizzaCall', 'ServiceMap', 'ServerGrid', 'CodePanel', 'FolderStory', 'ReplyCards', 'ExamCard', 'LessonCard', 'ChatWindow', 'CarStory', 'RoadMap', 'NextToken', 'BarList', 'FactCard', 'LibraryStory', 'TelegraphOffice', 'TokenSplit', 'BillStory', 'DeskStory', 'PileChat', 'WindowBar', 'WindowLanes', 'RoutePlan', 'ScratchPaper', 'PaperPiles', 'EffortDial', 'BudgetBar', 'EffortStairs', 'VehicleStreet', 'VehicleFleet', 'PriceBars', 'ThreeCorners', 'RuleGate', 'TwoStarts', 'ModelTest', 'PromptBill', 'GradeDesk', 'CacheCoins', 'PromptMatch', 'CacheClock', 'UsageMeter', 'BatchTray', 'BatchMatch', 'HotelChat', 'FrontDesk', 'TurnLoop', 'WholeReply', 'SharedFolder', 'PageStacks', 'PageTrain', 'StreamChat', 'MatchRadio', 'TwoScreens', 'EventLine', 'TaxiRide', 'ContractStory', 'TwoLimits', 'PhotoApp', 'MosaicFloor', 'PictureTiles', 'ShrinkPicture', 'ReadTogether', 'ThreeRoads', 'PageLayers', 'CoatCheck', 'BakeryDoor', 'ErrorBaskets', 'LimitBuckets', 'DoorCrowd', 'RetryTimes', 'SdkCourier', 'MonthlyCap', 'OutageDay', 'ShopRefund', 'BankCounter', 'WhoDoes', 'OneInThousand', 'ResultLoop', 'ReceiptProof', 'KeyLeak', 'HouseKey', 'PhotoAlbum', 'ChangeLock', 'ThreeBoxes', 'KeySources', 'CiRobot', 'RobotPass', 'CalmFriday', 'CakeOrder', 'StoryInHead', 'FirstDay', 'TwoPrompts', 'ReasonLight', 'CakeWish', 'MixedPapers', 'LongFirst', 'CakeParty', 'ClinicSort', 'RipeApples', 'ToneFog', 'ExamplePull', 'LoudQuiet', 'FourCorners', 'TagWrap', 'InvoiceBelt', 'LetterOrForm', 'PoliteRuns', 'SchemaForm', 'EmptyBox', 'ShapeTruth', 'TotalCheck', 'KitchenPlan', 'ShiftNote', 'ChatFold', 'KeepList', 'WallBoard', 'TwoBoards', 'ClearAway', 'FreshStart', 'DogOffice', 'TwoGuides', 'FitWords', 'WayOut', 'QuotesFirst', 'CiteThreads', 'CiteLimits', 'WasherHelp', 'ThinCookbook', 'LibraryTrip', 'TwoWays', 'PageLine', 'WhenSearch', 'MeaningMap', 'CutPiece', 'HelpLine', 'ToolBelt', 'ReplySplit', 'LoopRing', 'ShoeWait', 'SwitchHouse', 'ToolWall', 'LabelMaker', 'FrontNames', 'OneTrip', 'AnswerDesk', 'TenQuestions', 'HotelMixup', 'AppWeb', 'PlugHouse', 'NamedPlug', 'ThreePins', 'TwoPlaces', 'StrangeBox', 'RightsGate', 'SwitchCrowd', 'NewCook', 'MondayReports', 'RecipeGap', 'ReadAloud', 'SkillShelf', 'ThreeSigns', 'OnePage', 'MountainWays', 'LongWalk', 'RailsLaid', 'CodeRoute', 'RouteSigns', 'CarpetBump', 'NewsOffice', 'DeskChain', 'LetterSort', 'SameTime', 'ChiefDesk', 'EditorLoop', 'PromptCut', 'DeskCode', 'PressRoom', 'HelperHotels', 'ShoppingNote', 'OwnDesk', 'BetterNote', 'CleanDesk', 'ThreeErrands', 'HelperCode', 'SaltTrip', 'WhenToSend', 'SeaHotel', 'LoopPile', 'VanSummer', 'VanNames', 'CamperInside', 'PileToCamper', 'CamperCode', 'ThreeRides', 'CamperSea', 'SadLetter', 'TwoCrossings', 'SignOrGate', 'StoryScale', 'HookCheck', 'HookHang', 'HookPosts', 'SideWay', 'GiftGate', 'LateShift', 'LighthouseStory', 'LogbookNames', 'LogbookPages', 'PageAsk', 'MemoryCode', 'StrangerInk', 'FolderFence', 'LastBeam', 'RoomsFree', 'ParcelMap', 'TraceNames', 'TraceLens', 'TraceCode', 'TraceLock', 'TraceClimb', 'TraceSigns', 'LastWindow', 'RulesScroll', 'SitterKitchen', 'SitterNames', 'ScrollCut', 'KeyLists', 'DenyFirst', 'RuleShelves', 'SitterModes', 'CatSeven'] as const;
 
 // ── graph ─────────────────────────────────────────────────────────────────────────────────────────────────
 const Pt = z.strictObject({ x: z.number(), y: z.number() });

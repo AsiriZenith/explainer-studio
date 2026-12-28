@@ -19,5 +19,5 @@ const HueContext = createContext<string | undefined>(undefined);
 export const SceneHueProvider: React.FC<{ hue?: string; children?: React.ReactNode }> = ({ hue, children }) => <HueContext.Provider value={hue}>{children}</HueContext.Provider>;
 export const useSceneHue = (): string | undefined => useContext(HueContext);
 
-/** course looks only: `clean` = the plain stage (lessons), `glow` = soft orange light (title cards): one corner in `night`, two in `white`. */
-export type StageVariant = 'clean' | 'glow';
+/** course looks: `clean` = the plain stage (lessons), `glow` = soft orange light (title cards): one corner in `night`, two in `white`. `crisp`: `navy` = EP06's stage (TASK-039). */
+export type StageVariant = 'clean' | 'glow' | 'navy';
