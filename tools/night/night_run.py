@@ -18,6 +18,7 @@ STATE = os.path.join(WORK, "state.json")
 LIMIT = re.compile(r"(hit|reached|exceeded) (your|the) [\w\s-]*limit|usage limit|session limit|weekly limit|limit reached", re.I)
 NETWORK = re.compile(r"connection error|unable to connect|connect(ion)? (refused|reset|timed out|closed|lost|dropped)|network|socket hang up|fetch failed|getaddrinfo"
                      r"|ENOTFOUND|EAI_AGAIN|ECONN\w+|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|request timed out|API Error: 5\d\d|overloaded|internal server error", re.I)
+LOGIN = re.compile(r"failed to authenticate|OAuth (session|token)|not logged in|please run /login|invalid authentication", re.I)
 ONLINE_URL = os.environ.get("NIGHT_ONLINE_URL", "https://api.anthropic.com/")
 POLL_S = float(os.environ.get("NIGHT_POLL_S", "30"))
 MIN_FREE_GB = 15
@@ -238,6 +239,10 @@ def run_job(claude, job, state, deadline):
                     s.update(status="paused", note="stopped by you while waiting for the limit")
                     return "paused"
                 time.sleep(min(20, max(1, wake - time.time())))
+        elif not r["ok"] and LOGIN.search(r["text"]):
+            say("Claude Code is not signed in any more. Open a terminal, run  claude , type  /login , then start again.")
+            s.update(status="paused", note="Claude Code needs a new sign-in (/login), continues at the next start")
+            return "paused"
         elif not r["ok"] and outages < 40 and (NETWORK.search(r["text"]) or not online()):
             outages += 1
             if not wait_online(state, deadline):
@@ -310,8 +315,8 @@ def main():
     ver = subprocess.run([claude, "--version"], capture_output=True, text=True, env=child_env()).stdout.strip()
     say(f"Claude Code {ver}. Runs until {'you stop it' if a.until == 'stop' else format(end, '%a %H:%M')}. To stop after the current lesson: STOP-NIGHT.cmd")
     state, bad, why = load(), 0, ""
-    for v in state.values():        # lessons that only failed because of the connection get another chance
-        if v.get("status") == "failed" and NETWORK.search(v.get("note", "")):
+    for v in state.values():        # lessons that only failed because of the connection or the sign-in get another chance
+        if v.get("status") == "failed" and (NETWORK.search(v.get("note", "")) or LOGIN.search(v.get("note", ""))):
             v["status"] = "waiting"
     save(state)
     try:

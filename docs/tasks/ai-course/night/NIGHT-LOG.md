@@ -1,6 +1,6 @@
 # Night log
 
-2026-12-26 11:14: ended: stopped by you while waiting for the limit
+2026-12-26 18:33: ended: all jobs are finished
 
 | job | status | started | ended | note |
 |---|---|---|---|---|
@@ -37,4 +37,7 @@
 | claude-course-05-04-agent-sdk | done | 26 Dec 03:41 | 26 Dec 06:52 | draft ready |
 | claude-course-05-05-hooks | done | 26 Dec 06:52 | 26 Dec 09:12 | draft ready |
 | claude-course-05-06-agent-memory | done | 26 Dec 09:12 | 26 Dec 10:23 | draft ready |
-| claude-course-05-07-reading-a-trace | paused | 26 Dec 10:23 |  | stopped by you while waiting for the limit |
+| claude-course-05-07-reading-a-trace | done | 26 Dec 10:23 | 26 Dec 16:32 | draft ready |
+| claude-course-06-01-claude-md-and-permissions | failed | 26 Dec 16:32 | 26 Dec 18:28 | Failed to authenticate: OAuth session expired and could not be refreshed |
+| claude-course-06-02-skills | failed | 26 Dec 18:28 | 26 Dec 18:31 | Failed to authenticate: OAuth session expired and could not be refreshed |
+| claude-course-06-03-hooks-and-plugins | failed | 26 Dec 18:31 | 26 Dec 18:33 | Failed to authenticate: OAuth session expired and could not be refreshed |

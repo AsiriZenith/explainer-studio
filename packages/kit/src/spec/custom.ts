@@ -56,6 +56,7 @@ import { loopPileProblems, summerProblems, namesProblems as vanNamesProblems, in
 import { sadProblems, crossingsProblems, namesProblems as crossNamesProblems, scaleProblems, checkProblems as hookCheckProblems, hangProblems, postsProblems, sideProblems as sideWayProblems, giftProblems, type SadLetterProps, type TwoCrossingsProps, type SignOrGateProps, type StoryScaleProps, type HookCheckProps, type HookHangProps, type HookPostsProps, type SideWayProps, type GiftGateProps } from '../custom/crossModel';
 import { shiftProblems as lightShiftProblems, storyProblems as lightStoryProblems, namedProblems as lightNamedProblems, pagesProblems as lightPagesProblems, askProblems as lightAskProblems, memoryProblems as lightMemoryProblems, inkProblems as lightInkProblems, fenceProblems as lightFenceProblems, fifthProblems as lightFifthProblems, type LateShiftProps, type LighthouseStoryProps, type LogbookNamesProps, type LogbookPagesProps, type PageAskProps, type MemoryCodeProps, type StrangerInkProps, type FolderFenceProps, type LastBeamProps } from '../custom/lightModel';
 import { freeProblems as traceFreeProblems, parcelProblems as traceParcelProblems, traceNamesProblems as traceTraceNamesProblems, lensProblems as traceLensProblems, traceCodeProblems as traceTraceCodeProblems, traceLockProblems as traceTraceLockProblems, climbProblems as traceClimbProblems, signsProblems as traceSignsProblems, lastWindowProblems as traceLastWindowProblems, type RoomsFreeProps, type ParcelMapProps, type TraceNamesProps, type TraceLensProps, type TraceCodeProps, type TraceLockProps, type TraceClimbProps, type TraceSignsProps, type LastWindowProps } from '../custom/traceModel';
+import { scrollProblems as sitterScrollProblems, kitchenProblems as sitterKitchenProblems, nameProblems as sitterNameProblems, cutProblems as sitterCutProblems, listsProblems as sitterListsProblems, denyProblems as sitterDenyProblems, shelvesProblems as sitterShelvesProblems, modesProblems as sitterModesProblems, catProblems as sitterCatProblems, type RulesScrollProps, type SitterKitchenProps, type SitterNamesProps, type ScrollCutProps, type KeyListsProps, type DenyFirstProps, type RuleShelvesProps, type SitterModesProps, type CatSevenProps } from '../custom/sitterModel';
 import { monoWidth } from '../theme/textWidth';
 import { helpProblems, toolBeltProblems, replySplitProblems, ringProblems, shoeProblems, type HelpLineProps, type ToolBeltProps, type ReplySplitProps, type LoopRingProps, type ShoeWaitProps } from '../custom/toolModel';
 import { shopProblems, bankProblems, whoProblems, riskProblems, loopResultProblems, receiptProblems, type ShopRefundProps, type BankCounterProps, type WhoDoesProps, type OneInThousandProps, type ResultLoopProps, type ReceiptProofProps } from '../custom/bankModel';
@@ -1752,6 +1753,51 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
     case 'LastWindow': {
       const out = { ...(framesOf(spec.props, (a, l) => R(a, `LastWindow ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'LastWindow') } as LastWindowProps;
       for (const x of traceLastWindowProblems(out)) fail(`LastWindow: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'RulesScroll': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `RulesScroll ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'RulesScroll') } as RulesScrollProps;
+      for (const x of sitterScrollProblems(out)) fail(`RulesScroll: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'SitterKitchen': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `SitterKitchen ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'SitterKitchen') } as SitterKitchenProps;
+      for (const x of sitterKitchenProblems(out)) fail(`SitterKitchen: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'SitterNames': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `SitterNames ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'SitterNames') } as SitterNamesProps;
+      for (const x of sitterNameProblems(out)) fail(`SitterNames: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'ScrollCut': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `ScrollCut ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'ScrollCut') } as ScrollCutProps;
+      for (const x of sitterCutProblems(out)) fail(`ScrollCut: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'KeyLists': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `KeyLists ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'KeyLists'), lines: spec.props.code.replace(/\s+$/, '').split('\n') } as KeyListsProps;
+      for (const x of sitterListsProblems(out)) fail(`KeyLists: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'DenyFirst': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `DenyFirst ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'DenyFirst') } as DenyFirstProps;
+      for (const x of sitterDenyProblems(out)) fail(`DenyFirst: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'RuleShelves': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `RuleShelves ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'RuleShelves') } as RuleShelvesProps;
+      for (const x of sitterShelvesProblems(out)) fail(`RuleShelves: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'SitterModes': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `SitterModes ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'SitterModes') } as SitterModesProps;
+      for (const x of sitterModesProblems(out)) fail(`SitterModes: ${x}`);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'CatSeven': {
+      const out = { ...(framesOf(spec.props, (a, l) => R(a, `CatSeven ${l}`), '') as object), ...courseBand(spec.props, R, fail, 'CatSeven') } as CatSevenProps;
+      for (const x of sitterCatProblems(out)) fail(`CatSeven: ${x}`);
       return out as unknown as Record<string, unknown>;
     }
     case 'HelpLine': {
