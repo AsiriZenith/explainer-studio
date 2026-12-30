@@ -20,7 +20,7 @@ export type PizzaExpect = {
 };
 export type PizzaShareProps = { take: { start: number; total: number }; beats: number[]; events: PizzaEvent[]; words: KineticBlock[]; expect?: PizzaExpect };
 
-export const WORD_BOX = { cx: TALL.w / 2, top: SAFE.y0 + 30, bottom: 470, width: SAFE_W } as const;
+export const WORD_BOX = { cx: TALL.w / 2, top: SAFE.y0 + 30, bottom: 500, width: SAFE_W } as const;
 export const CLOCK_TICKS = 12;
 export const MORPH = 34;
 

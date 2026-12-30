@@ -76,6 +76,18 @@ const Picture: React.FC<{ p: PizzaShareProps; paints: Paint[][]; f: number }> = 
           <g transform={`translate(${CX} ${pizzaY.toFixed(2)}) scale(1 ${tilt.toFixed(4)}) rotate(${(1.1 * Math.sin(f / 41) * (1 - k)).toFixed(2)})`}>
             <Pizza p={p} paints={paints} f={f} R={R} r0={r0} food={1 - k} side={PIZZA.side * (1 - k)} />
           </g>
+          {/* who gets what: from the spot before, clockwise round to your own, an arrow; it stretches as the cuts slide */}
+          {show > 0.01 && spots.map((s, i) => {
+            const prev = spots[(i + 2) % 3].hour, span = (((s.hour - prev) % 12) + 12) % 12 || 12, r = PIZZA.r + 42;
+            const pt = (h: number, rr = r) => { const a = angle(h / 12); return `${(CX + Math.cos(a) * rr).toFixed(1)} ${(pizzaY + Math.sin(a) * rr * tilt).toFixed(1)}`; };
+            const from = prev + 0.22, tip = prev + span - 0.24, base = Math.max(from, tip - 0.22);
+            return (
+              <g key={`arc${s.i}`} opacity={Math.min(1, show)}>
+                <path d={Array.from({ length: 41 }, (_, n) => `${n ? 'L' : 'M'}${pt(from + ((base - from) * n) / 40)}`).join(' ')} fill="none" stroke={TINT[s.i]} strokeWidth={15} strokeLinecap="round" />
+                <path d={`M${pt(tip)} L${pt(base, r + 22)} L${pt(base, r - 22)} Z`} fill={TINT[s.i]} stroke={TINT[s.i]} strokeWidth={5} strokeLinejoin="round" />
+              </g>
+            );
+          })}
           {/* the spots: where each friend's share ends */}
           {show > 0.01 && spots.map((s) => {
             const a = angle(s.hour / 12), r = PIZZA.r + 42, x = CX + Math.cos(a) * r, y = pizzaY + Math.sin(a) * r * tilt;
