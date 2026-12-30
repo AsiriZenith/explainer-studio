@@ -9,7 +9,8 @@ import { WORDS, kineticSizes, type KineticBlock, type WordBox } from './words';
 export const KineticWords: React.FC<{ blocks: KineticBlock[]; f: number; box: WordBox; tones?: Record<string, string> }> = ({ blocks, f, box, tones = {} }) => (
   <>
     {blocks.map((b, bi) => {
-      if (f >= b.until || f < b.lines[0].at) return null;
+      // (frames before 0 are the end of the loop: the first words are there too)
+      if (f >= b.until || (b.lines[0].at > 0 && f < b.lines[0].at)) return null;
       const sizes = kineticSizes(b.lines, box), height = sizes.reduce((n, s) => n + s * WORDS.step, 0), leave = ramp(f, b.until - WORDS.out, WORDS.out, EASE.swift);
       return (
         <div key={bi} style={{ position: 'absolute', left: box.cx - box.width / 2, width: box.width, top: (box.top + box.bottom - height) / 2, opacity: 1 - leave, transform: `translateY(${(-44 * leave).toFixed(1)}px)`, filter: leave > 0 ? `blur(${(5 * leave).toFixed(1)}px)` : undefined }}>

@@ -15,7 +15,7 @@ export const ShortsBackdrop: React.FC<{ f: number; cameraX?: number; cameraScale
       <g transform={`translate(${(cameraX * 0.35).toFixed(2)} 0) translate(540 960) scale(${(1 + (cameraScale - 1) * 0.4).toFixed(4)}) translate(-540 -960)`}>
         {orbs.map((o, i) => <circle key={i} cx={o.x + 70 * Math.sin(f / o.p + i * 2)} cy={o.y + 90 * Math.cos(f / (o.p * 1.3) + i)} r={o.r * (1 + 0.06 * Math.sin(f / 23 + i * 2.1))} fill={`url(#shortOrb${i})`} opacity={o.a} />)}
         {Array.from({ length: 34 }, (_, i) => {
-          const speed = 0.7 + 1.4 * rnd(i, 2), y = TALL.h - ((rnd(i, 1) * TALL.h + f * speed) % TALL.h);
+          const speed = 0.7 + 1.4 * rnd(i, 2), y = TALL.h - ((((rnd(i, 1) * TALL.h + f * speed) % TALL.h) + TALL.h) % TALL.h);
           return <circle key={i} cx={rnd(i, 3) * TALL.w + 18 * Math.sin(f / 27 + i)} cy={y} r={2 + 3.5 * rnd(i, 4)} fill={alpha(COLORS.tealHi, 0.1 + 0.22 * rnd(i, 5))} />;
         })}
       </g>

@@ -123,13 +123,19 @@ export const normalise = (src, dst) => {
   let type = m2.normalization_type;
   let gain = TARGET_LUFS - inI;
   if (type !== 'linear') {
-    const ceiling = Math.pow(10, (TARGET_TP - 0.5) / 20);
-    for (let i = 0; i < 4; i++) {
-      run('ffmpeg', ['-hide_banner', '-nostats', '-y', '-i', src, '-af', `volume=${gain.toFixed(3)}dB,alimiter=limit=${ceiling.toFixed(4)}:attack=5:release=60:level=disabled`, '-ar', '48000', '-c:a', 'pcm_s16le', dst]);
-      const m = measureLoudness(dst);
-      const miss = TARGET_LUFS - m.I;
-      if (Math.abs(miss) <= 0.15) break;
-      gain += miss;
+    // the ceiling is a sample peak; the true peak can lie a little above it, so lower it until the true peak is inside the limit (TASK-040)
+    for (let ceilingDb = TARGET_TP - 0.5, round = 0; round < 3; round++) {
+      const ceiling = Math.pow(10, ceilingDb / 20);
+      let m;
+      for (let i = 0; i < 4; i++) {
+        run('ffmpeg', ['-hide_banner', '-nostats', '-y', '-i', src, '-af', `volume=${gain.toFixed(3)}dB,alimiter=limit=${ceiling.toFixed(4)}:attack=5:release=60:level=disabled`, '-ar', '48000', '-c:a', 'pcm_s16le', dst]);
+        m = measureLoudness(dst);
+        const miss = TARGET_LUFS - m.I;
+        if (Math.abs(miss) <= 0.15) break;
+        gain += miss;
+      }
+      if (m.TP <= TARGET_TP) break;
+      ceilingDb -= m.TP - TARGET_TP + 0.1;
     }
     type = 'gain+limiter';
   }

@@ -78,7 +78,7 @@ export const Pizza: React.FC<{ p: PizzaShareProps; paints: Paint[][]; f: number;
 
 /** friend (k = 0) or server box (k = 1), `flip` squeezes it while it changes. Drawn around (0, 0), about 190 px */
 export const Member: React.FC<{ i: number; box: boolean; mood: 'happy' | 'sad' | 'calm'; hot: number; calm: number; load: number; f: number }> = ({ i, box, mood, hot, calm, load, f }) => {
-  const id = TINT[i], body = mixHex(mixHex(id, CALM, calm), COLORS.coral, hot), blink = (f + i * 37) % 80 < 4;
+  const id = TINT[i], body = mixHex(mixHex(id, CALM, calm), COLORS.coral, hot), blink = (((f + i * 37) % 80) + 80) % 80 < 4;
   return (
     <g>
       {(calm > 0.01 || hot > 0.01) && <circle r={128 + 8 * Math.sin(f / 8 + i)} fill="none" stroke={hot > 0.01 ? COLORS.coral : CALM} strokeWidth={8} opacity={0.75 * Math.max(hot, calm)} />}
