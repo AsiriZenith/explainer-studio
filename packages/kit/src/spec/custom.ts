@@ -64,6 +64,7 @@ import { freeArea } from '../custom/whiteArea';
 import { examProblems, lessonProblems, type ExamCardProps } from '../custom/examModel';
 import { checkFolder, type FolderEvent } from '../folder';
 import type { HostStoryProps } from '../custom/hostModel';
+import type { PizzaShareProps } from '../custom/pizzaModel';
 import type { Anchor, CustomSpec } from './schema';
 
 type R = (a: Anchor, label: string) => number;
@@ -405,6 +406,16 @@ export const resolveCustomProps = (spec: CustomSpec, R: R, fail: Fail): Record<s
         chips: p.chips.map((x) => ({ text: x.text, at: r(x.at, `chip "${x.text}"`), until: r(x.until, `chip "${x.text}" until`) })),
       };
       for (const x of replicaProblems(buildReplica(out))) fail(x);
+      return out as unknown as Record<string, unknown>;
+    }
+    case 'PizzaShare': {
+      // one take, like HostStory: spec/oneTake.ts joins the scenes, then come the order and story checks
+      const p = spec.props, r = (a: Anchor, l: string) => R(a, `PizzaShare ${l}`), ex = spec.expect;
+      const out: Omit<PizzaShareProps, 'take' | 'beats'> = {
+        events: p.events.map((e) => ({ ...e, at: r(e.at, `event ${e.kind}`), ...(e.kind === 'luck' ? { big_at: r(e.big_at, 'luck big_at'), rest_at: r(e.rest_at, 'luck rest_at') } : {}) })) as PizzaShareProps['events'],
+        words: p.words.map((b) => { const at = r(b.at, `words "${b.lines[0].text}"`); return { lines: b.lines.map((l) => ({ ...l, at: l.at !== undefined ? r(l.at, `words "${l.text}"`) : at })), until: r(b.until, `words "${b.lines[0].text}" until`) }; }),
+        ...(ex ? { expect: Object.fromEntries(Object.entries(ex).filter(([, v]) => v).map(([k, v]) => [k, v!.map((c) => ({ ...c, at: r(c.at, `expect ${k}`) }))])) as PizzaShareProps['expect'] } : {}),
+      };
       return out as unknown as Record<string, unknown>;
     }
     case 'HostStory': {

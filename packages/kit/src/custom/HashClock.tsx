@@ -25,9 +25,9 @@ const GREY = '#6d7f86';
 const DARK = '#03100f';
 
 const angleOf = (pos: number) => (pos / 12) * Math.PI * 2 - Math.PI / 2;
-const at = (pos: number, r: number) => ({ x: CLOCK.cx + Math.cos(angleOf(pos)) * r, y: CLOCK.cy + Math.sin(angleOf(pos)) * r });
+export const at = (pos: number, r: number) => ({ x: CLOCK.cx + Math.cos(angleOf(pos)) * r, y: CLOCK.cy + Math.sin(angleOf(pos)) * r });
 /** SVG arc path along a circle of radius r from position a to b, clockwise (a, b in hours, b may exceed a by up to 12) */
-const arcPath = (a: number, b: number, r: number) => {
+export const arcPath = (a: number, b: number, r: number) => {
   if (b - a >= 11.999) { const p0 = at(a, r), p1 = at(a + 6, r); return `M${p0.x},${p0.y} A${r},${r} 0 1 1 ${p1.x},${p1.y} A${r},${r} 0 1 1 ${p0.x},${p0.y}`; }
   const p0 = at(a, r), p1 = at(b, r);
   return `M${p0.x.toFixed(2)},${p0.y.toFixed(2)} A${r},${r} 0 ${b - a > 6 ? 1 : 0} 1 ${p1.x.toFixed(2)},${p1.y.toFixed(2)}`;
@@ -38,7 +38,7 @@ const mixHex = (a: string, b: string, t: number) => {
   return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join('')}`;
 };
 
-type PinView = { key: string; server: string; label: string; pos: number; k: number; down: number; color: string };
+export type PinView = { key: string; server: string; label: string; pos: number; k: number; down: number; color: string };
 /** every pin on screen at f: landing (scale k), moving (pos glides the short way), leaving (k → 0), crashed (down → 1) */
 const pinsAt = (m: ClockModel, f: number): PinView[] => {
   const { p } = m;
@@ -72,7 +72,7 @@ const pinsAt = (m: ClockModel, f: number): PinView[] => {
   return out;
 };
 
-const Pin: React.FC<{ v: PinView }> = ({ v }) => {
+export const Pin: React.FC<{ v: PinView }> = ({ v }) => {
   if (v.k <= 0.01) return null;
   const c = mixHex(v.color, GREY, v.down);
   const rim = at(v.pos, CLOCK.r + CLOCK.band / 2), head = at(v.pos, CLOCK.r + CLOCK.pinR);
@@ -179,6 +179,24 @@ const Panel: React.FC<{ m: ClockModel; f: number }> = ({ m, f }) => {
   return <>{parts}</>;
 };
 
+/** hour ticks (notches through the band) + numbers, on the CLOCK geometry (also used by PizzaShare, scaled) */
+export const HourTicks: React.FC = () => {
+  const R = CLOCK.r;
+  return (
+    <>
+      {Array.from({ length: 12 }, (_, i) => {
+        const h = i + 1, a = at(h, R - CLOCK.band / 2 - 2), b = at(h, R + CLOCK.band / 2 + 2), n = at(h, R - CLOCK.band / 2 - CLOCK.numR);
+        return (
+          <g key={h}>
+            <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={COLORS.bg[2]} strokeWidth={5} />
+            <SvgText x={n.x} y={n.y} size={40} fill={COLORS.ink2} weight={600} mono halo={false}>{String(h)}</SvgText>
+          </g>
+        );
+      })}
+    </>
+  );
+};
+
 export const HashClock: React.FC<CustomSceneProps> = ({ props }) => {
   const p = props as unknown as HashClockProps;
   const f = useCurrentFrame();
@@ -205,16 +223,7 @@ export const HashClock: React.FC<CustomSceneProps> = ({ props }) => {
         const col = a === b ? cb : mixHex(ca, cb, tintT);
         return <path key={h} d={arcPath(h - 1, h, R)} stroke={col} strokeWidth={CLOCK.band} fill="none" opacity={0.78 * tintK} />;
       })}
-      {/* hour ticks (notches through the band) + numbers */}
-      {Array.from({ length: 12 }, (_, i) => {
-        const h = i + 1, a = at(h, R - CLOCK.band / 2 - 2), b = at(h, R + CLOCK.band / 2 + 2), n = at(h, R - CLOCK.band / 2 - CLOCK.numR);
-        return (
-          <g key={h}>
-            <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={COLORS.bg[2]} strokeWidth={5} />
-            <SvgText x={n.x} y={n.y} size={40} fill={COLORS.ink2} weight={600} mono halo={false}>{String(h)}</SvgText>
-          </g>
-        );
-      })}
+      <HourTicks />
       {/* clockwise arrow in the dial */}
       <g opacity={0.55}>
         <path d={arcPath(10.3, 13.7, 120)} stroke={COLORS.ink3} strokeWidth={6} fill="none" strokeLinecap="round" />

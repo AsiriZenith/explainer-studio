@@ -200,7 +200,7 @@ export const lookProblems = (spec: SceneSpec, look: Look, spoken: boolean): stri
 };
 
 /** made for 1080 × 1920; everything else in the kit is drawn on a fixed 1920 × 1080 (TASK-038) */
-export const TALL_ONLY: ReadonlySet<string> = new Set(['HostStory']);
+export const TALL_ONLY: ReadonlySet<string> = new Set(['HostStory', 'PizzaShare']);
 export const sizeProblems = (spec: SceneSpec, tall: boolean, spoken: boolean): string[] => {
   const name = spec.type === 'custom' ? spec.custom : spec.type === 'graph' ? 'NetworkGraph' : spec.type === 'intro' ? 'the channel intro' : 'ChapterTitle';
   if (!tall) return TALL_ONLY.has(name) ? [`${name} is drawn for ${TALL.w} x ${TALL.h}, this video is wide`] : [];
@@ -452,7 +452,7 @@ export const buildEpisode = (input: BuildInput): BuildResult => {
     if (slice) { errors.push(`${name} is one take: build all scenes, without --scenes`); continue; }
     const parts = mine.map((s) => ({ id: s.id, start: s.start, frames: s.frames, props: s.custom!.props })), take = join(parts, at);
     errors.push(...take.problems);
-    mine.forEach((s, i) => { s.custom!.props = take.props(parts[i]); });
+    mine.forEach((s, i) => { s.custom!.props = take.props(parts[i]); if (take.sfx) s.sfx = [...s.sfx, ...take.sfx(parts[i])].sort((a, b) => a.frame - b.frame); });
   }
   if (errors.length) return { ok: false, errors, warnings };
 
