@@ -1,6 +1,6 @@
 # Upload guide: short-02-pizza
 
-**When: Friday 1 January 2027, 8:30 PM Sri Lanka time** (10:00 AM ET).
+**When: Friday 1 January 2027, 8:30 PM Sri Lanka time** (10:00 AM ET). Confirmed by Asiri on 2026-12-30; a full episode may share that day, so check the channel's schedule first.
 
 Folder: `D:\my-works\video-lab\explainer-episodes\shorts\short-02-pizza\renders\final\`
 Video: `short-02-pizza-v1.mp4` (the same file for YouTube and TikTok)
@@ -22,7 +22,7 @@ Captions: the `.srt` file in `youtube\`
 
 4. **Audience:** No, it's not made for kids. **Altered content:** No (animated drawing, nothing that looks real).
 5. **Language:** English (United States). Add the `.srt` file under Subtitles.
-6. **Visibility:** Schedule → Jan 1, 2027, 8:30 PM. Check that the time zone shown is Sri Lanka (GMT+5:30).
+6. **Visibility:** Schedule → Jan 1, 2027, 8:30 PM. Check that the time zone shown is Sri Lanka (GMT+5:30). **Playlist:** none.
 
 ### Link the full video
 1. Studio → **Content** → **Shorts** tab → click this Short.

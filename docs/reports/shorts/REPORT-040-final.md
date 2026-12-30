@@ -1,7 +1,7 @@
 Run `git switch master` before the next episode or course run.
 
 # REPORT-040-final: `short-02-pizza` v1
-Task: docs/tasks/shorts/TASK-040.md, section 5 · Date: 2026-12-30 · Status: done, ready to upload Fri 1 Jan 2027, 8:30 PM Sri Lanka time
+Task: docs/tasks/shorts/TASK-040-final.md · Date: 2026-12-30 · Status: done, ready to upload Fri 1 Jan 2027, 8:30 PM Sri Lanka time
 
 ## Summary
 - v1 is exported from the approved draft (approved without changes). No new voice, no new pictures.
@@ -18,12 +18,15 @@ Task: docs/tasks/shorts/TASK-040.md, section 5 · Date: 2026-12-30 · Status: do
 | Loudness | -14 LUFS | -14.0 LUFS |
 | True peak | at most -1.5 dBTP | -1.6 dBTP |
 | Picture against the draft, all frames (SSIM, 1 = identical) | only sharpness differs | 0.992 |
+| One frame per scene, by eye | only sharpness differs | no difference seen |
 | Captions | | 20 lines, the words of the script |
 | File size | | 33.6 MB |
 
 ## Decisions
 - Your answers: 39.7 s stays, no extra big words, upload Friday 1 January 2027.
-- `storyboard\APPROVED` reads `all` plus a dated comment.
+- `storyboard\APPROVED` reads `all` plus the dated line from the task.
+- The task asks to mark the upload slot "confirm with Asiri". You confirmed the date in your message, so the guide says confirmed, and keeps the note that a full episode may share that day.
+- I read `TASK-040-final.md` only after the export (it was committed while I was working) and then closed the gaps: approval wording, "playlist: none", two lessons, the `HashClock` note and the frame comparison by eye.
 
 ## Problems
 - None in the video. I cannot listen to it: everything about the sound is measured, not heard.

@@ -43,6 +43,8 @@ Asiri (2026-12-30): shorts are how most people find the channel, so their motion
 - **Measure the motion on the rendered draft:** static stretches, sudden jumps, and the difference between last and first frame (it must be like a normal frame step).
 - **Everything must work before frame 0**, because the loop draws those frames: words, camera, blinking, particles.
 - **Sounds:** whoosh on transitions, pop on words, click on cuts, at least 8 frames apart.
+- **Sound off needs more than the big words:** a letter on each sharer and a count under it (10, 1, 1) carried the story.
+- **Silent holds cost length.** 95 words came out at 39.7 s, not 35 s, once every row was at 180 words a minute or less. For a 35 s short, plan about 80 words.
 
 ## What a next short needs
 1. `git switch shorts`, then `studio new short-02-slug`.

@@ -134,6 +134,7 @@ Series look (dark "abyss" stage, grain, vignette, per-chapter hue `CHAPTER_HUES`
 - **`PizzaShare`** (`type: custom`, `custom: PizzaShare`, TASK-040): a pizza of 12 slices in the middle, three friends below who turn into servers, then the EP02 12-hour clock. `pizza/model.ts` decides the shares: a slice goes to the next spot clockwise; 36 thin slices give 12 each, mixed.
   - `events`: `cut`, `fair{spots[3]}`, `luck{big_at, rest_at, spots[3]}`, `servers`, `data`, `overload`, `recut`, `spread`, `even`, `clock`, `pill{lines[2]}`, each with `at`, each exactly once, in this order.
   - `words[{lines[≤ 2]{text, at?, huge?, tones?}, at, until}]`. `expect`: `shares[{at, are[3]}]`, `overload[{at, server}]`, `fair[{at, within}]`, `clock[{at, ticks}]`.
+- **`HashClock` parts for reuse:** `Pin`, `HourTicks`, `arcPath` and `CLOCK` are exported; `PizzaShare` draws them scaled.
 - **Shorts motion kit** (`packages/kit/src/shorts/`, TASK-040, for every new tall component): `KineticWords` (word by word pop, `huge` key number, soft exit), `cameraAt` (push-in per beat, zoom / whip between), `ShortsBackdrop` (drifting glows and motes), `LoopBlend` (last 12 frames back into the first), `shortSfx` (whoosh, pop, click, never crowded). A one-take component may return its own sounds (`sfx` in `spec/oneTake.ts`).
 - **Audio master:** if a mix comes out above -1.5 dBTP, the limiter is lowered and run again (any video).
 - **`bgm.start`** (seconds, any video): where the music begins in its file. **Holds with `cue: none`** count as pauses in the pace on the review page.
