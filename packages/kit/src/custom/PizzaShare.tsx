@@ -48,7 +48,9 @@ const spotsAt = (p: PizzaShareProps, f: number) => {
 /** how many slices' worth a member shows under it: only once its colour has finished sweeping */
 const countsAt = (p: PizzaShareProps, paints: Paint[][], f: number): number[] => {
   const s = sharesOf(ownersAt(paints, f)), even = atOf(p, 'even'), recut = atOf(p, 'recut');
-  return f >= recut && f < even ? [0, 0, 0] : s;
+  // a number only for a colour that is not still sweeping (a half-painted slice is not a share)
+  const sweeping = (o: number) => paints.some((x) => x.some((q) => q.owner === o && q.at <= f + 8 && f < q.at + q.dur));
+  return f >= recut && f < even ? [0, 0, 0] : s.map((v, i) => (sweeping(i) ? 0 : Math.round(v)));
 };
 
 const Picture: React.FC<{ p: PizzaShareProps; paints: Paint[][]; f: number }> = ({ p, paints, f }) => {

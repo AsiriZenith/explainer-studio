@@ -27,13 +27,17 @@ const piece = (a: number, b: number, r0: number, r1: number) => {
 export const Pizza: React.FC<{ p: PizzaShareProps; paints: Paint[][]; f: number; R: number; r0: number; food: number; side: number }> = ({ p, paints, f, R, r0, food, side }) => {
   const cutAt = atOf(p, 'cut'), recutAt = atOf(p, 'recut'), dataAt = atOf(p, 'data'), thin = f >= recutAt, n = thin ? FINE : FINE / THIN;
   const spring = (at: number, d = 16) => ramp(f, at, d, EASE.overshoot);
+  const place = (i: number) => {
+    const j = thin ? i : i * THIN, big = Math.floor(j / THIN), mid = angle((big + 0.5) / 12), own = angle((i + 0.5) / n);
+    const g1 = 15 * spring(cutAt + big * 1.6) * food, g2 = thin ? 9 * spring(recutAt + i * 0.55, 14) * food : 0;
+    return { j, g1, dx: Math.cos(mid) * g1 + Math.cos(own) * g2, dy: Math.sin(mid) * g1 + Math.sin(own) * g2 };
+  };
   return (
     <g>
+      {/* the side of the pizza first, under every top */}
+      {side > 0.5 && Array.from({ length: n }, (_, i) => { const q = place(i); return <path key={i} d={piece(i / n, (i + 1) / n, r0, R)} transform={`translate(${q.dx.toFixed(2)} ${(q.dy + side).toFixed(2)})`} fill={CRUST_DARK} opacity={food} />; })}
       {Array.from({ length: n }, (_, i) => {
-        const j = thin ? i : i * THIN, a = i / n, b = (i + 1) / n, big = Math.floor(j / THIN);
-        const mid = angle((big + 0.5) / 12), own = angle((i + 0.5) / n);
-        const g1 = 15 * spring(cutAt + big * 1.6) * food, g2 = thin ? 9 * spring(recutAt + i * 0.55, 14) * food : 0;
-        const dx = Math.cos(mid) * g1 + Math.cos(own) * g2, dy = Math.sin(mid) * g1 + Math.sin(own) * g2;
+        const { j, g1, dx, dy } = place(i), a = i / n, b = (i + 1) / n;
         // the tint sweeps over the slice: the last finished colour below, the next one growing from the slice's first edge
         const done = [...paints[j]].reverse().find((q) => q.at + q.dur <= f), next = paints[j].find((q) => q.at <= f && f < q.at + q.dur);
         const k = next ? ramp(f, next.at, next.dur, EASE.smooth) : 0, fill = (o: number | null | undefined) => (o === null || o === undefined ? CHEESE : mixHex(TINT[o], CHEESE, 0.06));
@@ -46,10 +50,9 @@ export const Pizza: React.FC<{ p: PizzaShareProps; paints: Paint[][]; f: number;
         );
         return (
           <g key={`${n}-${i}`} transform={`translate(${dx.toFixed(2)} ${dy.toFixed(2)})`}>
-            {side > 0.5 && <path d={shape} transform={`translate(0 ${side.toFixed(1)})`} fill={CRUST_DARK} opacity={food} />}
             {layer(done?.owner, b)}
             {next && k > 0.001 && layer(next.owner, a + (b - a) * k)}
-            <path d={shape} fill="none" stroke={food > 0.5 ? alpha(SAUCE, g1 > 1 || thin ? 0.85 : 0) : alpha(DARK, 0.55)} strokeWidth={2.5} fillRule="evenodd" />
+            <path d={shape} fill="none" stroke={food > 0.5 ? alpha(SAUCE, g1 > 1 || thin ? 0.85 : 0) : alpha(DARK, 0.55)} strokeWidth={thin ? 1.2 : 2.5} fillRule="evenodd" />
             {/* toppings, then the users' data: two little people per thin slice */}
             {food > 0.01 && Array.from({ length: THIN }, (_, c) => (thin && c ? null : c)).filter((c): c is number => c !== null).map((c) => {
               const t = thin ? j : j + c, u = (t + 0.5) / FINE, at = (r: number, du = 0) => ({ x: Math.cos(angle(u + du)) * r, y: Math.sin(angle(u + du)) * r });
@@ -59,7 +62,7 @@ export const Pizza: React.FC<{ p: PizzaShareProps; paints: Paint[][]; f: number;
                   {t % 3 === 1 && <circle cx={pep.x} cy={pep.y} r={thin ? 15 : 22} fill="#b9452f" opacity={0.9 * (1 - data * ramp(f, dataAt, 16, EASE.out))} />}
                   {data > 0 && [0.46, 0.72].map((rr, m) => {
                     const pop = spring(dataAt + 4 + ((t * 7 + m * 11) % 36), 12), q = at(R * (rr + 0.06 * rnd(t, m + 2)), (rnd(t, m + 4) - 0.5) / 90), y = q.y + 2.5 * Math.sin(f / 9 + t + m * 2);
-                    return pop > 0.01 ? <g key={m} transform={`translate(${q.x.toFixed(1)} ${y.toFixed(1)}) scale(${(0.82 * pop).toFixed(3)})`}><circle cy={-7} r={7} fill={DARK} opacity={0.78} /><path d="M-11 11 Q-11 1 0 1 Q11 1 11 11 Z" fill={DARK} opacity={0.78} /></g> : null;
+                    return pop > 0.01 ? <g key={m} transform={`translate(${q.x.toFixed(1)} ${y.toFixed(1)}) scale(${(1.05 * pop).toFixed(3)})`}><circle cy={-7} r={7} fill={DARK} opacity={0.78} /><path d="M-11 11 Q-11 1 0 1 Q11 1 11 11 Z" fill={DARK} opacity={0.78} /></g> : null;
                   })}
                 </g>
               );
