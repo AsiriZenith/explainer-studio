@@ -33,9 +33,20 @@ From `short-01-one-waiter` (33 s, 1080 × 1920, one file for YouTube Shorts and 
 ## Before the draft goes to Asiri
 Full-size stills first · safe area drawn over one still per scene · fresh eyes on frames only, without sound or script ("What is happening? What is a load balancer?") · one fix round.
 
+## Motion quality (TASK-040, `short-02-pizza`, approved without changes)
+Asiri (2026-12-30): shorts are how most people find the channel, so their motion must be clearly richer than Short 01's, and still calm.
+- **Use the shorts motion kit** (`packages/kit/src/shorts/`): kinetic words, push-in camera with zoom / whip between beats, moving background, loop blend, three sounds.
+- **One hero object** in the middle, with depth (tilt, side, shadow). Cuts part with a spring; colors sweep across, never swap in one frame.
+- **Things leave softly.** A red state and counters that vanished in one frame at a re-cut looked like a jump: fade them over about 12 frames.
+- **Show the rule, not only the result.** The fresh viewer had to guess why one friend got ten slices; arrows from spot to spot fixed it.
+- **Numbers only when a colour has finished sweeping**, or a half-painted slice reads "0.33".
+- **Measure the motion on the rendered draft:** static stretches, sudden jumps, and the difference between last and first frame (it must be like a normal frame step).
+- **Everything must work before frame 0**, because the loop draws those frames: words, camera, blinking, particles.
+- **Sounds:** whoosh on transitions, pop on words, click on cuts, at least 8 frames apart.
+
 ## What a next short needs
 1. `git switch shorts`, then `studio new short-02-slug`.
 2. An approved script: one idea, about 80 words, 5 to 7 rows, the big words for each row, and the full video it points to.
 3. A storyboard with the `expect:` checks.
-4. A tall picture. `HostStory` fits only crowd, host and waiters. Another idea needs a new tall kit component, and a line in `spec/oneTake.ts` and in `TALL_ONLY` (`spec/build.ts`). Wide components are refused.
+4. A tall picture. `HostStory` fits only crowd, host and waiters, `PizzaShare` only the pizza and three sharers. Another idea needs a new tall kit component, and a line in `spec/oneTake.ts` and in `TALL_ONLY` (`spec/build.ts`). Wide components are refused.
 5. The upload text, with the related video to link.

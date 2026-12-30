@@ -124,13 +124,18 @@ Series look (dark "abyss" stage, grain, vignette, per-chapter hue `CHAPTER_HUES`
 
 ## Vertical shorts (TASK-038, branch `shorts` only)
 - **Id `short-NN-slug`** → `<episodes>\shorts\…`; `studio new short-02-slug` makes the folder (1080 × 1920, `look: crisp`, no chapters, no intro, no outro). Same commands as an episode: `stills`, `make --until draft|final`, `review`, `export` (no chapters file, end screen or Subscribe check). Rules: `LESSONS-SHORTS.md`.
-- **Size:** only 1920 × 1080 and 1080 × 1920 build. A short takes only tall components (today: `HostStory`) and `captions: off`; an episode takes no tall one.
+- **Size:** only 1920 × 1080 and 1080 × 1920 build. A short takes only tall components (today: `HostStory`, `PizzaShare`) and `captions: off`; an episode takes no tall one.
 - **Safe area and text sizes:** `packages/kit/src/theme/tall.ts` (top 120, bottom 320, left 60, right 120 px; words ≥ 64 px, names ≥ 44 px).
 - **One take** (`spec/oneTake.ts`): all scenes of the short share one timeline, so the picture never stops at a cut. Word anchors, voice, sounds and `expect:` stay per scene. `build --scenes` is refused.
 - **`HostStory`** (`type: custom`, `custom: HostStory`): guests on top, host in the middle, waiters below. `packages/kit/src/host/simulate.ts` decides who goes where.
   - `events[{kind, at, …}]`: `open{guests}` (the crowd walks in, already moving at frame 0), `rush{every}` (to the one waiter, who holds 4 orders; the rest is lost), `wave{to?}` (new guests), `grow` (two more waiters), `lost` (nobody knows where to go), `host{every}` (everybody meets the host, then waiter 1, 2, 3, 1 …), `dark` (light off, all lines stop), `app` / `restaurant` (names and shapes change, same places), `hot{until}` (coral, only while orders are lost), `name{text}` (the host's real name), `end{lines[2]}` (closing words with the logo mark, then back to the first picture).
   - `words[{lines[≤ 2], at, until}]`: the big words, one at a time, as large as the safe area allows; the build refuses words under 64 px or over the crowd.
   - `expect`: `guests[{at, count}]`, `one_waiter[{at, lost}]`, `even[{at, each}]`, `closed[{at}]`.
+- **`PizzaShare`** (`type: custom`, `custom: PizzaShare`, TASK-040): a pizza of 12 slices in the middle, three friends below who turn into servers, then the EP02 12-hour clock. `pizza/model.ts` decides the shares: a slice goes to the next spot clockwise; 36 thin slices give 12 each, mixed.
+  - `events`: `cut`, `fair{spots[3]}`, `luck{big_at, rest_at, spots[3]}`, `servers`, `data`, `overload`, `recut`, `spread`, `even`, `clock`, `pill{lines[2]}`, each with `at`, each exactly once, in this order.
+  - `words[{lines[≤ 2]{text, at?, huge?, tones?}, at, until}]`. `expect`: `shares[{at, are[3]}]`, `overload[{at, server}]`, `fair[{at, within}]`, `clock[{at, ticks}]`.
+- **Shorts motion kit** (`packages/kit/src/shorts/`, TASK-040, for every new tall component): `KineticWords` (word by word pop, `huge` key number, soft exit), `cameraAt` (push-in per beat, zoom / whip between), `ShortsBackdrop` (drifting glows and motes), `LoopBlend` (last 12 frames back into the first), `shortSfx` (whoosh, pop, click, never crowded). A one-take component may return its own sounds (`sfx` in `spec/oneTake.ts`).
+- **Audio master:** if a mix comes out above -1.5 dBTP, the limiter is lowered and run again (any video).
 - **`bgm.start`** (seconds, any video): where the music begins in its file. **Holds with `cue: none`** count as pauses in the pace on the review page.
 
 ## The AI course (TASK-A01 to A04, `look: night`)
