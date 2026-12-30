@@ -11,7 +11,7 @@ export const cameraAt = (beats: number[], total: number, f: number): Camera => {
   let i = 0;
   for (let k = 1; k < beats.length; k++) if (f >= beats[k] - before) i = k;
   const from = i ? beats[i] + after : 0, to = i + 1 < beats.length ? beats[i + 1] - before : total;
-  if (f >= from) return { scale: 1 + push * Math.min(1, Math.max(0, (f - from) / Math.max(1, to - from))), x: 0, blur: 0 };
+  if (!i || f >= from) return { scale: 1 + push * Math.min(1, Math.max(0, (f - from) / Math.max(1, to - from))), x: 0, blur: 0 };
   const u = ramp(f, beats[i] - before, before + after, EASE.linear), bump = Math.sin(Math.PI * u) ** 2, back = 1 + push * (1 - EASE.smooth(u));
   return i % 2 ? { scale: back + punch * bump, x: 0, blur: 0 } : { scale: back, x: (i % 4 ? 1 : -1) * whip * bump, blur: blur * bump };
 };

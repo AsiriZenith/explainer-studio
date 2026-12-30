@@ -70,6 +70,8 @@ describe('the shorts motion kit', () => {
       expect(Math.abs(b.scale - a.scale)).toBeLessThan(0.012);
       expect(Math.abs(b.x - a.x)).toBeLessThan(9);
     }
+    // the loop: the frames just before 0 are the picture of frame 0, not a transition
+    for (const f of [-12, -6, -1]) expect(cameraAt(beats, 600, f)).toEqual(cameraAt(beats, 600, 0));
     expect(cameraAt(beats, 600, 100).scale).toBeGreaterThan(cameraAt(beats, 600, 40).scale);
     expect(transitionFrames(beats)).toEqual(beats.slice(1).map((x) => x - CAMERA.before));
   });
