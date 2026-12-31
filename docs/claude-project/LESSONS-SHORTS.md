@@ -46,9 +46,20 @@ Asiri (2026-12-30): shorts are how most people find the channel, so their motion
 - **Sound off needs more than the big words:** a letter on each sharer and a count under it (10, 1, 1) carried the story.
 - **Silent holds cost length.** 95 words came out at 39.7 s, not 35 s, once every row was at 180 words a minute or less. For a 35 s short, plan about 80 words.
 
+## A story with a mistake in it (TASK-041, `short-03-pay-twice`, draft approved with two small changes)
+- **Let a model decide the claim.** "Charged twice" and "one charge" come from a notebook that knows a key or does not; nothing is drawn by hand, so `expect:` can check every row.
+- **Show a loss, do not only let things disappear.** The answer broke up and was gone; the fresh viewer did not know why. A small cross that stays on that place until the timeout tells it.
+- **A name can say the wrong thing.** `payment-order-43` reads like a second order. The label "same order" has to be stronger than the name beside it. Ask the fresh viewer exactly this kind of question.
+- **Words on screen follow the voice.** "Remember this" showed other words than were spoken; Asiri changed it: each line comes with its own sentence. Pin it with `expect: rule`.
+- **Labels too, not only words, belong inside the safe area.** Count the outline as well.
+- **A long explanation over a still picture** (8 s here): let the place that matters pulse softly, so the eye stays there.
+- **Soft reset between "before" and "after":** everything goes back to the start in about 12 frames; a "What if…" frame stays from the first to the last frame of its part.
+- **Something that is copied starts solid.** A copy that fades in over its original gives double text.
+- **Pace again:** 195 words came out at 78 s with holds in every scene. For 60 s, plan about 150 words.
+
 ## What a next short needs
 1. `git switch shorts`, then `studio new short-02-slug`.
 2. An approved script: one idea, about 80 words, 5 to 7 rows, the big words for each row, and the full video it points to.
 3. A storyboard with the `expect:` checks.
-4. A tall picture. `HostStory` fits only crowd, host and waiters, `PizzaShare` only the pizza and three sharers. Another idea needs a new tall kit component, and a line in `spec/oneTake.ts` and in `TALL_ONLY` (`spec/build.ts`). Wide components are refused.
+4. A tall picture. `HostStory` fits only crowd, host and waiters, `PizzaShare` only the pizza and three sharers, `PayRetry` only a payment that is sent again. Another idea needs a new tall kit component, and a line in `spec/oneTake.ts` and in `TALL_ONLY` (`spec/build.ts`). Wide components are refused.
 5. The upload text, with the related video to link.
