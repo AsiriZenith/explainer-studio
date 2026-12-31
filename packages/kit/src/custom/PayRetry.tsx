@@ -88,6 +88,7 @@ const Service: React.FC<{ sim: PaySim; f: number; calm: number }> = ({ sim, f, c
         return o <= 0.01 ? null : (
           <g key={x.at} opacity={o}>
             {hit > 0.01 && <rect x={r.x + 14} y={y - 42} width={r.w - 28} height={84} rx={24} fill={alpha(PAY.ok, 0.16 * hit)} stroke={PAY.ok} strokeWidth={5} opacity={hit} />}
+            {sim.attempts.filter((a) => a.known && a.key === x.key && f >= a.write + 20 && f < a.back - 20).map((a) => { const u = ((f - a.write - 20) % 48) / 48; return <rect key={a.at} x={r.x + 14 - 16 * u} y={y - 42 - 16 * u} width={r.w - 28 + 32 * u} height={84 + 32 * u} rx={24 + 16 * u} fill="none" stroke={PAY.ok} strokeWidth={6} opacity={0.7 * Math.sin(Math.PI * Math.min(1, u * 4) / 2) * (1 - u)} />; })}
             <KeyTag x={tagInBook(x.key)} y={y} name={x.key} idx={sim.keys.indexOf(x.key)} lit={Math.max(hit, bump(f, x.at, 30))} />
             <g opacity={w} transform={`translate(${(-14 * (1 - w)).toFixed(1)} 0)`}>
               <path d={`M${RESULT_X - 34} ${y} h20 m-10 -10 l11 10 l-11 10`} stroke={PAY.ink2} strokeWidth={5} fill="none" {...ROUND} />
@@ -168,7 +169,7 @@ const Trip: React.FC<{ a: Attempt; sim: PaySim; f: number }> = ({ a, sim, f }) =
     const idx = sim.keys.indexOf(a.key), from = a.waited ? a.waited.keyAt : a.at + 3, to = a.waited ? a.waited.keyAt + 24 : a.join, u = smooth(f, from, to), v = smooth(f, a.enter, a.write), gone = a.known ? off(f, a.write + 2, 10) : f < a.write ? 1 : 0;
     const jx = tagAtJoin(a.key), bob = b && f < a.enter ? b.y - JOIN_Y : 0;
     // the app's key is copied onto the request; at the service it lies down in the notebook, on its own line or on the one it matches
-    if (f >= from && gone > 0.01) out.push(<KeyTag key="tag" name={a.key} idx={idx} x={v > 0 ? lerp(jx, tagInBook(a.key), v) : lerp(SLOT.cx, jx, u)} y={v > 0 ? lerp(JOIN_Y, bookY(a.row), v) : lerp(SLOT.tag, JOIN_Y + (u >= 1 ? bob : 0), u)} opacity={on(f, from, 6) * gone * fade} lit={0.6 + 0.4 * Math.sin(f / 6)} />);
+    if (f >= from && gone > 0.01) out.push(<KeyTag key="tag" name={a.key} idx={idx} x={v > 0 ? lerp(jx, tagInBook(a.key), v) : lerp(SLOT.cx, jx, u)} y={v > 0 ? lerp(JOIN_Y, bookY(a.row), v) : lerp(SLOT.tag, JOIN_Y + (u >= 1 ? bob : 0), u)} opacity={on(f, from, 2) * gone * fade} lit={0.6 + 0.4 * Math.sin(f / 6)} />);
   }
   if (b) out.push(<Ball key="ball" {...b} opacity={b.o * fade} f={f} />);
   if (a.reply !== 'none' && f >= a.back) {
@@ -179,6 +180,10 @@ const Trip: React.FC<{ a: Attempt; sim: PaySim; f: number }> = ({ a, sim, f }) =
       const e = u, x0 = RESULT_X + 80, x = a.known ? (1 - e) ** 3 * x0 + 3 * (1 - e) ** 2 * e * 830 + 3 * (1 - e) * e ** 2 * LANE + e ** 3 * LANE : LANE, y = a.known ? (1 - e) ** 3 * y0 + 3 * (1 - e) ** 2 * e * (JOIN_Y - 60) + 3 * (1 - e) * e ** 2 * (JOIN_Y + 60) + e ** 3 * y1 : lerp(y0, y1, e);
       out.push(<Answer key="answer" x={x} y={y + drift} opacity={inn * fade * (lost ? 1 : 1 - on(f, a.end - 4, 5))} s={lost ? 1 : 1 - 0.25 * on(f, a.end - 8, 8)} breaking={lost ? ramp(f, a.end, BREAK, EASE.linear) : 0} />);
     }
+  }
+  if (a.reply === 'lost') {
+    const gaveUp = sim.phone.find((x) => x.is === 'timeout' && x.at >= a.end)?.at ?? a.end + 40, k = pop(f, a.end + 6, 14), o = k * off(f, gaveUp + 12, 10) * fade;
+    if (o > 0.01) out.push(<g key="lost" opacity={Math.min(1, o)} transform={`translate(${LANE} ${JOIN_Y}) scale(${k.toFixed(3)})`}><circle r={34} fill={PAY.surface} stroke={PAY.wait} strokeWidth={6} /><path d="M-12 -12 L12 12 M12 -12 L-12 12" stroke={PAY.wait} strokeWidth={8} fill="none" {...ROUND} /></g>);
   }
   return <g>{out}</g>;
 };
@@ -191,7 +196,7 @@ const Slot: React.FC<{ p: PayRetryProps; sim: PaySim; f: number; calmAt: number 
   const timeoutAt = p.events.find((e) => e.kind === 'timeout')?.at ?? Infinity, waits = first && !first.key && first.land !== null, from = waits ? first.at + 18 : 0;
   return (
     <g>
-      <PizzaPie x={cx} y={SLOT.cy + 8 * Math.sin(f / 19)} r={168 * Math.max(0.01, pizza)} opacity={Math.min(1, pizza * 1.4)} turn={6 * Math.sin(f / 45)} steam={f} />
+      <PizzaPie x={cx} y={SLOT.cy + 8 * Math.sin(f / 19)} r={168 * Math.max(0.01, pizza)} opacity={Math.min(1, pizza * 1.4)} turn={6 * Math.sin(f / 45)} steam={f} steamO={on(f, calmAt + 10, 16) * off(f, (eventOf(p, 'pill')?.at ?? Infinity) - 10, 10)} />
       {waits && <Timer x={cx} y={SLOT.cy} left={1 - ramp(f, from, timeoutAt - from, EASE.linear)} out={ramp(f, timeoutAt, 14, EASE.linear)} opacity={on(f, from, 14) * off(f, (retry?.at ?? Infinity) + 4, 16)} f={f} />}
       {sim.held.map((h) => {
         const o = on(f, h.at, 10) * off(f, Math.min(h.until, calmAt), 12); if (o <= 0.01) return null;
@@ -201,7 +206,7 @@ const Slot: React.FC<{ p: PayRetryProps; sim: PaySim; f: number; calmAt: number 
             <Key x={cx} y={SLOT.key + y} s={(0.5 + 0.5 * k) * (1.02 + 0.1 * used)} idx={idx} turn={-26 * (1 - k) + 3 * Math.sin(f / 23)} glow={0.75 + 0.25 * Math.sin(f / 11) + 0.5 * used} />
             {nk > 0.01 && <g opacity={nk}><path d={`M${cx} ${SLOT.key + y + 18} V${SLOT.tag - TAG.h / 2}`} stroke={PAY.keys[idx]} strokeWidth={4} strokeDasharray="1 9" {...ROUND} />
               <rect x={cx - 226} y={SLOT.tag - 37} width={452} height={74} rx={22} fill={mixHex(PAY.surface, PAY.keys[idx], 0.2)} stroke={PAY.keys[idx]} strokeWidth={4 + 2 * used} />{letters ? <T x={cx - monoWidth(h.key, 44) / 2} y={SLOT.tag} size={44} anchor="start" mono>{h.key.slice(0, letters)}</T> : <T x={cx} y={SLOT.tag} size={48} weight={800} fill={PAY.keys[idx]} opacity={0.65 + 0.35 * Math.sin(f / 6)}>#</T>}</g>}
-            {lk > 0.01 && h.label!.map((t, i) => <T key={t} x={cx} y={SLOT.label + i * 54 + 16 * (1 - lk)} size={46} weight={800} fill={i ? PAY.ink : PAY.keys[idx]} opacity={Math.min(1, lk)}>{t}</T>)}
+            {lk > 0.01 && h.label!.map((t, i) => <T key={t} x={cx} y={SLOT.label + i * 60 + 16 * (1 - lk)} size={i ? 60 : 50} weight={800} fill={i ? PAY.ink : PAY.keys[idx]} opacity={Math.min(1, lk)}>{t}</T>)}
           </g>
         );
       })}

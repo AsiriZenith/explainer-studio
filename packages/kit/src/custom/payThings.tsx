@@ -127,7 +127,7 @@ export const Answer: React.FC<{ x: number; y: number; breaking?: number; opacity
 };
 
 /** one pizza from above, radius r */
-export const PizzaPie: React.FC<{ x: number; y: number; r: number; turn?: number; opacity?: number; steam?: number }> = ({ x, y, r, turn = 0, opacity = 1, steam }) => opacity <= 0.01 ? null : (
+export const PizzaPie: React.FC<{ x: number; y: number; r: number; turn?: number; opacity?: number; steam?: number; /** how much of the steam shows, 0 to 1 */ steamO?: number }> = ({ x, y, r, turn = 0, opacity = 1, steam, steamO = 1 }) => opacity <= 0.01 ? null : (
   <g opacity={opacity} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(r / 100).toFixed(4)})`}>
     <ellipse cy={20} rx={112} ry={106} fill="#000" opacity={0.32} />
     <g transform={`rotate(${turn.toFixed(2)})`}>
@@ -137,7 +137,7 @@ export const PizzaPie: React.FC<{ x: number; y: number; r: number; turn?: number
       {[0, 45, 90, 135].map((a) => <path key={a} d="M-97 0 H97" stroke="#9c6a2e" strokeWidth={2.6} opacity={0.75} transform={`rotate(${a + 12})`} />)}
     </g>
     <ellipse cx={-28} cy={-38} rx={46} ry={26} fill="#fff" opacity={0.13} />
-    {steam !== undefined && [-34, 4, 42].map((q, i) => { const u = (((steam / 70 + i * 0.37) % 1) + 1) % 1; return <path key={i} d={`M${q} ${-70 - 70 * u} q-14 -14 0 -28 q14 -14 0 -28`} stroke="#fff" strokeWidth={6} opacity={0.34 * Math.sin(Math.PI * u)} fill="none" {...ROUND} />; })}
+    {steam !== undefined && steamO > 0.01 && [-34, 4, 42].map((q, i) => { const u = (((steam / 70 + i * 0.37) % 1) + 1) % 1; return <path key={i} d={`M${q} ${-70 - 70 * u} q-14 -14 0 -28 q14 -14 0 -28`} stroke="#fff" strokeWidth={6} opacity={0.34 * steamO * Math.sin(Math.PI * u)} fill="none" {...ROUND} />; })}
   </g>
 );
 
