@@ -3,8 +3,9 @@
 // A component takes part when it has an entry here. Its props get `take: { start, total }`; it draws frame `take.start + frame` of the whole story.
 import type { SfxPlacement } from '../audio/sfx';
 import { hostTake } from '../custom/hostModel';
+import { payTake } from '../custom/payModel';
 import { pizzaTake } from '../custom/pizzaModel';
 
 export type TakePart = { id: string; start: number; frames: number; props: Record<string, unknown> };
 export type OneTake = (parts: TakePart[], total: number) => { problems: string[]; props: (part: TakePart) => Record<string, unknown>; /** sounds the component brings itself (TASK-040), frames of the scene */ sfx?: (part: TakePart) => SfxPlacement[] };
-export const ONE_TAKE: Record<string, OneTake> = { HostStory: hostTake, PizzaShare: pizzaTake };
+export const ONE_TAKE: Record<string, OneTake> = { HostStory: hostTake, PizzaShare: pizzaTake, PayRetry: payTake };

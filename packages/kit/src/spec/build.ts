@@ -200,7 +200,7 @@ export const lookProblems = (spec: SceneSpec, look: Look, spoken: boolean): stri
 };
 
 /** made for 1080 × 1920; everything else in the kit is drawn on a fixed 1920 × 1080 (TASK-038) */
-export const TALL_ONLY: ReadonlySet<string> = new Set(['HostStory', 'PizzaShare']);
+export const TALL_ONLY: ReadonlySet<string> = new Set(['HostStory', 'PizzaShare', 'PayRetry']);
 export const sizeProblems = (spec: SceneSpec, tall: boolean, spoken: boolean): string[] => {
   const name = spec.type === 'custom' ? spec.custom : spec.type === 'graph' ? 'NetworkGraph' : spec.type === 'intro' ? 'the channel intro' : 'ChapterTitle';
   if (!tall) return TALL_ONLY.has(name) ? [`${name} is drawn for ${TALL.w} x ${TALL.h}, this video is wide`] : [];

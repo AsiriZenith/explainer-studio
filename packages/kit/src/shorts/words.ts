@@ -1,15 +1,15 @@
 // Shorts motion kit (TASK-040): sizes of the kinetic big words. No React.
 import { TALL_TEXT } from '../theme/tall';
-import { interWidth } from '../theme/textWidth';
+import { interWidth, monoWidth } from '../theme/textWidth';
 
-export type KineticLine = { text: string; at: number; huge?: boolean; /** one colour name per word; missing = ink */ tones?: string[] };
+export type KineticLine = { text: string; at: number; huge?: boolean; /** code letters: a key, a command */ mono?: boolean; /** one colour name per word; missing = ink */ tones?: string[] };
 export type KineticBlock = { lines: KineticLine[]; until: number };
 export type WordBox = { cx: number; top: number; bottom: number; width: number };
 export const WORDS = { max: 124, huge: 250, step: 1.08, stagger: 3, in: 14, out: 8 } as const;
 
 /** font size of every line: as large as width and height allow; a `huge` line may be much larger */
 export const kineticSizes = (lines: KineticLine[], box: WordBox): number[] => {
-  const raw = lines.map((l) => Math.min(l.huge ? WORDS.huge : WORDS.max, box.width / interWidth(l.text, 1.03, 700)));
+  const raw = lines.map((l) => Math.min(l.huge ? WORDS.huge : WORDS.max, box.width / (l.mono ? monoWidth(l.text, 1.02) : interWidth(l.text, 1.03, 700))));
   const k = Math.min(1, (box.bottom - box.top) / raw.reduce((n, s) => n + s * WORDS.step, 0));
   return raw.map((s) => Math.floor(s * k));
 };

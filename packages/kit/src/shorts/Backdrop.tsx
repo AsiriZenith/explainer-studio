@@ -7,8 +7,8 @@ import { COLORS } from '../theme/tokens';
 
 const rnd = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7 + 74.7) * 43758.5453; return v - Math.floor(v); };
 
-export const ShortsBackdrop: React.FC<{ f: number; cameraX?: number; cameraScale?: number; gold?: string }> = ({ f, cameraX = 0, cameraScale = 1, gold = '#e2c43c' }) => {
-  const orbs = [{ x: 190, y: 560, r: 620, c: COLORS.teal, a: 0.17, p: 71 }, { x: 930, y: 1180, r: 660, c: COLORS.blue, a: 0.17, p: 89 }, { x: 320, y: 1690, r: 560, c: gold, a: 0.08, p: 61 }];
+export const ShortsBackdrop: React.FC<{ f: number; cameraX?: number; cameraScale?: number; gold?: string; /** the two large glows */ colors?: [string, string] }> = ({ f, cameraX = 0, cameraScale = 1, gold = '#e2c43c', colors = [COLORS.teal, COLORS.blue] }) => {
+  const orbs = [{ x: 190, y: 560, r: 620, c: colors[0], a: 0.17, p: 71 }, { x: 930, y: 1180, r: 660, c: colors[1], a: 0.17, p: 89 }, { x: 320, y: 1690, r: 560, c: gold, a: 0.08, p: 61 }];
   return (
     <svg width={TALL.w} height={TALL.h} style={{ position: 'absolute', inset: 0 }}>
       <defs>{orbs.map((o, i) => <radialGradient key={i} id={`shortOrb${i}`}><stop offset="0" stopColor={o.c} stopOpacity={1} /><stop offset="1" stopColor={o.c} stopOpacity={0} /></radialGradient>)}</defs>
