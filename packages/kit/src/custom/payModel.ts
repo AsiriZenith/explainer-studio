@@ -26,13 +26,17 @@ export type PayExpect = {
   orders?: Array<{ at: number; count: number }>;
   phone?: Array<{ at: number; is: PhoneState }>;
   attempts?: Array<{ at: number; from: number; count: number }>;
+  /** the lines of the rule that are on screen */
+  rule?: Array<{ at: number; lines: string[] }>;
 };
 export type PayRetryProps = { take: { start: number; total: number }; beats: number[]; events: PayEvent[]; words: KineticBlock[]; expect?: PayExpect };
 
 const CX = TALL.w / 2;
 export const WORD_BOX: WordBox = { cx: CX, top: 184, bottom: 316, width: SAFE_W };
-/** under the "What if…" marker the words have a little less room */
-export const WHATIF_BOX: WordBox = { ...WORD_BOX, top: 204, bottom: 322 };
+/** the "What if…" marker: its middle, half its height and its line; all of it lies inside the safe area */
+export const WHATIF = { y: 164, half: 32, line: 4 } as const;
+/** under the marker the words have a little less room */
+export const WHATIF_BOX: WordBox = { ...WORD_BOX, top: 210, bottom: 324 };
 export const inWhatIf = (p: Pick<PayRetryProps, 'events'>, b: KineticBlock) => { const w = eventOf(p, 'whatif'); return !!w && b.lines[0].at >= w.at && b.lines[0].at < w.until; };
 /** the three lines of the rule, one under the other */
 export const RULE_BOXES: WordBox[] = [600, 850, 1100].map((y) => ({ cx: CX, top: y - 75, bottom: y + 75, width: SAFE_W }));
@@ -76,6 +80,8 @@ export const checkPay = (p: PayRetryProps, ex: PayExpect): string[] => {
   count('orders', ex.orders, (f) => ordersAt(s, f).length);
   for (const c of ex.phone ?? []) { const is = phoneAt(s, c.at).is; if (is !== c.is) out.push(`at f${c.at} the phone says "${is}", expected "${c.is}"`); }
   for (const c of ex.attempts ?? []) { const n = s.attempts.filter((a) => a.at >= c.from && a.write <= c.at).length; if (n !== c.count) out.push(`from f${c.from} to f${c.at} there are ${n} attempts, expected ${c.count}`); }
+  const rule = eventOf(p, 'rule');
+  for (const c of ex.rule ?? []) { const on = rule && c.at < rule.until ? rule.lines.filter((l) => l.at <= c.at).map((l) => l.text) : []; if (on.join(' / ') !== c.lines.join(' / ')) out.push(`at f${c.at} the rule says "${on.join(' / ')}", expected "${c.lines.join(' / ')}"`); }
   return out;
 };
 

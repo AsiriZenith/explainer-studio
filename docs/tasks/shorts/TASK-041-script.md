@@ -33,7 +33,7 @@ No intro clip, no logo sting, no PDF mention, no Subscribe card, no burned-in ca
 | 4c | That's why keeping the same key matters. | The second key and the second line fade; the first key stays | (none) |
 | 5a | This idea is called idempotency. | The word grows out of the key | IDEMPOTENCY |
 | 5b | In simple words, repeating the same operation with the same identity should not create the same side effect again. | Three dots with the same key go in one after another; the statement stays at one line | (none) |
-| 5c | Remember this: Same payment attempt. Same key. No duplicate charge. | Three short lines, one per sentence | Same key → Same operation → One charge |
+| 5c | Remember this: Same payment attempt. Same key. No duplicate charge. | Three short lines, each when its sentence is spoken | Same attempt / Same key / One charge |
 | 5d | That's how we make payment retries safer. | Calm green end picture, then the small pill, then back to the first frame | Full video: UncodeDev (small pill) |
 
 ## Notes on the picture

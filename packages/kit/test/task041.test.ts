@@ -1,7 +1,7 @@
 // TASK-041: the short about paying twice: the notebook decides, the story checks, one take, the places and the text widths.
 import { describe, expect, it } from 'vitest';
 import { ballAt } from '../src/custom/PayRetry';
-import { RULE_BOXES, WHATIF_BOX, WORD_BOX, checkPay, payTake, payWindows, simOf, type PayRetryProps } from '../src/custom/payModel';
+import { RULE_BOXES, WHATIF, WHATIF_BOX, WORD_BOX, checkPay, payTake, payWindows, simOf, type PayRetryProps } from '../src/custom/payModel';
 import { BANK, BOOK_X, JOIN_Y, LANE, PAY, PHONE, RESULT_X, SERVICE, SLOT, lineY, tagAtJoin, tagWidth } from '../src/custom/payThings';
 import { CUSTOM_COMPONENTS, CUSTOM_TIMELINES } from '../src/custom/registry';
 import { keysAt, linesAt, ordersAt, phoneAt, simulate, type PayCmd } from '../src/pay/model';
@@ -64,6 +64,11 @@ describe('the story checks and the take', () => {
     expect(checkPay(story, { charges: [{ at: 840, count: 2 }] })[0]).toMatch(/1 charges, expected 2/);
     expect(checkPay(story, { phone: [{ at: 840, is: 'wait' }] })[0]).toMatch(/says "paid"/);
   });
+  it('the lines of the rule come one by one, each at its own time', () => {
+    const p: PayRetryProps = { ...story, events: [...story.events, { kind: 'rule', at: 1460, until: 1560, lines: [{ text: 'Same attempt', at: 1470 }, { text: 'Same key', at: 1500 }, { text: 'One charge', at: 1530 }] }] };
+    expect(checkPay(p, { rule: [{ at: 1465, lines: [] }, { at: 1475, lines: ['Same attempt'] }, { at: 1529, lines: ['Same attempt', 'Same key'] }, { at: 1540, lines: ['Same attempt', 'Same key', 'One charge'] }, { at: 1560, lines: [] }] })).toEqual([]);
+    expect(checkPay(p, { rule: [{ at: 1475, lines: ['Same key'] }] })[0]).toMatch(/the rule says "Same attempt", expected "Same key"/);
+  });
   it('one take: no problems, sounds in order, words that collide are refused', () => {
     const t = payTake(part(story), 1700);
     expect(t.problems).toEqual([]);
@@ -100,12 +105,14 @@ describe('places and sizes', () => {
     expect(lineY(1) + 34).toBeLessThan(BANK.y + BANK.h);
     expect(JOIN_Y - 48).toBeGreaterThan(PHONE.y + PHONE.h);
     expect(WORD_BOX.top).toBeGreaterThanOrEqual(SAFE.y0);
+    expect(WHATIF.y - WHATIF.half - WHATIF.line / 2).toBeGreaterThanOrEqual(SAFE.y0);
+    expect(WHATIF_BOX.top).toBeGreaterThan(WHATIF.y + WHATIF.half + WHATIF.line / 2);
   });
   it('the key fits on one line: large above the phone, at name size in the notebook, with its result', () => {
     expect(kineticSizes([{ text: K1, at: 0, mono: true }], WORD_BOX)[0]).toBeGreaterThanOrEqual(TALL_TEXT.key);
     expect(BOOK_X + tagWidth(K1) + 10).toBeLessThan(RESULT_X - 30);
     for (const t of ['New key?', 'Paid twice']) expect(kineticSizes([{ text: t, at: 0 }], WHATIF_BOX)[0]).toBeGreaterThanOrEqual(TALL_TEXT.key);
-    expect(kineticSizes([{ text: 'Same operation', at: 0 }], RULE_BOXES[1])[0]).toBeGreaterThanOrEqual(TALL_TEXT.key);
+    expect(kineticSizes([{ text: 'Same attempt', at: 0 }], RULE_BOXES[0])[0]).toBeGreaterThanOrEqual(TALL_TEXT.key);
   });
   it('the two keys have clearly different colours', () => {
     const rgb = (h: string) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }, [a, b] = PAY.keys.map(rgb);

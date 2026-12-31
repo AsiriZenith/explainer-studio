@@ -1649,6 +1649,8 @@ export const PayExpectSchema = z.strictObject({
   charges: PayCount, book: PayCount, keys: PayCount, orders: PayCount,
   phone: z.array(z.strictObject({ at: A, is: z.enum(['pay', 'wait', 'timeout', 'paid']) })).optional(),
   attempts: z.array(z.strictObject({ at: A, from: A, count: z.number().int().min(1) })).optional(),
+  /** the lines of the rule that are on screen: each one comes with its sentence */
+  rule: z.array(z.strictObject({ at: A, lines: z.array(z.string().min(1)).max(3) })).optional(),
 });
 
 export const CustomSpecSchema = z.discriminatedUnion('custom', [

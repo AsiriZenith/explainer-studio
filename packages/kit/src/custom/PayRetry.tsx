@@ -15,7 +15,7 @@ import { kineticSizes } from '../shorts/words';
 import { TALL } from '../theme/tall';
 import { interWidth, monoWidth } from '../theme/textWidth';
 import { mixHex } from './color';
-import { RULE_BOXES, WHATIF_BOX, WORD_BOX, eventOf, inWhatIf, payWindows, simOf, type PayRetryProps } from './payModel';
+import { RULE_BOXES, WHATIF, WHATIF_BOX, WORD_BOX, eventOf, inWhatIf, payWindows, simOf, type PayRetryProps } from './payModel';
 import { Answer, BANK, BOOK_X, BUTTON, Ball, Check, DISC_X, JOIN_Y, Key, KeyTag, LANE, PAY, PHONE, PORT_Y, Panel, PayDefs, PizzaPie, RESULT, RESULT_X, ROUND, SERVICE, SLOT, T, TAG, Timer, bookY, bump, lerp, lineY, off, on, pop, tagAtJoin, tagInBook } from './payThings';
 import type { CustomSceneProps } from './registry';
 import type { CustomTimeline } from './timeline';
@@ -246,7 +246,7 @@ const Picture: React.FC<{ p: PayRetryProps; sim: PaySim; f: number }> = ({ p, si
       <svg width={TALL.w} height={TALL.h} style={{ position: 'absolute', inset: 0, filter: cam.blur > 0.2 ? `blur(${cam.blur.toFixed(1)}px)` : undefined }} data-twice={twice || undefined}>
         <PayDefs />
         {/* "What if…": a dashed frame round the whole picture, so nobody takes it for what really happened */}
-        {wk > 0.01 && <rect x={46} y={152} width={988} height={1450} rx={56} fill={alpha(PAY.keys[1], 0.035)} stroke={PAY.keys[1]} strokeWidth={5} strokeDasharray="3 24" strokeDashoffset={-f * 0.6} opacity={0.75 * wk} {...ROUND} />}
+        {wk > 0.01 && <rect x={46} y={WHATIF.y} width={988} height={1602 - WHATIF.y} rx={56} fill={alpha(PAY.keys[1], 0.035)} stroke={PAY.keys[1]} strokeWidth={5} strokeDasharray="3 24" strokeDashoffset={-f * 0.6} opacity={0.75 * wk} {...ROUND} />}
         <g opacity={1 - 0.88 * dim} transform={`translate(${(TALL.w / 2 + cam.x).toFixed(2)} 950) scale(${cam.scale.toFixed(4)}) translate(${-TALL.w / 2} -950)`}>
           <Lanes sim={sim} f={f} calm={calm} />
           <Phone sim={sim} f={f} ring={ring} calm={calm} />
@@ -256,7 +256,7 @@ const Picture: React.FC<{ p: PayRetryProps; sim: PaySim; f: number }> = ({ p, si
           {sim.attempts.map((a) => <Trip key={a.at} a={a} sim={sim} f={f} />)}
         </g>
         {word && <GrownWord text={word.text} at={word.at} until={word.until} f={f} />}
-        {what && wk > 0.01 && <g opacity={wk} transform={`translate(${TALL.w / 2} 152)`}><rect x={-122} y={-32} width={244} height={64} rx={32} fill={mixHex(PAY.surface, PAY.keys[1], 0.24)} stroke={PAY.keys[1]} strokeWidth={4} /><T x={0} y={0} size={48} weight={800}>{what.text}</T></g>}
+        {what && wk > 0.01 && <g opacity={wk} transform={`translate(${TALL.w / 2} ${WHATIF.y})`}><rect x={-122} y={-WHATIF.half} width={244} height={2 * WHATIF.half} rx={WHATIF.half} fill={mixHex(PAY.surface, PAY.keys[1], 0.24)} stroke={PAY.keys[1]} strokeWidth={WHATIF.line} /><T x={0} y={0} size={48} weight={800}>{what.text}</T></g>}
         {/* the arrows between the lines of the rule */}
         {rule?.lines.slice(1).map((l, i) => { const k = on(f, l.at - 4, 12) * off(f, rule.until - 8, 8), y = (RULE_BOXES[i].bottom + RULE_BOXES[i + 1].top) / 2; return k <= 0.01 ? null : <path key={i} d={`M540 ${y - 30} v${54 * k} m-22 -22 l22 22 l22 -22`} stroke={PAY.ink2} strokeWidth={10} fill="none" opacity={k} {...ROUND} />; })}
       </svg>
