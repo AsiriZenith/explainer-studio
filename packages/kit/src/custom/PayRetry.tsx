@@ -156,7 +156,7 @@ export const ballAt = (a: Attempt, f: number): { x: number; y: number; s: number
     if (f >= a.back) return null;
   } else if (f >= a.land!) return null;
   const s = pop(f, born, 12), y0 = a.waited ? JOIN_Y : lerp(BUTTON.y, JOIN_Y, smooth(f, born, a.join)), hover = f >= a.join - 4 && f < a.enter ? 4 * Math.sin(f / 6) * on(f, a.join, 10) * (1 - on(f, a.enter - 6, 6)) : 0;
-  if (f < a.enter) return { x: LANE, y: y0 + (a.waited && f < a.at ? 5 * Math.sin(f / 7) : hover), s, o: Math.min(1, s) };
+  if (f < a.enter) return { x: LANE, y: y0 + (a.waited && f < a.at ? 5 * Math.sin(f / 7) * (1 - on(f, a.at - 10, 10)) : hover), s, o: Math.min(1, s) };
   if (a.known) { const out = ramp(f, a.back - 12, 12, EASE.swift); return { x: LANE, y: lerp(JOIN_Y, PORT_Y, smooth(f, a.enter, a.write)), s: 1 - 0.6 * out, o: 1 - out }; }
   const y1 = lineY(a.line), door = a.key ? lerp(JOIN_Y, PORT_Y, smooth(f, a.enter, a.write)) : JOIN_Y, u = smooth(f, a.write, a.land!), from = a.key ? PORT_Y : JOIN_Y;
   return { x: lerp(LANE, DISC_X, EASE.smooth(Math.max(0, (u - 0.7) / 0.3))), y: u > 0 ? lerp(from, y1, u) : door, s: 1 - 0.5 * EASE.smooth(Math.max(0, (u - 0.75) / 0.25)), o: 1 };
